@@ -15,8 +15,10 @@
             <div class="bg-white p-8 rounded-xl-custom soft-shadow h-fit">
                 <h2 class="text-xl font-semibold mb-6 italic">DATOS DEL MOVIMIENTO</h2>
                 <div class="space-y-4">
-                    <input type="date" id="in-fecha" class="w-full p-4 rounded-xl bg-gray-50 outline-none text-sm border">
-                    <select id="in-categoria" class="w-full p-4 rounded-xl bg-gray-50 outline-none text-sm border"></select>
+                    <input type="date" id="in-fecha"
+                        class="w-full p-4 rounded-xl bg-gray-50 outline-none text-sm border">
+                    <select id="in-categoria"
+                        class="w-full p-4 rounded-xl bg-gray-50 outline-none text-sm border"></select>
                     <input type="text" id="in-desc" placeholder="Concepto"
                         class="w-full p-4 rounded-xl bg-gray-50 outline-none text-sm uppercase border">
                     <input type="text" id="in-monto-mask" oninput="formatCurrency(this, 'in-monto-hidden')"
@@ -42,18 +44,22 @@
                         <div class="mb-3">
                             <label class="form-label">Factura PDF 📄</label>
                             <div style="margin-bottom: 3px; font-size: 0.9rem;">
-                                <span style="color: #6b7280; font-style: italic;" id="textoPdfActual">No hay archivo</span>
+                                <span style="color: #6b7280; font-style: italic;" id="textoPdfActual">No hay
+                                    archivo</span>
                             </div>
-                            <input type="file" id="file-pdf" class="form-control" style="padding: 6px; font-size: 0.85rem;">
+                            <input type="file" id="file-pdf" class="form-control"
+                                style="padding: 6px; font-size: 0.85rem;">
                         </div>
 
                         <!-- CAMPO FACTURA XML -->
                         <div class="mb-3">
                             <label class="form-label">Factura XML 📦</label>
                             <div style="margin-bottom: 3px; font-size: 0.9rem;">
-                                <span style="color: #6b7280; font-style: italic;" id="textoXmlActual">No hay archivo</span>
+                                <span style="color: #6b7280; font-style: italic;" id="textoXmlActual">No hay
+                                    archivo</span>
                             </div>
-                            <input type="file" id="file-xml" class="form-control" style="padding: 6px; font-size: 0.85rem;">
+                            <input type="file" id="file-xml" class="form-control"
+                                style="padding: 6px; font-size: 0.85rem;">
                         </div>
                     </div>
                     <div class="col-span-2 border-t border-stone-200 pt-4 mt-2 flex gap-3">
@@ -81,24 +87,28 @@
                 <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-4">
                     FILTROS DE INGRESOS
                 </h4>
-                <div class="flex flex-wrap items-center gap-3">
+                <div class="flex items-center gap-2">
                     <!-- Filtro Del -->
-                    <div class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3 py-1.5 text-xs">
-                        <span class="text-stone-400 font-medium mr-2">DEL:</span>
-                        <input type="date" id="in-fecha-inicio" onchange="guardarFiltrosIngresos(); refrescarVistaActual();"
-                            class="bg-transparent text-[10px] font-bold outline-none cursor-pointer">
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-2.5 py-1.5 text-xs shrink-0">
+                        <span class="text-stone-400 font-medium mr-1.5">DEL:</span>
+                        <input type="date" id="in-fecha-inicio"
+                            onchange="guardarFiltrosIngresos(); refrescarVistaActual();"
+                            class="bg-transparent text-[10px] font-bold outline-none cursor-pointer w-[92px]">
                     </div>
 
                     <!-- Filtro Al -->
-                    <div class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3 py-1.5 text-xs">
-                        <span class="text-stone-400 font-medium mr-2">AL:</span>
-                        <input type="date" id="in-fecha-fin" onchange="guardarFiltrosIngresos(); refrescarVistaActual();"
-                            class="bg-transparent text-[10px] font-bold outline-none cursor-pointer">
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-2.5 py-1.5 text-xs shrink-0">
+                        <span class="text-stone-400 font-medium mr-1.5">AL:</span>
+                        <input type="date" id="in-fecha-fin"
+                            onchange="guardarFiltrosIngresos(); refrescarVistaActual();"
+                            class="bg-transparent text-[10px] font-bold outline-none cursor-pointer w-[92px]">
                     </div>
 
-                    <!-- Botón Exportar alineado a los filtros -->
+                    <!-- Botón Exportar alineado en la misma fila -->
                     <button id="btn-exportar" onclick="exportarFiltradoXLSX('ingreso')"
-                        class="flex items-center gap-1.5 bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-all">
+                        class="ml-auto flex items-center gap-1.5 bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-all shrink-0">
                         <span>📊</span> Exportar
                     </button>
                 </div>
@@ -106,7 +116,8 @@
 
             <!-- Tarjeta del Historial -->
             <div class="bg-white p-8 rounded-xl-custom soft-shadow">
-                <h2 class="text-sm font-bold uppercase opacity-30 mb-6 flex justify-between">Historial <span id="count-in">0
+                <h2 class="text-sm font-bold uppercase opacity-30 mb-6 flex justify-between">Historial <span
+                        id="count-in">0
                         Movimientos</span></h2>
                 <div id="lista-ingresos" class="list-container space-y-3"></div>
             </div>
