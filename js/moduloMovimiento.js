@@ -675,3 +675,267 @@
         iniciar();
     }
 })();
+
+// ========================================================
+// PESTAÑAS CONTABLES EN ANÁLISIS (ER, BG Y CRONOLOGÍA)
+// ========================================================
+(function () {
+    const aFecha = (val, fin = false) => {
+        if (!val) return null;
+        const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (m) {
+            return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), fin ? 23 : 0, fin ? 59 : 0, fin ? 59 : 0, fin ? 999 : 0);
+        }
+        const d = new Date(val);
+        return isNaN(d.getTime()) ? null : d;
+    };
+
+    const fmtMXN = (n) => (Number(n) || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+
+    const fmtFecha = (val) => {
+        const d = aFecha(val, false);
+        if (!d) return val || '';
+        return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    };
+
+    window.cambiarTabAnalisis = function (tab) {
+        const mapa = { er: 'panel-an-er', bg: 'panel-an-bg', crono: 'panel-an-crono' };
+        const botones = { er: 'tab-an-er', bg: 'tab-an-bg', crono: 'tab-an-crono' };
+
+        Object.keys(mapa).forEach(k => {
+            const panel = document.getElementById(mapa[k]);
+            const btn = document.getElementById(botones[k]);
+            const activa = k === tab;
+
+            if (panel) {
+                panel.classList.toggle('hidden', !activa);
+                panel.style.display = activa ? '' : 'none';
+            }
+            if (btn) {
+                btn.className = activa
+                    ? 'px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#7E705B] text-white transition-all'
+                    : 'px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-stone-100 text-stone-600 hover:bg-stone-200 transition-all';
+            }
+        });
+
+        window.renderizarPestanasAnalisis();
+
+        if (tab === 'crono' && typeof window.renderizarCronologiaPeriodo === 'function') {
+            window.renderizarCronologiaPeriodo();
+        }
+    };
+
+    window.renderizarPestanasAnalisis = function () {
+        const todos = Array.isArray(window.AppState?.movimientos)
+            ? window.AppState.movimientos
+            : (Array.isArray(window.movimientos) ? window.movimientos : []);
+
+        const iniStr = document.getElementById('an-fecha-inicio')?.value || window.AppState?.filtrosActuales?.inicio || '';
+        const finStr = document.getElementById('an-fecha-fin')?.value || window.AppState?.filtrosActuales?.fin || '';
+        const fIni = aFecha(iniStr, false);
+        const fFin = aFecha(finStr, true);
+
+        const lblPeriodo = document.getElementById('an-tab-periodo');
+        if (lblPeriodo) {
+            lblPeriodo.textContent = (iniStr && finStr) ? `DEL ${fmtFecha(iniStr)} AL ${fmtFecha(finStr)}` : 'TODOS LOS MOVIMIENTOS';
+        }
+
+        const filtrados = todos.filter(m => {
+            if (!m || !m.fecha) return false;
+            const fm = aFecha(m.fecha, false);
+            if (!fm) return false;
+            if (fIni && fm < fIni) return false;
+            if (fFin && fm > fFin) return false;
+            return true;
+        });
+
+        const ingFil = filtrados.filter(m => String(m.tipo || '').toLowerCase() === 'ingreso');
+        const gasFil = filtrados.filter(m => String(m.tipo || '').toLowerCase() === 'gasto');
+        const totalIng = ingFil.reduce((s, m) => s + (Number(m.monto) || 0), 0);
+        const totalGas = gasFil.reduce((s, m) => s + (Number(m.monto) || 0), 0);
+        const utilidad = totalIng - totalGas;
+
+        // 1. ESTADO DE RESULTADOS
+        const panelER = document.getElementById('panel-an-er');
+        if (panelER) {
+            const resumir = (lista) => {
+                const map = new Map();
+                lista.forEach(m => {
+                    const cat = String(m.cat || m.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
+                    map.set(cat, (map.get(cat) || 0) + (Number(m.monto) || 0));
+                });
+                return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0], 'es', { sensitivity: 'base' }));
+            };
+
+            const rIng = resumir(ingFil);
+            const rGas = resumir(gasFil);
+
+            let rows = `
+                <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase">
+                    <td colspan="2" class="py-2 px-4">INGRESOS DE OPERACIÓN</td>
+                </tr>
+            `;
+            if (rIng.length) {
+                rIng.forEach(([cat, val], i) => {
+                    rows += `<tr class="${i % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]'} text-[#45423E] border-t border-white">
+                        <td class="py-2 px-4 uppercase">${cat}</td>
+                        <td class="py-2 px-4 text-right font-semibold">${fmtMXN(val)}</td>
+                    </tr>`;
+                });
+            } else {
+                rows += `<tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white"><td colspan="2" class="py-2 px-4">Sin ingresos registrados en el periodo</td></tr>`;
+            }
+
+            rows += `
+                <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40">
+                    <td class="py-2 px-4">(+) TOTAL INGRESOS NETOS</td>
+                    <td class="py-2 px-4 text-right">${fmtMXN(totalIng)}</td>
+                </tr>
+                <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase border-t border-white">
+                    <td colspan="2" class="py-2 px-4">GASTOS DE OPERACIÓN</td>
+                </tr>
+            `;
+            if (rGas.length) {
+                rGas.forEach(([cat, val], i) => {
+                    rows += `<tr class="${i % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]'} text-[#45423E] border-t border-white">
+                        <td class="py-2 px-4 uppercase">${cat}</td>
+                        <td class="py-2 px-4 text-right font-semibold">${fmtMXN(val)}</td>
+                    </tr>`;
+                });
+            } else {
+                rows += `<tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white"><td colspan="2" class="py-2 px-4">Sin gastos registrados en el periodo</td></tr>`;
+            }
+
+            rows += `
+                <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40">
+                    <td class="py-2 px-4">(-) TOTAL GASTOS DE OPERACIÓN</td>
+                    <td class="py-2 px-4 text-right">${fmtMXN(totalGas)}</td>
+                </tr>
+                <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm uppercase border-t-2 border-[#7E705B]">
+                    <td class="py-3 px-4">${utilidad >= 0 ? 'UTILIDAD NETA DEL PERIODO' : 'PÉRDIDA NETA DEL PERIODO'}</td>
+                    <td class="py-3 px-4 text-right">${fmtMXN(utilidad)}</td>
+                </tr>
+            `;
+
+            panelER.innerHTML = `
+                <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
+                    <table class="w-full border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
+                                <th class="py-2.5 px-4 text-left font-bold">RUBRO / CATEGORÍA</th>
+                                <th class="py-2.5 px-4 text-right font-bold w-40">MONTO</th>
+                            </tr>
+                        </thead>
+                        <tbody>${rows}</tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // 2. BALANCE GENERAL
+        const panelBG = document.getElementById('panel-an-bg');
+        if (panelBG) {
+            const ingHist = todos.filter(m => String(m.tipo || '').toLowerCase() === 'ingreso').reduce((s, m) => s + (Number(m.monto) || 0), 0);
+            const gasHist = todos.filter(m => String(m.tipo || '').toLowerCase() === 'gasto').reduce((s, m) => s + (Number(m.monto) || 0), 0);
+            const resAcum = ingHist - gasHist;
+            const activo = resAcum >= 0 ? resAcum : 0;
+            const pasivo = resAcum < 0 ? Math.abs(resAcum) : 0;
+
+            panelBG.innerHTML = `
+                <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
+                    <table class="w-full border-collapse text-xs">
+                        <thead>
+                            <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
+                                <th class="py-2.5 px-4 text-left font-bold">CUENTA CONTABLE</th>
+                                <th class="py-2.5 px-4 text-right font-bold w-40">SALDO</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase"><td colspan="2" class="py-2 px-4">ACTIVO</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] border-t border-white"><td class="py-2 px-4">Efectivo y Equivalentes de Efectivo</td><td class="py-2 px-4 text-right font-semibold">${fmtMXN(activo)}</td></tr>
+                            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold border-t border-[#7E705B]/40"><td class="py-2 px-4">TOTAL ACTIVO</td><td class="py-2 px-4 text-right">${fmtMXN(activo)}</td></tr>
+
+                            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase border-t border-white"><td colspan="2" class="py-2 px-4">PASIVO</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] border-t border-white"><td class="py-2 px-4">Cuentas y Obligaciones por Pagar</td><td class="py-2 px-4 text-right font-semibold">${fmtMXN(pasivo)}</td></tr>
+                            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold border-t border-[#7E705B]/40"><td class="py-2 px-4">TOTAL PASIVO</td><td class="py-2 px-4 text-right">${fmtMXN(pasivo)}</td></tr>
+
+                            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase border-t border-white"><td colspan="2" class="py-2 px-4">CAPITAL CONTABLE</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] border-t border-white"><td class="py-2 px-4">Ingresos Acumulados</td><td class="py-2 px-4 text-right font-semibold">${fmtMXN(ingHist)}</td></tr>
+                            <tr class="bg-[#E6DDD0] text-[#45423E] border-t border-white"><td class="py-2 px-4">(-) Gastos Acumulados</td><td class="py-2 px-4 text-right font-semibold">${fmtMXN(-1 * gasHist)}</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] font-bold border-t border-white"><td class="py-2 px-4">${resAcum >= 0 ? 'UTILIDAD NETA ACUMULADA' : 'PÉRDIDA NETA ACUMULADA'}</td><td class="py-2 px-4 text-right">${fmtMXN(resAcum)}</td></tr>
+                            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold border-t border-[#7E705B]/40"><td class="py-2 px-4">TOTAL CAPITAL CONTABLE</td><td class="py-2 px-4 text-right">${fmtMXN(resAcum)}</td></tr>
+
+                            <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm border-t-2 border-[#7E705B]">
+                                <td class="py-3 px-4">TOTAL PASIVO Y CAPITAL CONTABLE</td>
+                                <td class="py-3 px-4 text-right">${fmtMXN(pasivo + resAcum)}</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            `;
+        }
+
+        // 3. CRONOLOGÍA DEL PERIODO (RESPALDO SI ESTÁ VACÍA)
+        const listaCrono = document.getElementById('lista-resumen-periodo');
+        if (listaCrono && listaCrono.children.length === 0) {
+            if (!filtrados.length) {
+                listaCrono.innerHTML = `<div class="text-center py-6 text-stone-400 text-xs italic">Sin movimientos en el periodo seleccionado.</div>`;
+            } else {
+                const ordenados = [...filtrados].sort((a, b) => {
+                    const da = aFecha(a.fecha)?.getTime() || 0;
+                    const db = aFecha(b.fecha)?.getTime() || 0;
+                    return db - da;
+                });
+
+                listaCrono.innerHTML = ordenados.map(m => {
+                    const esIngreso = String(m.tipo || '').toLowerCase() === 'ingreso';
+                    const montoNum = Number(m.monto) || 0;
+                    const signo = esIngreso ? '+' : '-';
+                    const colorMonto = esIngreso ? 'text-emerald-700' : 'text-rose-600';
+                    const detalle = String(m.desc || m.detalle || 'SIN DETALLE').trim().toUpperCase();
+                    const cat = String(m.cat || m.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
+
+                    return `
+                        <div class="flex items-center justify-between p-3.5 rounded-xl bg-stone-50 border border-stone-200/80">
+                            <div>
+                                <div class="text-xs font-bold text-stone-700 uppercase">${detalle}</div>
+                                <div class="text-[10px] font-semibold text-stone-400 uppercase mt-0.5">${cat} | ${fmtFecha(m.fecha)}</div>
+                            </div>
+                            <div class="text-xs font-extrabold ${colorMonto}">${signo}${fmtMXN(montoNum)}</div>
+                        </div>
+                    `;
+                }).join('');
+            }
+        }
+    };
+
+    const iniciarAnalisisTabs = () => {
+        const sec = document.getElementById('sec-analisis');
+        if (sec && sec.dataset.tabsInit !== '1') {
+            sec.dataset.tabsInit = '1';
+            const obsSec = new MutationObserver(() => {
+                if (!sec.classList.contains('hidden') && sec.style.display !== 'none') {
+                    window.renderizarPestanasAnalisis();
+                }
+            });
+            obsSec.observe(sec, { attributes: true, attributeFilter: ['class', 'style'] });
+        }
+
+        const listaCrono = document.getElementById('lista-resumen-periodo');
+        if (listaCrono && listaCrono.dataset.tabsInit !== '1') {
+            listaCrono.dataset.tabsInit = '1';
+            const obsCrono = new MutationObserver(() => {
+                window.renderizarPestanasAnalisis();
+            });
+            obsCrono.observe(listaCrono, { childList: true });
+        }
+
+        window.renderizarPestanasAnalisis();
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', iniciarAnalisisTabs);
+    } else {
+        iniciarAnalisisTabs();
+    }
+})();
