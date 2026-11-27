@@ -151,7 +151,7 @@
         return { categorias, granTotal };
     };
 
-    // 2. RENDERIZADO TABULAR AGRUPADO (FECHA | LUGAR | DETALLE | MONTO | ACCIONES)
+    // 2. RENDERIZADO TABULAR AGRUPADO CON SCROLL INTERNO Y CABECERA/TOTAL FIJOS
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
@@ -178,9 +178,9 @@
         const { categorias, granTotal } = window.construirEstructuraAgrupadaDetalle(listaSegura);
 
         let html = `
-            <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
+            <div class="w-full max-h-[420px] overflow-y-auto overflow-x-auto rounded-lg border border-stone-200 shadow-inner">
                 <table data-tabla-agrupada="${tipo}" class="w-full border-collapse text-xs">
-                    <thead>
+                    <thead class="sticky top-0 z-10 shadow-sm">
                         <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
                             <th class="py-2.5 px-4 text-center font-bold w-32">FECHA</th>
                             <th class="py-2.5 px-4 text-left font-bold w-40">LUGAR</th>
@@ -229,7 +229,7 @@
                     ].filter(Boolean).join(' ');
 
                     html += `
-                        <tr class="${bgClase} text-[#45423E]">
+                        <tr class="${bgClase} text-[#45423E] hover:brightness-95 transition-all">
                             <td class="py-2.5 px-4 text-center font-medium border-t border-white">${mov.fechaFormateada}</td>
                             <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">${lugarMostrar}</td>
                             <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">
@@ -259,17 +259,16 @@
         });
 
         html += `
-            <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm">
-                <td colspan="3" class="py-3 px-4 text-right uppercase border-t-2 border-[#7E705B]">
-                    TOTAL:
-                </td>
-                <td class="py-3 px-4 text-right border-t-2 border-[#7E705B]">${fmtMXN(granTotal)}</td>
-                <td class="py-3 px-4 border-t-2 border-[#7E705B]"></td>
-            </tr>
-        `;
-
-        html += `
                     </tbody>
+                    <tfoot class="sticky bottom-0 z-10">
+                        <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm">
+                            <td colspan="3" class="py-3 px-4 text-right uppercase border-t-2 border-[#7E705B]">
+                                TOTAL:
+                            </td>
+                            <td class="py-3 px-4 text-right border-t-2 border-[#7E705B]">${fmtMXN(granTotal)}</td>
+                            <td class="py-3 px-4 border-t-2 border-[#7E705B]"></td>
+                        </tr>
+                    </tfoot>
                 </table>
             </div>
         `;
