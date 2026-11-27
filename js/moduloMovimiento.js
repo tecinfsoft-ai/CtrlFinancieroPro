@@ -1031,19 +1031,59 @@
         }
     };
 
+   let pintandoCrono = false;
+
+    const sincronizarCronologiaTabla = () => {
+        if (pintandoCrono) return;
+        const listaCrono = document.getElementById('lista-resumen-periodo');
+        if (!listaCrono) return;
+        if (listaCrono.querySelector('table[data-tabla-agrupada]')) return;
+
+        pintandoCrono = true;
+        try {
+            window.renderizarPestanasAnalisis();
+        } finally {
+            setTimeout(() => {
+                pintandoCrono = false;
+            }, 60);
+        }
+    };
+
     const iniciarAnalisisTabs = () => {
         const sec = document.getElementById('sec-analisis');
         if (sec && sec.dataset.tabsInit !== '1') {
             sec.dataset.tabsInit = '1';
             const obsSec = new MutationObserver(() => {
-                if (!sec.classList.contains('hidden') && sec.style.display !== 'none') {
-                    window.renderizarPestanasAnalisis();
+                const visible = !sec.classList.contains('hidden') && sec.style.display !== 'none';
+                if (visible) {
+                    sincronizarCronologiaTabla();
+                    setTimeout(sincronizarCronologiaTabla, 120);
+                    setTimeout(sincronizarCronologiaTabla, 400);
                 }
             });
             obsSec.observe(sec, { attributes: true, attributeFilter: ['class', 'style'] });
         }
 
-        window.renderizarPestanasAnalisis();
+        const listaCrono = document.getElementById('lista-resumen-periodo');
+        if (listaCrono && listaCrono.dataset.cronoObs !== '1') {
+            listaCrono.dataset.cronoObs = '1';
+            const obsLista = new MutationObserver(() => {
+                if (!listaCrono.querySelector('table[data-tabla-agrupada]')) {
+                    sincronizarCronologiaTabla();
+                }
+            });
+            obsLista.observe(listaCrono, { childList: true, subtree: true });
+        }
+
+        document.addEventListener('click', (ev) => {
+            const btnNav = ev.target.closest('[onclick*="analisis"], [data-section*="analisis"], [href*="analisis"]');
+            if (btnNav) {
+                setTimeout(sincronizarCronologiaTabla, 80);
+                setTimeout(sincronizarCronologiaTabla, 300);
+            }
+        });
+
+        sincronizarCronologiaTabla();
     };
 
     if (document.readyState === 'loading') {
