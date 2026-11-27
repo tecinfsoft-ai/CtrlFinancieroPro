@@ -678,6 +678,7 @@
 
 // ========================================================
 // PESTAÑAS CONTABLES EN ANÁLISIS (ER, BG Y CRONOLOGÍA)
+// Con el mismo formato tabular de Ingresos y Gastos
 // ========================================================
 (function () {
     const aFecha = (val, fin = false) => {
@@ -696,6 +697,34 @@
         const d = aFecha(val, false);
         if (!d) return val || '';
         return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    };
+
+    const estilizarTablaCrono = (contenedor) => {
+        if (!contenedor) return;
+        const tabla = contenedor.querySelector('table[data-tabla-agrupada]');
+        if (!tabla) return;
+
+        // Oculta la columna ACCIONES (última columna) en la vista de cronología
+        tabla.querySelectorAll('tr').forEach((tr, idxTr) => {
+            const celdas = tr.children;
+            if (!celdas || celdas.length === 0) return;
+
+            if (celdas.length === 1 && celdas[0].hasAttribute('colspan')) {
+                celdas[0].setAttribute('colspan', '4');
+                return;
+            }
+
+            if (celdas.length === 5) {
+                const ultima = celdas[4];
+                const esSubtotal = idxTr > 0 && tr.querySelector('td[colspan="3"]');
+                if (esSubtotal) {
+                    celdas[2].setAttribute('colspan', '2');
+                    ultima.remove();
+                } else {
+                    ultima.style.display = 'none';
+                }
+            }
+        });
     };
 
     window.cambiarTabAnalisis = function (tab) {
@@ -755,7 +784,7 @@
         const totalGas = gasFil.reduce((s, m) => s + (Number(m.monto) || 0), 0);
         const utilidad = totalIng - totalGas;
 
-        // 1. ESTADO DE RESULTADOS
+        // 1. ESTADO DE RESULTADOS (MISMO FORMATO TABULAR)
         const panelER = document.getElementById('panel-an-er');
         if (panelER) {
             const resumir = (lista) => {
@@ -772,47 +801,61 @@
 
             let rows = `
                 <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase">
-                    <td colspan="2" class="py-2 px-4">INGRESOS DE OPERACIÓN</td>
+                    <td colspan="2" class="py-2 px-4 text-left border-t border-white">INGRESOS DE OPERACIÓN</td>
                 </tr>
             `;
             if (rIng.length) {
                 rIng.forEach(([cat, val], i) => {
-                    rows += `<tr class="${i % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]'} text-[#45423E] border-t border-white">
-                        <td class="py-2 px-4 uppercase">${cat}</td>
-                        <td class="py-2 px-4 text-right font-semibold">${fmtMXN(val)}</td>
-                    </tr>`;
+                    const bg = i % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
+                    rows += `
+                        <tr class="${bg} text-[#45423E] hover:brightness-95 transition-all border-t border-white">
+                            <td class="py-2.5 px-4 text-left font-medium uppercase">${cat}</td>
+                            <td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(val)}</td>
+                        </tr>
+                    `;
                 });
             } else {
-                rows += `<tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white"><td colspan="2" class="py-2 px-4">Sin ingresos registrados en el periodo</td></tr>`;
+                rows += `
+                    <tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white">
+                        <td colspan="2" class="py-3 px-4 text-center">Sin ingresos registrados en el periodo</td>
+                    </tr>
+                `;
             }
 
             rows += `
                 <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40">
-                    <td class="py-2 px-4">(+) TOTAL INGRESOS NETOS</td>
+                    <td class="py-2 px-4 text-right">(+) TOTAL INGRESOS NETOS:</td>
                     <td class="py-2 px-4 text-right">${fmtMXN(totalIng)}</td>
                 </tr>
                 <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase border-t border-white">
-                    <td colspan="2" class="py-2 px-4">GASTOS DE OPERACIÓN</td>
+                    <td colspan="2" class="py-2 px-4 text-left">GASTOS DE OPERACIÓN</td>
                 </tr>
             `;
             if (rGas.length) {
                 rGas.forEach(([cat, val], i) => {
-                    rows += `<tr class="${i % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]'} text-[#45423E] border-t border-white">
-                        <td class="py-2 px-4 uppercase">${cat}</td>
-                        <td class="py-2 px-4 text-right font-semibold">${fmtMXN(val)}</td>
-                    </tr>`;
+                    const bg = i % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
+                    rows += `
+                        <tr class="${bg} text-[#45423E] hover:brightness-95 transition-all border-t border-white">
+                            <td class="py-2.5 px-4 text-left font-medium uppercase">${cat}</td>
+                            <td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(val)}</td>
+                        </tr>
+                    `;
                 });
             } else {
-                rows += `<tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white"><td colspan="2" class="py-2 px-4">Sin gastos registrados en el periodo</td></tr>`;
+                rows += `
+                    <tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white">
+                        <td colspan="2" class="py-3 px-4 text-center">Sin gastos registrados en el periodo</td>
+                    </tr>
+                `;
             }
 
             rows += `
                 <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40">
-                    <td class="py-2 px-4">(-) TOTAL GASTOS DE OPERACIÓN</td>
+                    <td class="py-2 px-4 text-right">(-) TOTAL GASTOS DE OPERACIÓN:</td>
                     <td class="py-2 px-4 text-right">${fmtMXN(totalGas)}</td>
                 </tr>
                 <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm uppercase border-t-2 border-[#7E705B]">
-                    <td class="py-3 px-4">${utilidad >= 0 ? 'UTILIDAD NETA DEL PERIODO' : 'PÉRDIDA NETA DEL PERIODO'}</td>
+                    <td class="py-3 px-4 text-right">${utilidad >= 0 ? 'UTILIDAD NETA DEL PERIODO:' : 'PÉRDIDA NETA DEL PERIODO:'}</td>
                     <td class="py-3 px-4 text-right">${fmtMXN(utilidad)}</td>
                 </tr>
             `;
@@ -823,7 +866,7 @@
                         <thead>
                             <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
                                 <th class="py-2.5 px-4 text-left font-bold">RUBRO / CATEGORÍA</th>
-                                <th class="py-2.5 px-4 text-right font-bold w-40">MONTO</th>
+                                <th class="py-2.5 px-4 text-right font-bold w-44">MONTO</th>
                             </tr>
                         </thead>
                         <tbody>${rows}</tbody>
@@ -832,7 +875,7 @@
             `;
         }
 
-        // 2. BALANCE GENERAL
+        // 2. BALANCE GENERAL (MISMO FORMATO TABULAR)
         const panelBG = document.getElementById('panel-an-bg');
         if (panelBG) {
             const ingHist = todos.filter(m => String(m.tipo || '').toLowerCase() === 'ingreso').reduce((s, m) => s + (Number(m.monto) || 0), 0);
@@ -847,26 +890,26 @@
                         <thead>
                             <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
                                 <th class="py-2.5 px-4 text-left font-bold">CUENTA CONTABLE</th>
-                                <th class="py-2.5 px-4 text-right font-bold w-40">SALDO</th>
+                                <th class="py-2.5 px-4 text-right font-bold w-44">SALDO</th>
                             </tr>
                         </thead>
                         <tbody>
-                            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase"><td colspan="2" class="py-2 px-4">ACTIVO</td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] border-t border-white"><td class="py-2 px-4">Efectivo y Equivalentes de Efectivo</td><td class="py-2 px-4 text-right font-semibold">${fmtMXN(activo)}</td></tr>
-                            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold border-t border-[#7E705B]/40"><td class="py-2 px-4">TOTAL ACTIVO</td><td class="py-2 px-4 text-right">${fmtMXN(activo)}</td></tr>
+                            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase"><td colspan="2" class="py-2 px-4 text-left border-t border-white">ACTIVO</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">Efectivo y Equivalentes de Efectivo</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(activo)}</td></tr>
+                            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right">TOTAL ACTIVO:</td><td class="py-2 px-4 text-right">${fmtMXN(activo)}</td></tr>
 
-                            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase border-t border-white"><td colspan="2" class="py-2 px-4">PASIVO</td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] border-t border-white"><td class="py-2 px-4">Cuentas y Obligaciones por Pagar</td><td class="py-2 px-4 text-right font-semibold">${fmtMXN(pasivo)}</td></tr>
-                            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold border-t border-[#7E705B]/40"><td class="py-2 px-4">TOTAL PASIVO</td><td class="py-2 px-4 text-right">${fmtMXN(pasivo)}</td></tr>
+                            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase border-t border-white"><td colspan="2" class="py-2 px-4 text-left">PASIVO</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">Cuentas y Obligaciones por Pagar</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(pasivo)}</td></tr>
+                            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right">TOTAL PASIVO:</td><td class="py-2 px-4 text-right">${fmtMXN(pasivo)}</td></tr>
 
-                            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase border-t border-white"><td colspan="2" class="py-2 px-4">CAPITAL CONTABLE</td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] border-t border-white"><td class="py-2 px-4">Ingresos Acumulados</td><td class="py-2 px-4 text-right font-semibold">${fmtMXN(ingHist)}</td></tr>
-                            <tr class="bg-[#E6DDD0] text-[#45423E] border-t border-white"><td class="py-2 px-4">(-) Gastos Acumulados</td><td class="py-2 px-4 text-right font-semibold">${fmtMXN(-1 * gasHist)}</td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] font-bold border-t border-white"><td class="py-2 px-4">${resAcum >= 0 ? 'UTILIDAD NETA ACUMULADA' : 'PÉRDIDA NETA ACUMULADA'}</td><td class="py-2 px-4 text-right">${fmtMXN(resAcum)}</td></tr>
-                            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold border-t border-[#7E705B]/40"><td class="py-2 px-4">TOTAL CAPITAL CONTABLE</td><td class="py-2 px-4 text-right">${fmtMXN(resAcum)}</td></tr>
+                            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase border-t border-white"><td colspan="2" class="py-2 px-4 text-left">CAPITAL CONTABLE</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">Ingresos Acumulados</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(ingHist)}</td></tr>
+                            <tr class="bg-[#E6DDD0] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">(-) Gastos Acumulados</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(-1 * gasHist)}</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all font-bold border-t border-white"><td class="py-2.5 px-4 text-left uppercase">${resAcum >= 0 ? 'UTILIDAD NETA ACUMULADA' : 'PÉRDIDA NETA ACUMULADA'}</td><td class="py-2.5 px-4 text-right">${fmtMXN(resAcum)}</td></tr>
+                            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right">TOTAL CAPITAL CONTABLE:</td><td class="py-2 px-4 text-right">${fmtMXN(resAcum)}</td></tr>
 
-                            <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm border-t-2 border-[#7E705B]">
-                                <td class="py-3 px-4">TOTAL PASIVO Y CAPITAL CONTABLE</td>
+                            <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm uppercase border-t-2 border-[#7E705B]">
+                                <td class="py-3 px-4 text-right">TOTAL PASIVO Y CAPITAL CONTABLE:</td>
                                 <td class="py-3 px-4 text-right">${fmtMXN(pasivo + resAcum)}</td>
                             </tr>
                         </tbody>
@@ -875,36 +918,60 @@
             `;
         }
 
-        // 3. CRONOLOGÍA DEL PERIODO (RESPALDO SI ESTÁ VACÍA)
+        // 3. CRONOLOGÍA DEL PERIODO (MISMO FORMATO TABULAR AGRUPADO)
         const listaCrono = document.getElementById('lista-resumen-periodo');
-        if (listaCrono && listaCrono.children.length === 0) {
-            if (!filtrados.length) {
-                listaCrono.innerHTML = `<div class="text-center py-6 text-stone-400 text-xs italic">Sin movimientos en el periodo seleccionado.</div>`;
+        if (listaCrono) {
+            if (typeof window.renderizarHistorialAgrupado === 'function') {
+                window.renderizarHistorialAgrupado('analisis', filtrados, 'lista-resumen-periodo', null);
+                estilizarTablaCrono(listaCrono);
+            } else if (!filtrados.length) {
+                listaCrono.innerHTML = `<div class="text-center py-8 text-stone-400 text-sm italic">Sin registros en el periodo seleccionado.</div>`;
             } else {
                 const ordenados = [...filtrados].sort((a, b) => {
                     const da = aFecha(a.fecha)?.getTime() || 0;
                     const db = aFecha(b.fecha)?.getTime() || 0;
-                    return db - da;
+                    return da - db;
                 });
 
-                listaCrono.innerHTML = ordenados.map(m => {
-                    const esIngreso = String(m.tipo || '').toLowerCase() === 'ingreso';
+                let totalCrono = 0;
+                const filas = ordenados.map((m, i) => {
                     const montoNum = Number(m.monto) || 0;
-                    const signo = esIngreso ? '+' : '-';
-                    const colorMonto = esIngreso ? 'text-emerald-700' : 'text-rose-600';
+                    totalCrono += montoNum;
+                    const bg = i % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
+                    const lugar = String(m.lugar || '').trim().toUpperCase() || '-';
                     const detalle = String(m.desc || m.detalle || 'SIN DETALLE').trim().toUpperCase();
-                    const cat = String(m.cat || m.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
 
                     return `
-                        <div class="flex items-center justify-between p-3.5 rounded-xl bg-stone-50 border border-stone-200/80">
-                            <div>
-                                <div class="text-xs font-bold text-stone-700 uppercase">${detalle}</div>
-                                <div class="text-[10px] font-semibold text-stone-400 uppercase mt-0.5">${cat} | ${fmtFecha(m.fecha)}</div>
-                            </div>
-                            <div class="text-xs font-extrabold ${colorMonto}">${signo}${fmtMXN(montoNum)}</div>
-                        </div>
+                        <tr class="${bg} text-[#45423E] hover:brightness-95 transition-all border-t border-white">
+                            <td class="py-2.5 px-4 text-center font-medium">${fmtFecha(m.fecha)}</td>
+                            <td class="py-2.5 px-4 text-left font-medium uppercase">${lugar}</td>
+                            <td class="py-2.5 px-4 text-left font-medium uppercase">${detalle}</td>
+                            <td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(montoNum)}</td>
+                        </tr>
                     `;
                 }).join('');
+
+                listaCrono.innerHTML = `
+                    <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
+                        <table class="w-full border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
+                                    <th class="py-2.5 px-4 text-center font-bold w-32">FECHA</th>
+                                    <th class="py-2.5 px-4 text-left font-bold w-40">LUGAR</th>
+                                    <th class="py-2.5 px-4 text-left font-bold">DETALLE</th>
+                                    <th class="py-2.5 px-4 text-right font-bold w-36">MONTO</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${filas}
+                                <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm border-t-2 border-[#7E705B]">
+                                    <td colspan="3" class="py-3 px-4 text-right uppercase">TOTAL:</td>
+                                    <td class="py-3 px-4 text-right">${fmtMXN(totalCrono)}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `;
             }
         }
     };
@@ -919,15 +986,6 @@
                 }
             });
             obsSec.observe(sec, { attributes: true, attributeFilter: ['class', 'style'] });
-        }
-
-        const listaCrono = document.getElementById('lista-resumen-periodo');
-        if (listaCrono && listaCrono.dataset.tabsInit !== '1') {
-            listaCrono.dataset.tabsInit = '1';
-            const obsCrono = new MutationObserver(() => {
-                window.renderizarPestanasAnalisis();
-            });
-            obsCrono.observe(listaCrono, { childList: true });
         }
 
         window.renderizarPestanasAnalisis();
