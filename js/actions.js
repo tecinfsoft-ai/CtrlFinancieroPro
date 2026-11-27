@@ -797,10 +797,10 @@ window.generarLibroContable = async function () {
 
 window.exportarFiltradoXLSX = exportarFiltradoXLSX;
 
-function llenarTablaDetalle(ws, datos, filaLle, tipo = '') {
+function llenarTablaDetalle(ws, datos, filaLle) {
     ws.views = [{ showGridLines: false }];
     const head = ws.getRow(filaLle);
-    head.values = ['FECHA', 'CATEGORÍA', 'DESCRIPCIÓN', 'MONTO'];
+    head.values = ['FECHA', 'DESCRIPCIÓN', 'MONTO'];
 
     head.eachCell(c => {
         c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -811,7 +811,7 @@ function llenarTablaDetalle(ws, datos, filaLle, tipo = '') {
     head.commit();
     filaLle++;
 
-    // 1. Agrupar por categoría preservando el orden en que aparecen
+    // 1. Agrupar por categoría
     const grupos = new Map();
     datos.forEach(d => {
         const cat = String(d.cat || d.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
@@ -821,18 +821,25 @@ function llenarTablaDetalle(ws, datos, filaLle, tipo = '') {
         grupos.get(cat).push(d);
     });
 
+    // Ordenar las categorías alfabéticamente (A - Z)
+    const categoriasOrdenadas = Array.from(grupos.keys()).sort((a, b) =>
+        a.localeCompare(b, 'es', { sensitivity: 'base' })
+    );
+
     let sumatoriaTotalesCategorias = 0;
 
-    // 2. Por cada categoría: encabezado de categoría -> desglose -> total por categoría
-    grupos.forEach((items, categoria) => {
+    // 2. Por cada categoría ordenada: encabezado de categoría -> desglose -> total por categoría
+    categoriasOrdenadas.forEach(categoria => {
+        const items = grupos.get(categoria);
+
         const filaCat = ws.getRow(filaLle);
-        filaCat.values = [categoria, '', '', ''];
+        filaCat.values = [categoria, '', ''];
         filaCat.eachCell({ includeEmpty: true }, (cell, colNumber) => {
             cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9CFC1' } };
             cell.alignment = {
                 vertical: 'middle',
-                horizontal: colNumber === 4 ? 'right' : 'left'
+                horizontal: colNumber === 3 ? 'right' : 'left'
             };
         });
         filaCat.commit();
@@ -856,7 +863,7 @@ function llenarTablaDetalle(ws, datos, filaLle, tipo = '') {
             const montoNum = Number(d.monto) || 0;
             totalCategoria += montoNum;
 
-            r.values = [fechaFormateada, d.cat, d.desc, montoNum];
+            r.values = [fechaFormateada, d.desc, montoNum];
 
             const colorFila = (i % 2 === 0) ? 'FFF2ECE5' : 'FFB9AB97';
 
@@ -866,7 +873,8 @@ function llenarTablaDetalle(ws, datos, filaLle, tipo = '') {
                 cell.border = { bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } } };
 
                 if (colNumber === 1) cell.alignment = { horizontal: 'center' };
-                if (colNumber === 4) {
+                if (colNumber === 2) cell.alignment = { horizontal: 'left' };
+                if (colNumber === 3) {
                     cell.numFmt = '"$"#,##0.00';
                     cell.alignment = { horizontal: 'right' };
                 }
@@ -879,7 +887,7 @@ function llenarTablaDetalle(ws, datos, filaLle, tipo = '') {
         sumatoriaTotalesCategorias += totalCategoria;
 
         const filaSubtotal = ws.getRow(filaLle);
-        filaSubtotal.values = ['', '', `TOTAL ${categoria}:`, totalCategoria];
+        filaSubtotal.values = ['', `TOTAL ${categoria}:`, totalCategoria];
         filaSubtotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
             cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD2C6B6' } };
@@ -888,10 +896,10 @@ function llenarTablaDetalle(ws, datos, filaLle, tipo = '') {
                 bottom: { style: 'thin', color: { argb: 'FF7E705B' } }
             };
 
-            if (colNumber === 3) {
+            if (colNumber === 2) {
                 cell.alignment = { horizontal: 'right' };
             }
-            if (colNumber === 4) {
+            if (colNumber === 3) {
                 cell.numFmt = '"$"#,##0.00';
                 cell.alignment = { horizontal: 'right' };
             }
@@ -903,7 +911,7 @@ function llenarTablaDetalle(ws, datos, filaLle, tipo = '') {
 
     // 3. Al final: sumatoria de todos los totales de categorías
     const filaTotal = ws.getRow(filaLle);
-    filaTotal.values = ['', '', 'TOTAL:', sumatoriaTotalesCategorias];
+    filaTotal.values = ['', 'TOTAL:', sumatoriaTotalesCategorias];
 
     filaTotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
         cell.font = { bold: true, size: 12, color: { argb: 'FF45423E' } };
@@ -913,10 +921,10 @@ function llenarTablaDetalle(ws, datos, filaLle, tipo = '') {
             bottom: { style: 'double', color: { argb: 'FF7E705B' } }
         };
 
-        if (colNumber === 3) {
+        if (colNumber === 2) {
             cell.alignment = { horizontal: 'right' };
         }
-        if (colNumber === 4) {
+        if (colNumber === 3) {
             cell.numFmt = '"$"#,##0.00';
             cell.alignment = { horizontal: 'right' };
         }
@@ -925,7 +933,9 @@ function llenarTablaDetalle(ws, datos, filaLle, tipo = '') {
     filaTotal.commit();
     filaLle++;
 
-    ws.columns.forEach(c => c.width = 22);
+    ws.getColumn(1).width = 20;
+    ws.getColumn(2).width = 38;
+    ws.getColumn(3).width = 20;
 }
 
 window.llenarTablaDetalle = llenarTablaDetalle;
