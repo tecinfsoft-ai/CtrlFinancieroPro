@@ -1,145 +1,177 @@
-<!-- Tarjeta de Formulario de Gastos -->
-<div class="bg-white p-6 rounded-xl-custom soft-shadow space-y-5">
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <!-- Fecha -->
-        <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">
-                FECHA
-            </label>
-            <input type="date" id="ex-fecha"
-                class="w-full bg-stone-50 border border-stone-300 rounded-lg px-3.5 py-2.5 text-xs font-semibold text-stone-700 outline-none focus:border-[#7E705B]">
-        </div>
-
-        <!-- Categoría -->
-        <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">
-                CATEGORÍA
-            </label>
-            <select id="ex-categoria"
-                class="w-full bg-stone-50 border border-stone-300 rounded-lg px-3.5 py-2.5 text-xs font-semibold text-stone-700 uppercase outline-none focus:border-[#7E705B]">
-                <option value="">SELECCIONAR CATEGORÍA</option>
-            </select>
-        </div>
-
-        <!-- Monto -->
-        <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">
-                MONTO
-            </label>
-            <input type="text" id="ex-monto-mask" placeholder="$0.00"
-                class="w-full bg-stone-50 border border-stone-300 rounded-lg px-3.5 py-2.5 text-xs font-bold text-stone-700 outline-none focus:border-[#7E705B]">
-            <input type="hidden" id="ex-monto-hidden" value="0">
-        </div>
+<section id="sec-gastos" class="-mt-20 space-y-8">
+    <!-- TÍTULO PRINCIPAL CENTRADO -->
+    <div class="text-center">
+        <h2 class="text-2xl font-bold text-stone-800 uppercase tracking-wide">GASTOS</h2>
     </div>
 
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <!-- Lugar -->
-        <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">
-                LUGAR
-            </label>
-            <input type="text" id="ex-lugar" placeholder="EJ. OBREGÓN, GASOLINERA..."
-                class="w-full bg-stone-50 border border-stone-300 rounded-lg px-3.5 py-2.5 text-xs font-semibold text-stone-700 uppercase outline-none focus:border-[#7E705B]">
-        </div>
+    <!-- ========================================== -->
+    <!-- SECCIÓN 1: CAPTURA HORIZONTAL (ARRIBA)     -->
+    <!-- ========================================== -->
+    <div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3 px-1">
+            CAPTURA
+        </h3>
 
-        <!-- Detalle -->
-        <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1.5">
-                DETALLE
-            </label>
-            <input type="text" id="ex-desc" placeholder="CONCEPTO O DETALLE DEL GASTO"
-                class="w-full bg-stone-50 border border-stone-300 rounded-lg px-3.5 py-2.5 text-xs font-semibold text-stone-700 uppercase outline-none focus:border-[#7E705B]">
-        </div>
-    </div>
+        <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
+            <h2 class="text-lg font-semibold mb-5 italic text-stone-700">DATOS DEL MOVIMIENTO</h2>
 
-    <!-- Comprobantes opcionales -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 pt-1 text-xs">
-        <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
-                TICKET
-            </label>
-            <input type="file" id="file-ticket" accept="image/*,.pdf" class="block w-full text-xs text-stone-600">
-            <span id="textoTicketActual" class="text-[11px]"><span class="text-stone-500 italic">No hay archivo</span></span>
-        </div>
-        <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
-                FACTURA PDF
-            </label>
-            <input type="file" id="file-pdf" accept=".pdf" class="block w-full text-xs text-stone-600">
-            <span id="textoPdfActual" class="text-[11px]"><span class="text-stone-500 italic">No hay archivo</span></span>
-        </div>
-        <div>
-            <label class="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
-                FACTURA XML
-            </label>
-            <input type="file" id="file-xml" accept=".xml,text/xml" class="block w-full text-xs text-stone-600">
-            <span id="textoXmlActual" class="text-[11px]"><span class="text-stone-500 italic">No hay archivo</span></span>
-        </div>
-    </div>
+            <!-- FILA 1 HORIZONTAL: Fecha, Categoría, Monto -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                <div>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Fecha</label>
+                    <input type="date" id="ex-fecha"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors">
+                </div>
 
-    <!-- Botones de acción -->
-    <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
-        <button type="button" id="btn-cancelar-gasto" onclick="cancelarEdicion('gasto')" style="display: none;"
-            class="bg-stone-200 hover:bg-stone-300 text-stone-700 px-5 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition-all">
-            CANCELAR
-        </button>
-        <button type="button" id="btn-guardar-gasto" onclick="guardarRegistro('gasto')"
-            class="bg-[#7E705B] hover:bg-[#695C4A] text-white px-6 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider shadow-sm transition-all">
-            REGISTRAR EGRESO
-        </button>
-    </div>
-</div>
+                <div>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Categoría</label>
+                    <select id="ex-categoria"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                        <option value="">SELECCIONAR CATEGORÍA</option>
+                    </select>
+                </div>
 
-<!-- Barra de Filtros horizontal de Gastos -->
-<div class="bg-white p-5 rounded-xl-custom soft-shadow mt-6">
-    <div class="flex flex-wrap items-center justify-between gap-4">
-        <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500">
-            FILTROS DE GASTOS
-        </h4>
-
-        <div class="flex flex-wrap items-center gap-3">
-            <!-- Filtro Lugar -->
-            <div class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
-                <span class="text-stone-400 font-medium mr-2">LUGAR:</span>
-                <select id="ex-filtro-lugar" onchange="if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('gasto');"
-                    class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
-                    <option value="">TODOS</option>
-                </select>
+                <div>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Monto</label>
+                    <input type="text" id="ex-monto-mask" oninput="formatCurrency(this, 'ex-monto-hidden')"
+                        placeholder="$ 0.00 MXN"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-base font-semibold input-mxn border border-stone-200 focus:border-stone-400 transition-colors">
+                    <input type="hidden" id="ex-monto-hidden" value="0">
+                </div>
             </div>
 
-            <!-- Filtro Del -->
-            <div class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
-                <span class="text-stone-400 font-medium mr-2">DEL:</span>
-                <input type="date" id="ex-fecha-inicio" onchange="if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('gasto');"
-                    class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700">
+            <!-- FILA 2 HORIZONTAL (DEBAJO): Lugar y Detalle -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+                <div>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Lugar</label>
+                    <input type="text" id="ex-lugar" placeholder="LUGAR"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                </div>
+
+                <div>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Detalle</label>
+                    <input type="text" id="ex-desc" placeholder="DETALLE"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                </div>
             </div>
 
-            <!-- Filtro Al -->
-            <div class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
-                <span class="text-stone-400 font-medium mr-2">AL:</span>
-                <input type="date" id="ex-fecha-fin" onchange="if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('gasto');"
-                    class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700">
+            <!-- FILA 3 HORIZONTAL: Comprobantes y Facturación en 3 columnas -->
+            <div class="border-t border-stone-200 pt-4">
+                <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
+                    Comprobantes y/o Facturación
+                </label>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <!-- CAMPO TICKET -->
+                    <div class="bg-stone-50/70 p-3 rounded-xl border border-stone-200/80">
+                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">Ticket 🎫</label>
+                        <div class="mb-1.5 text-xs">
+                            <span style="color: #6b7280; font-style: italic;" id="textoTicketActual">No hay
+                                archivo</span>
+                        </div>
+                        <input type="file" id="file-ticket" class="form-control w-full text-xs">
+                    </div>
+
+                    <!-- CAMPO FACTURA PDF -->
+                    <div class="bg-stone-50/70 p-3 rounded-xl border border-stone-200/80">
+                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">Factura PDF 📄</label>
+                        <div class="mb-1.5 text-xs">
+                            <span style="color: #6b7280; font-style: italic;" id="textoPdfActual">No hay archivo</span>
+                        </div>
+                        <input type="file" id="file-pdf" class="form-control w-full text-xs">
+                    </div>
+
+                    <!-- CAMPO FACTURA XML -->
+                    <div class="bg-stone-50/70 p-3 rounded-xl border border-stone-200/80">
+                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">Factura XML 📦</label>
+                        <div class="mb-1.5 text-xs">
+                            <span style="color: #6b7280; font-style: italic;" id="textoXmlActual">No hay archivo</span>
+                        </div>
+                        <input type="file" id="file-xml" class="form-control w-full text-xs">
+                    </div>
+                </div>
             </div>
 
-            <!-- Botón Exportar -->
-            <button type="button" onclick="exportarFiltradoXLSX('gasto')"
-                class="flex items-center gap-1.5 bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-all">
-                <span>📊</span> Exportar
-            </button>
+            <!-- FILA 4: Botones de Acción -->
+            <div class="border-t border-stone-200 pt-4 mt-5 flex justify-end gap-3">
+                <button id="btn-cancelar-gasto" onclick="cancelarEdicion('gasto')" style="display: none;"
+                    class="px-6 bg-gray-300 text-gray-700 py-3.5 rounded-xl font-bold uppercase text-xs tracking-widest transition-all hover:bg-gray-400">
+                    Cancelar
+                </button>
+
+                <button id="btn-guardar-gasto" onclick="guardarRegistro('gasto')"
+                    class="w-full md:w-auto md:min-w-[260px] bg-[#D6C7B3] hover:bg-[#c8b69e] text-white py-3.5 px-8 rounded-xl font-bold uppercase text-xs tracking-widest transition-all shadow-sm">
+                    Registrar Egreso
+                </button>
+            </div>
         </div>
     </div>
-</div>
 
-<!-- Historial Agrupado de Gastos -->
-<div class="bg-white p-6 rounded-xl-custom soft-shadow mt-6">
-    <div class="flex items-center justify-between mb-4">
-        <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500">
-            HISTORIAL DE GASTOS
-        </h4>
-        <span id="count-ex" class="text-xs font-bold uppercase tracking-wider text-stone-400">
-            0 MOVIMIENTOS
-        </span>
+    <!-- ========================================== -->
+    <!-- SECCIÓN 2: HISTORIAL AGRUPADO (ABAJO)      -->
+    <!-- ========================================== -->
+    <div class="space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 px-1">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500">
+                HISTORIAL DE GASTOS
+            </h3>
+            <span id="count-ex" class="text-xs font-bold uppercase text-stone-400">0 Movimientos</span>
+        </div>
+
+        <!-- Barra de Filtros horizontal -->
+        <div class="bg-white p-5 rounded-xl-custom soft-shadow">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500">
+                    FILTROS DE GASTOS
+                </h4>
+
+                <div class="flex flex-wrap items-center gap-3">
+                    <!-- Filtro Lugar -->
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
+                        <span class="text-stone-400 font-medium mr-2">LUGAR:</span>
+                        <select id="ex-filtro-lugar"
+                            onchange="if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('gasto'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('gasto');"
+                            class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
+                            <option value="">TODOS</option>
+                        </select>
+                    </div>
+
+                    <!-- Filtro Del -->
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
+                        <span class="text-stone-400 font-medium mr-2">DEL:</span>
+                        <input type="date" id="ex-fecha-inicio"
+                            onchange="if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('gasto'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('gasto');"
+                            class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700">
+                    </div>
+
+                    <!-- Filtro Al -->
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
+                        <span class="text-stone-400 font-medium mr-2">AL:</span>
+                        <input type="date" id="ex-fecha-fin"
+                            onchange="if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('gasto'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('gasto');"
+                            class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700">
+                    </div>
+
+                    <!-- Botón Exportar -->
+                    <button id="btn-exportar-gasto" onclick="exportarFiltradoXLSX('gasto')"
+                        class="flex items-center gap-1.5 bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-all">
+                        <span>📊</span> Exportar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Contenedor del Historial agrupado por Categoría (estilo Excel) -->
+        <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
+            <div id="lista-gastos" class="list-container space-y-4"></div>
+        </div>
     </div>
-
-    <div id="lista-gastos"></div>
-</div>
+</section>
