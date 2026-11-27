@@ -712,33 +712,80 @@ window.generarLibroContable = async function () {
     const periodoTexto = `DEL ${formatearFechaLarga(fechaInicio)} AL ${formatearFechaLarga(fechaFin)}`;
 
     // --- PESTAÑA 1 ---
+    // --- PESTAÑA 1: ESTADO DE RESULTADOS (ORDEN CONTABLE) ---
     const sheetER = workbook.addWorksheet('Estado de Resultados');
     let filaER = 1;
     filaER = Encabezado(sheetER, "ESTADO DE RESULTADOS", filaER);
     filaER = Encabezado(sheetER, "PERIODO " + periodoTexto, filaER);
-    filaER = Encabezado(sheetER, "GENERADO EL " + fechaReporteFormateada, filaER);
+    filaER = Encabezado(sheetER, "GENERADO EL " + fechaReporteFormateada + " | EXPRESADO EN MXN", filaER);
     filaER++;
 
+    // Función interna para agrupar y sumar por categoría en orden alfabético
+    const resumirPorCategoria = (lista) => {
+        const mapa = new Map();
+        lista.forEach(m => {
+            const cat = String(m.cat || m.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
+            const monto = Number(m.monto) || 0;
+            mapa.set(cat, (mapa.get(cat) || 0) + monto);
+        });
+        return Array.from(mapa.entries()).sort((a, b) =>
+            a[0].localeCompare(b[0], 'es', { sensitivity: 'base' })
+        );
+    };
+
+    const resumenIngresos = resumirPorCategoria(filtrados.filter(m => m.tipo === 'ingreso'));
+    const resumenGastos = resumirPorCategoria(filtrados.filter(m => m.tipo === 'gasto'));
+
+    // 1. SECCIÓN DE INGRESOS
     let totalIngresos = 0;
-    filaER = TitRepCont(sheetER, "INGRESOS", null, filaER);
-    filtrados.filter(m => m.tipo === 'ingreso').forEach(m => {
-        filaER = DatoRepCont(sheetER, m.cat, m.monto, filaER);
-        totalIngresos += m.monto;
-    });
-    filaER = TitRepCont(sheetER, "(+) TOTAL INGRESOS", totalIngresos, filaER);
+    filaER = TitRepCont(sheetER, "INGRESOS DE OPERACIÓN", null, filaER);
+    if (resumenIngresos.length > 0) {
+        resumenIngresos.forEach(([categoria, subtotal]) => {
+            filaER = DatoRepCont(sheetER, categoria, subtotal, filaER);
+            totalIngresos += subtotal;
+        });
+    } else {
+        filaER = DatoRepCont(sheetER, "Sin ingresos registrados en el periodo", 0, filaER);
+    }
+    filaER = TitRepCont(sheetER, "(+) TOTAL INGRESOS NETOS", totalIngresos, filaER);
     filaER++;
 
+    // 2. SECCIÓN DE COSTOS Y GASTOS DE OPERACIÓN
     let totalGastos = 0;
-    filaER = TitRepCont(sheetER, "GASTOS", null, filaER);
-    filtrados.filter(m => m.tipo === 'gasto').forEach(m => {
-        filaER = DatoRepCont(sheetER, m.cat, m.monto, filaER);
-        totalGastos += m.monto;
-    });
-    filaER = TitRepCont(sheetER, "(-) TOTAL GASTOS", totalGastos, filaER);
+    filaER = TitRepCont(sheetER, "GASTOS DE OPERACIÓN", null, filaER);
+    if (resumenGastos.length > 0) {
+        resumenGastos.forEach(([categoria, subtotal]) => {
+            filaER = DatoRepCont(sheetER, categoria, subtotal, filaER);
+            totalGastos += subtotal;
+        });
+    } else {
+        filaER = DatoRepCont(sheetER, "Sin gastos registrados en el periodo", 0, filaER);
+    }
+    filaER = TitRepCont(sheetER, "(-) TOTAL GASTOS DE OPERACIÓN", totalGastos, filaER);
     filaER++;
 
-    const utilidad = totalIngresos - totalGastos;
-    filaER = UtiNeta(sheetER, "UTILIDAD NETA DEL PERIODO", totalGastos, utilidad, filaER);
+    // 3. UTILIDAD DE OPERACIÓN Y RESULTADO NETO DEL PERIODO
+    const utilidadOperacion = totalIngresos - totalGastos;
+    filaER = TitRepCont(
+        sheetER,
+        utilidadOperacion >= 0 ? "UTILIDAD DE OPERACIÓN" : "PÉRDIDA DE OPERACIÓN",
+        utilidadOperacion,
+        filaER
+    );
+    filaER++;
+
+    const utilidadNeta = utilidadOperacion;
+    filaER = UtiNeta(
+        sheetER,
+        utilidadNeta >= 0 ? "UTILIDAD NETA DEL PERIODO" : "PÉRDIDA NETA DEL PERIODO",
+        totalGastos,
+        utilidadNeta,
+        filaER
+    );
+
+    // Ajuste de anchos para que no se corte ningún texto ni cifra
+    sheetER.getColumn('A').width = 42;
+    sheetER.getColumn('B').width = 22;
     sheetER.views = [{ showGridLines: false }];
 
     // --- PESTAÑA 2 ---
