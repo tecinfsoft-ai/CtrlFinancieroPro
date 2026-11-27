@@ -886,7 +886,7 @@ window.exportarFiltradoXLSX = exportarFiltradoXLSX;
 function llenarTablaDetalle(ws, datos, filaLle) {
     ws.views = [{ showGridLines: false }];
     const head = ws.getRow(filaLle);
-    head.values = ['FECHA', 'DESCRIPCIÓN', 'MONTO'];
+    head.values = ['FECHA', 'DETALLE', 'MONTO'];
 
     head.eachCell(c => {
         c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
