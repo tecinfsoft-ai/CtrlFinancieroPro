@@ -788,29 +788,68 @@ window.generarLibroContable = async function () {
     sheetER.getColumn('B').width = 22;
     sheetER.views = [{ showGridLines: false }];
 
-    // --- PESTAÑA 2 ---
+    // --- PESTAÑA 2: BALANCE GENERAL (ORDEN CONTABLE) ---
     const sheetBG = workbook.addWorksheet('Balance General');
     let filaBG = 1;
     filaBG = Encabezado(sheetBG, "BALANCE GENERAL", filaBG);
-    filaBG = Encabezado(sheetBG, "CORTE AL: " + fechaFin.toLocaleDateString('es-MX'), filaBG);
-    filaBG = Encabezado(sheetBG, "GENERADO EL " + fechaReporteFormateada, filaBG);
+    filaBG = Encabezado(sheetBG, "CORTE AL " + formatearFechaLarga(fechaFin), filaBG);
+    filaBG = Encabezado(sheetBG, "GENERADO EL " + fechaReporteFormateada + " | EXPRESADO EN MXN", filaBG);
     filaBG++;
 
     let ingHist = 0, gasHist = 0;
     todosLosMovimientos.forEach(m => {
-        if (m.tipo === 'ingreso') ingHist += m.monto;
-        else gasHist += m.monto;
+        const montoNum = Number(m.monto) || 0;
+        if (m.tipo === 'ingreso') ingHist += montoNum;
+        else if (m.tipo === 'gasto') gasHist += montoNum;
     });
 
-    filaBG = TitRepCont(sheetBG, "ACTIVOS", null, filaBG);
-    filaBG = DatoRepCont(sheetBG, "Efectivo y Equivalentes", ingHist - gasHist, filaBG);
-    filaBG = TitRepCont(sheetBG, "TOTAL ACTIVOS", ingHist - gasHist, filaBG);
+    const resultadoAcumulado = ingHist - gasHist;
+
+    // 1. ACTIVO (Circulante / Disponible)
+    const efectivoDisponible = resultadoAcumulado >= 0 ? resultadoAcumulado : 0;
+    const totalActivo = efectivoDisponible;
+
+    filaBG = TitRepCont(sheetBG, "ACTIVO", null, filaBG);
+    filaBG = DatoRepCont(sheetBG, "Efectivo y Equivalentes de Efectivo", efectivoDisponible, filaBG);
+    filaBG = TitRepCont(sheetBG, "TOTAL ACTIVO", totalActivo, filaBG);
     filaBG++;
 
-    filaBG = TitRepCont(sheetBG, "PATRIMONIO", null, filaBG);
-    filaBG = DatoRepCont(sheetBG, "Utilidades Acumuladas (Ingresos)", ingHist, filaBG);
-    filaBG = DatoRepCont(sheetBG, "Gastos Acumulados", -1 * gasHist, filaBG);
-    filaBG = UtiNeta(sheetBG, "TOTAL PATRIMONIO", ingHist - gasHist, ingHist - gasHist, filaBG);
+    // 2. PASIVO (A Corto Plazo)
+    const pasivoCortoPlazo = resultadoAcumulado < 0 ? Math.abs(resultadoAcumulado) : 0;
+    const totalPasivo = pasivoCortoPlazo;
+
+    filaBG = TitRepCont(sheetBG, "PASIVO", null, filaBG);
+    filaBG = DatoRepCont(sheetBG, "Cuentas y Obligaciones por Pagar", pasivoCortoPlazo, filaBG);
+    filaBG = TitRepCont(sheetBG, "TOTAL PASIVO", totalPasivo, filaBG);
+    filaBG++;
+
+    // 3. CAPITAL CONTABLE (PATRIMONIO)
+    const totalCapitalContable = resultadoAcumulado;
+
+    filaBG = TitRepCont(sheetBG, "CAPITAL CONTABLE", null, filaBG);
+    filaBG = DatoRepCont(sheetBG, "Ingresos Acumulados", ingHist, filaBG);
+    filaBG = DatoRepCont(sheetBG, "(-) Gastos Acumulados", -1 * gasHist, filaBG);
+    filaBG = TitRepCont(
+        sheetBG,
+        resultadoAcumulado >= 0 ? "UTILIDAD NETA ACUMULADA" : "PÉRDIDA NETA ACUMULADA",
+        resultadoAcumulado,
+        filaBG
+    );
+    filaBG = TitRepCont(sheetBG, "TOTAL CAPITAL CONTABLE", totalCapitalContable, filaBG);
+    filaBG++;
+
+    // 4. SUMA PASIVO + CAPITAL CONTABLE (Igualdad contable)
+    const totalPasivoYCapital = totalPasivo + totalCapitalContable;
+    filaBG = UtiNeta(
+        sheetBG,
+        "TOTAL PASIVO Y CAPITAL CONTABLE",
+        totalPasivo,
+        totalPasivoYCapital,
+        filaBG
+    );
+
+    sheetBG.getColumn('A').width = 42;
+    sheetBG.getColumn('B').width = 22;
     sheetBG.views = [{ showGridLines: false }];
 
     // --- PESTAÑA 3 ---
