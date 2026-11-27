@@ -4,24 +4,66 @@
 
 // 1. RENDERIZADO Y REFRESCO DE LA VISTA DE INGRESOS
 window.refrescarVistaIngresos = function () {
-    const fechaInicioStr = document.getElementById('in-fecha-inicio')?.value;
-    const fechaFinStr = document.getElementById('in-fecha-fin')?.value;
-
-    const todosLosMovimientos = window.AppState?.movimientos || [];
-
-    // Filtrar solo ingresos dentro del rango de fechas seleccionado
-    const ingresosFiltrados = todosLosMovimientos.filter(m => {
-        if (!m || String(m.tipo || '').toLowerCase() !== 'ingreso') return false;
-        if (!m.fecha) return false;
-
-        if (fechaInicioStr && fechaFinStr) {
-            const fechaMovStr = String(m.fecha).split('T')[0];
-            return fechaMovStr >= fechaInicioStr && fechaMovStr <= fechaFinStr;
+    const normalizarAFechaISO = (valor) => {
+        if (!valor) return '';
+        if (valor instanceof Date && !isNaN(valor.getTime())) {
+            const y = valor.getFullYear();
+            const m = String(valor.getMonth() + 1).padStart(2, '0');
+            const d = String(valor.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
         }
+
+        const str = String(valor).trim();
+
+        // Caso 1: ya viene como YYYY-MM-DD o YYYY-MM-DDTHH:mm...
+        const matchISO = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (matchISO) {
+            return `${matchISO[1]}-${matchISO[2]}-${matchISO[3]}`;
+        }
+
+        // Caso 2: viene como DD/MM/YYYY o DD-MM-YYYY
+        const matchLatam = str.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
+        if (matchLatam) {
+            const d = matchLatam[1].padStart(2, '0');
+            const m = matchLatam[2].padStart(2, '0');
+            const y = matchLatam[3];
+            return `${y}-${m}-${d}`;
+        }
+
+        // Caso 3: otro formato parseable por Date
+        const f = new Date(str);
+        if (!isNaN(f.getTime())) {
+            const y = f.getFullYear();
+            const m = String(f.getMonth() + 1).padStart(2, '0');
+            const d = String(f.getDate()).padStart(2, '0');
+            return `${y}-${m}-${d}`;
+        }
+
+        return '';
+    };
+
+    const fechaInicioISO = normalizarAFechaISO(document.getElementById('in-fecha-inicio')?.value);
+    const fechaFinISO = normalizarAFechaISO(document.getElementById('in-fecha-fin')?.value);
+
+    const todosLosMovimientos =
+        window.AppState?.movimientos ||
+        window.movimientos ||
+        [];
+
+    const ingresosFiltrados = todosLosMovimientos.filter(m => {
+        if (!m) return false;
+        const tipoMov = String(m.tipo || '').trim().toLowerCase();
+        if (tipoMov !== 'ingreso') return false;
+
+        const fechaMovISO = normalizarAFechaISO(m.fecha);
+        if (!fechaMovISO) return false;
+
+        if (fechaInicioISO && fechaMovISO < fechaInicioISO) return false;
+        if (fechaFinISO && fechaMovISO > fechaFinISO) return false;
+
         return true;
     });
 
-    // Renderizar utilizando la estructura agrupada estilo Excel
     if (typeof window.renderizarHistorialAgrupado === 'function') {
         window.renderizarHistorialAgrupado('ingreso', ingresosFiltrados, 'lista-ingresos', 'count-in');
     }
@@ -422,52 +464,4 @@ window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contad
     contenedor.innerHTML = html;
 };
 
-// ========================================================
-// INTERCEPTOR DE SEGURIDAD PARA EL HISTORIAL DE INGRESOS
-// ========================================================
-(function asegurarHistorialIngresosAgrupado() {
-    // 1. Si existe actualizarListadoIndividual, interceptar cuando sea 'ingreso'
-    const originalActualizarListado = window.actualizarListadoIndividual;
-    window.actualizarListadoIndividual = function (tipo, contenedorId, contadorId) {
-        if (String(tipo || '').toLowerCase() === 'ingreso' || contenedorId === 'lista-ingresos') {
-            if (typeof window.refrescarVistaIngresos === 'function') {
-                return window.refrescarVistaIngresos();
-            }
-        }
-        if (typeof originalActualizarListado === 'function') {
-            return originalActualizarListado.apply(this, arguments);
-        }
-    };
 
-    // 2. Observar cambios en #lista-ingresos por si otro script inyecta tarjetas viejas
-    const observarContenedor = () => {
-        const cont = document.getElementById('lista-ingresos');
-        if (!cont || cont.dataset.observandoAgrupado === '1') return;
-        cont.dataset.observandoAgrupado = '1';
-
-        let bloqueandoBucle = false;
-        const observer = new MutationObserver(() => {
-            if (bloqueandoBucle) return;
-            // Si se pintó algo que NO es nuestra tabla agrupada, re-renderizar bien
-            if (!cont.querySelector('table[data-tabla-agrupada="ingreso"]')) {
-                bloqueandoBucle = true;
-                requestAnimationFrame(() => {
-                    if (typeof window.refrescarVistaIngresos === 'function') {
-                        window.refrescarVistaIngresos();
-                    }
-                    setTimeout(() => {
-                        bloqueandoBucle = false;
-                    }, 50);
-                });
-            }
-        });
-
-        observer.observe(cont, { childList: true, subtree: true });
-    };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', observarContenedor);
-    } else {
-        observarContenedor();
-    }
-})();
