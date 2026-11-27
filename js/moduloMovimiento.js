@@ -681,6 +681,7 @@
 // ========================================================
 (function () {
     let tabActual = 'crono';
+    let enEjecucion = false;
 
     const aFecha = (val, fin = false) => {
         if (!val) return null;
@@ -799,7 +800,7 @@
             }
         });
 
-        window.renderizarPestanasAnalisis();
+        ejecutarSeguro();
     };
 
     window.renderizarPestanasAnalisis = function () {
@@ -976,12 +977,22 @@
         }
     };
 
+    const ejecutarSeguro = () => {
+        if (enEjecucion) return;
+        enEjecucion = true;
+        try {
+            window.renderizarPestanasAnalisis();
+        } finally {
+            setTimeout(() => { enEjecucion = false; }, 80);
+        }
+    };
+
     const conectarVistaAnalisis = () => {
         if (typeof window.refrescarVistaActual === 'function' && !window.refrescarVistaActual._analisisHook) {
             const origRefrescar = window.refrescarVistaActual;
             const wrapped = function () {
                 const res = origRefrescar.apply(this, arguments);
-                window.renderizarPestanasAnalisis();
+                ejecutarSeguro();
                 return res;
             };
             wrapped._analisisHook = true;
@@ -993,7 +1004,7 @@
             sec.dataset.analisisListo = '1';
             const obsSec = new MutationObserver(() => {
                 const visible = !sec.classList.contains('hidden') && sec.style.display !== 'none';
-                if (visible) window.renderizarPestanasAnalisis();
+                if (visible) ejecutarSeguro();
             });
             obsSec.observe(sec, { attributes: true, attributeFilter: ['class', 'style'] });
         }
@@ -1002,31 +1013,23 @@
         if (buzonViejo && buzonViejo.dataset.buzonSync !== '1') {
             buzonViejo.dataset.buzonSync = '1';
             const obsBuzon = new MutationObserver(() => {
-                window.renderizarPestanasAnalisis();
+                ejecutarSeguro();
             });
             obsBuzon.observe(buzonViejo, { childList: true });
         }
 
         if (document.getElementById('tabla-cronologia-periodo')) {
-            window.renderizarPestanasAnalisis();
-        }
-    };
-
-    const iniciar = () => {
-        conectarVistaAnalisis();
-        const obsBody = new MutationObserver(() => {
-            if (document.getElementById('tabla-cronologia-periodo')) {
-                conectarVistaAnalisis();
-            }
-        });
-        if (document.body) {
-            obsBody.observe(document.body, { childList: true, subtree: true });
+            ejecutarSeguro();
         }
     };
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', iniciar);
+        document.addEventListener('DOMContentLoaded', () => {
+            conectarVistaAnalisis();
+            setTimeout(conectarVistaAnalisis, 400);
+        });
     } else {
-        iniciar();
+        conectarVistaAnalisis();
+        setTimeout(conectarVistaAnalisis, 400);
     }
 })();
