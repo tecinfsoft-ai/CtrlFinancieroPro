@@ -797,7 +797,7 @@ window.generarLibroContable = async function () {
 
 window.exportarFiltradoXLSX = exportarFiltradoXLSX;
 
-function llenarTablaDetalle(ws, datos, filaLle) {
+function llenarTablaDetalle(ws, datos, filaLle, tipo = '') {
     ws.views = [{ showGridLines: false }];
     const head = ws.getRow(filaLle);
     head.values = ['FECHA', 'CATEGORÍA', 'DESCRIPCIÓN', 'MONTO'];
@@ -811,50 +811,107 @@ function llenarTablaDetalle(ws, datos, filaLle) {
     head.commit();
     filaLle++;
 
-    let totalMonto = 0; // Acumulador para el total
-
-    datos.forEach((d, i) => {
-        const r = ws.getRow(filaLle);
-        let fechaFormateada = d.fecha;
-        if (d.fecha) {
-            const fechaObj = new Date(d.fecha);
-            if (!isNaN(fechaObj.getTime())) {
-                const dia = String(fechaObj.getDate()).padStart(2, '0');
-                const mes = String(fechaObj.getMonth() + 1).padStart(2, '0');
-                const anio = fechaObj.getFullYear();
-                fechaFormateada = `${dia}/${mes}/${anio}`;
-            }
+    // 1. Agrupar por categoría preservando el orden en que aparecen
+    const grupos = new Map();
+    datos.forEach(d => {
+        const cat = String(d.cat || d.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
+        if (!grupos.has(cat)) {
+            grupos.set(cat, []);
         }
+        grupos.get(cat).push(d);
+    });
 
-        r.values = [fechaFormateada, d.cat, d.desc, d.monto];
-        totalMonto += Number(d.monto) || 0; // Sumamos al total
+    let sumatoriaTotalesCategorias = 0;
 
-        const colorFila = (i % 2 === 0) ? 'FFF2ECE5' : 'FFB9AB97';
+    // 2. Por cada categoría: encabezado de categoría -> desglose -> total por categoría
+    grupos.forEach((items, categoria) => {
+        const filaCat = ws.getRow(filaLle);
+        filaCat.values = [categoria, '', '', ''];
+        filaCat.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+            cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9CFC1' } };
+            cell.alignment = {
+                vertical: 'middle',
+                horizontal: colNumber === 4 ? 'right' : 'left'
+            };
+        });
+        filaCat.commit();
+        filaLle++;
 
-        r.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colorFila } };
-            cell.font = { size: 12, color: { argb: 'FF45423E' } };
-            cell.border = { bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } } };
+        let totalCategoria = 0;
 
-            if (colNumber === 1) cell.alignment = { horizontal: 'center' };
+        items.forEach((d, i) => {
+            const r = ws.getRow(filaLle);
+            let fechaFormateada = d.fecha;
+            if (d.fecha) {
+                const fechaObj = new Date(d.fecha);
+                if (!isNaN(fechaObj.getTime())) {
+                    const dia = String(fechaObj.getDate()).padStart(2, '0');
+                    const mes = String(fechaObj.getMonth() + 1).padStart(2, '0');
+                    const anio = fechaObj.getFullYear();
+                    fechaFormateada = `${dia}/${mes}/${anio}`;
+                }
+            }
+
+            const montoNum = Number(d.monto) || 0;
+            totalCategoria += montoNum;
+
+            r.values = [fechaFormateada, d.cat, d.desc, montoNum];
+
+            const colorFila = (i % 2 === 0) ? 'FFF2ECE5' : 'FFB9AB97';
+
+            r.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colorFila } };
+                cell.font = { size: 12, color: { argb: 'FF45423E' } };
+                cell.border = { bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } } };
+
+                if (colNumber === 1) cell.alignment = { horizontal: 'center' };
+                if (colNumber === 4) {
+                    cell.numFmt = '"$"#,##0.00';
+                    cell.alignment = { horizontal: 'right' };
+                }
+            });
+
+            r.commit();
+            filaLle++;
+        });
+
+        sumatoriaTotalesCategorias += totalCategoria;
+
+        const filaSubtotal = ws.getRow(filaLle);
+        filaSubtotal.values = ['', '', `TOTAL ${categoria}:`, totalCategoria];
+        filaSubtotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+            cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD2C6B6' } };
+            cell.border = {
+                top: { style: 'thin', color: { argb: 'FF7E705B' } },
+                bottom: { style: 'thin', color: { argb: 'FF7E705B' } }
+            };
+
+            if (colNumber === 3) {
+                cell.alignment = { horizontal: 'right' };
+            }
             if (colNumber === 4) {
                 cell.numFmt = '"$"#,##0.00';
                 cell.alignment = { horizontal: 'right' };
             }
         });
 
-        r.commit();
+        filaSubtotal.commit();
         filaLle++;
     });
 
-    // --- FILA DE TOTALES ---
+    // 3. Al final: sumatoria de todos los totales de categorías
     const filaTotal = ws.getRow(filaLle);
-    filaTotal.values = ['', '', 'TOTAL:', totalMonto];
+    filaTotal.values = ['', '', 'TOTAL:', sumatoriaTotalesCategorias];
 
     filaTotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
         cell.font = { bold: true, size: 12, color: { argb: 'FF45423E' } };
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6DFD5' } }; // Un tono ligeramente distinto para destacar
-        cell.border = { top: { style: 'thin', color: { argb: 'FF7E705B' } }, bottom: { style: 'double', color: { argb: 'FF7E705B' } } };
+        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6DFD5' } };
+        cell.border = {
+            top: { style: 'thin', color: { argb: 'FF7E705B' } },
+            bottom: { style: 'double', color: { argb: 'FF7E705B' } }
+        };
 
         if (colNumber === 3) {
             cell.alignment = { horizontal: 'right' };
@@ -867,7 +924,6 @@ function llenarTablaDetalle(ws, datos, filaLle) {
 
     filaTotal.commit();
     filaLle++;
-    // -----------------------
 
     ws.columns.forEach(c => c.width = 22);
 }
