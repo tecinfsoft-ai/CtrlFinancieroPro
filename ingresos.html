@@ -18,19 +18,22 @@
             <!-- FILA 1 HORIZONTAL: Fecha, Categoría, Monto -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Fecha</label>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Fecha</label>
                     <input type="date" id="in-fecha"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Categoría</label>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Categoría</label>
                     <select id="in-categoria"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors"></select>
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Monto</label>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Monto</label>
                     <input type="text" id="in-monto-mask" oninput="formatCurrency(this, 'in-monto-hidden')"
                         placeholder="$ 0.00 MXN"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-base font-semibold input-mxn border border-stone-200 focus:border-stone-400 transition-colors">
@@ -41,13 +44,15 @@
             <!-- FILA 2 HORIZONTAL (DEBAJO): Lugar y Detalle -->
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Lugar</label>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Lugar</label>
                     <input type="text" id="in-lugar" placeholder="LUGAR"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Detalle</label>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Detalle</label>
                     <input type="text" id="in-desc" placeholder="DETALLE"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
@@ -64,7 +69,8 @@
                     <div class="bg-stone-50/70 p-3 rounded-xl border border-stone-200/80">
                         <label class="form-label text-xs font-bold text-stone-700 block mb-1">Ticket 🎫</label>
                         <div class="mb-1.5 text-xs">
-                            <span style="color: #6b7280; font-style: italic;" id="textoTicketActual">No hay archivo</span>
+                            <span style="color: #6b7280; font-style: italic;" id="textoTicketActual">No hay
+                                archivo</span>
                         </div>
                         <input type="file" id="file-ticket" class="form-control w-full text-xs">
                     </div>
@@ -123,17 +129,32 @@
                 </h4>
 
                 <div class="flex flex-wrap items-center gap-3">
+                    <!-- Filtro Lugar -->
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
+                        <span class="text-stone-400 font-medium mr-2">LUGAR:</span>
+                        <select id="in-filtro-lugar"
+                            onchange="if (typeof refrescarVistaIngresos === 'function') refrescarVistaIngresos();"
+                            class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
+                            <option value="">TODOS</option>
+                        </select>
+                    </div>
+
                     <!-- Filtro Del -->
-                    <div class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
                         <span class="text-stone-400 font-medium mr-2">DEL:</span>
-                        <input type="date" id="in-fecha-inicio" onchange="guardarFiltrosIngresos(); refrescarVistaActual();"
+                        <input type="date" id="in-fecha-inicio"
+                            onchange="if (typeof guardarFiltrosIngresos === 'function') guardarFiltrosIngresos(); if (typeof refrescarVistaIngresos === 'function') refrescarVistaIngresos();"
                             class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700">
                     </div>
 
                     <!-- Filtro Al -->
-                    <div class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
                         <span class="text-stone-400 font-medium mr-2">AL:</span>
-                        <input type="date" id="in-fecha-fin" onchange="guardarFiltrosIngresos(); refrescarVistaActual();"
+                        <input type="date" id="in-fecha-fin"
+                            onchange="if (typeof guardarFiltrosIngresos === 'function') guardarFiltrosIngresos(); if (typeof refrescarVistaIngresos === 'function') refrescarVistaIngresos();"
                             class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700">
                     </div>
 
