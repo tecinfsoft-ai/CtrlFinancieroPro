@@ -699,32 +699,86 @@
         return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
     };
 
-    const estilizarTablaCrono = (contenedor) => {
+    const aplicarSenueloCronologia = (contenedor, filtrados) => {
         if (!contenedor) return;
         const tabla = contenedor.querySelector('table[data-tabla-agrupada]');
         if (!tabla) return;
 
-        // Oculta la columna ACCIONES (última columna) en la vista de cronología
-        tabla.querySelectorAll('tr').forEach((tr, idxTr) => {
+        // Mapa rápido por id o combinación fecha+monto+detalle para identificar tipo
+        const indexarTipo = (mov) => {
+            const t = String(mov?.tipo || '').trim().toLowerCase();
+            return t === 'gasto' ? 'GASTO' : 'INGRESO';
+        };
+
+        const mapaTipos = new Map();
+        (filtrados || []).forEach(m => {
+            if (m?.id !== undefined && m?.id !== null) {
+                mapaTipos.set(String(m.id), indexarTipo(m));
+            }
+        });
+
+        // Ocultar columna ACCIONES de forma limpia para que no sobre ancho a la derecha
+        const ths = tabla.querySelectorAll('thead th');
+        if (ths.length === 5) ths[4].style.display = 'none';
+
+        tabla.querySelectorAll('tbody tr').forEach(tr => {
             const celdas = tr.children;
             if (!celdas || celdas.length === 0) return;
 
+            // Fila de categoría (colspan="5")
             if (celdas.length === 1 && celdas[0].hasAttribute('colspan')) {
                 celdas[0].setAttribute('colspan', '4');
                 return;
             }
 
+            // Fila de subtotal por categoría (td colspan="3")
+            const tdSubtotal = tr.querySelector('td[colspan="3"]');
+            if (tdSubtotal && celdas.length === 3) {
+                tdSubtotal.setAttribute('colspan', '3');
+                celdas[2].style.display = 'none';
+                return;
+            }
+
+            // Fila de movimiento individual (5 celdas)
             if (celdas.length === 5) {
-                const ultima = celdas[4];
-                const esSubtotal = idxTr > 0 && tr.querySelector('td[colspan="3"]');
-                if (esSubtotal) {
-                    celdas[2].setAttribute('colspan', '2');
-                    ultima.remove();
-                } else {
-                    ultima.style.display = 'none';
+                celdas[4].style.display = 'none';
+
+                const btnEditar = celdas[4].querySelector('button[onclick*="prepararEdicion"]');
+                let tipoMov = 'INGRESO';
+                if (btnEditar) {
+                    const matchId = String(btnEditar.getAttribute('onclick') || '').match(/prepararEdicion\(['"]?([^'"),]+)['"]?/);
+                    if (matchId && mapaTipos.has(matchId[1])) {
+                        tipoMov = mapaTipos.get(matchId[1]);
+                    }
+                }
+
+                const esGasto = tipoMov === 'GASTO';
+                const badge = esGasto
+                    ? `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">▼ GASTO</span>`
+                    : `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">▲ INGRESO</span>`;
+
+                // Celda DETALLE (índice 2): agregamos el señuelo visual
+                if (!celdas[2].dataset.senueloAplicado) {
+                    celdas[2].dataset.senueloAplicado = '1';
+                    celdas[2].innerHTML = `${celdas[2].innerHTML}${badge}`;
+                }
+
+                // Celda MONTO (índice 3): señuelo sutil de signo/color
+                if (esGasto && !celdas[3].dataset.senueloMonto) {
+                    celdas[3].dataset.senueloMonto = '1';
+                    celdas[3].classList.add('text-rose-800', 'font-bold');
+                } else if (!esGasto && !celdas[3].dataset.senueloMonto) {
+                    celdas[3].dataset.senueloMonto = '1';
+                    celdas[3].classList.add('text-emerald-900', 'font-bold');
                 }
             }
         });
+
+        // Pie TOTAL general (tfoot)
+        const tfootTr = tabla.querySelector('tfoot tr');
+        if (tfootTr && tfootTr.children.length === 3) {
+            tfootTr.children[2].style.display = 'none';
+        }
     };
 
     window.cambiarTabAnalisis = function (tab) {
@@ -918,12 +972,12 @@
             `;
         }
 
-        // 3. CRONOLOGÍA DEL PERIODO (MISMO FORMATO TABULAR AGRUPADO)
+        // 3. CRONOLOGÍA DEL PERIODO (MISMO FORMATO TABULAR AGRUPADO + SEÑUELO INGRESO/GASTO)
         const listaCrono = document.getElementById('lista-resumen-periodo');
         if (listaCrono) {
             if (typeof window.renderizarHistorialAgrupado === 'function') {
                 window.renderizarHistorialAgrupado('analisis', filtrados, 'lista-resumen-periodo', null);
-                estilizarTablaCrono(listaCrono);
+                aplicarSenueloCronologia(listaCrono, filtrados);
             } else if (!filtrados.length) {
                 listaCrono.innerHTML = `<div class="text-center py-8 text-stone-400 text-sm italic">Sin registros en el periodo seleccionado.</div>`;
             } else {
@@ -935,18 +989,23 @@
 
                 let totalCrono = 0;
                 const filas = ordenados.map((m, i) => {
+                    const esGasto = String(m.tipo || '').toLowerCase() === 'gasto';
                     const montoNum = Number(m.monto) || 0;
-                    totalCrono += montoNum;
+                    totalCrono += esGasto ? -montoNum : montoNum;
+
                     const bg = i % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
                     const lugar = String(m.lugar || '').trim().toUpperCase() || '-';
                     const detalle = String(m.desc || m.detalle || 'SIN DETALLE').trim().toUpperCase();
+                    const badge = esGasto
+                        ? `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">▼ GASTO</span>`
+                        : `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">▲ INGRESO</span>`;
 
                     return `
                         <tr class="${bg} text-[#45423E] hover:brightness-95 transition-all border-t border-white">
                             <td class="py-2.5 px-4 text-center font-medium">${fmtFecha(m.fecha)}</td>
                             <td class="py-2.5 px-4 text-left font-medium uppercase">${lugar}</td>
-                            <td class="py-2.5 px-4 text-left font-medium uppercase">${detalle}</td>
-                            <td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(montoNum)}</td>
+                            <td class="py-2.5 px-4 text-left font-medium uppercase">${detalle}${badge}</td>
+                            <td class="py-2.5 px-4 text-right font-bold ${esGasto ? 'text-rose-800' : 'text-emerald-900'}">${fmtMXN(montoNum)}</td>
                         </tr>
                     `;
                 }).join('');
@@ -965,7 +1024,7 @@
                             <tbody>
                                 ${filas}
                                 <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm border-t-2 border-[#7E705B]">
-                                    <td colspan="3" class="py-3 px-4 text-right uppercase">TOTAL:</td>
+                                    <td colspan="3" class="py-3 px-4 text-right uppercase">BALANCE NETO DEL PERIODO:</td>
                                     <td class="py-3 px-4 text-right">${fmtMXN(totalCrono)}</td>
                                 </tr>
                             </tbody>
