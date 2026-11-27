@@ -41,6 +41,17 @@
                 </h4>
 
                 <div class="flex flex-wrap items-center gap-3">
+                    <!-- Filtro Lugar -->
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
+                        <span class="text-stone-400 font-medium mr-2">LUGAR:</span>
+                        <select id="an-filtro-lugar"
+                            onchange="if (typeof guardarFiltrosAnalisis === 'function') guardarFiltrosAnalisis(); if (typeof refrescarVistaActual === 'function') refrescarVistaActual(); if (typeof renderizarPestanasAnalisis === 'function') renderizarPestanasAnalisis();"
+                            class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
+                            <option value="">TODOS</option>
+                        </select>
+                    </div>
+
                     <!-- Filtro Del -->
                     <div
                         class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
