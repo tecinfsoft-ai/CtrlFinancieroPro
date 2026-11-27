@@ -422,22 +422,52 @@ window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contad
     contenedor.innerHTML = html;
 };
 
-window.refrescarVistaIngresos = function () {
-    const fechaInicioStr = document.getElementById('in-fecha-inicio')?.value || '';
-    const fechaFinStr = document.getElementById('in-fecha-fin')?.value || '';
+// ========================================================
+// INTERCEPTOR DE SEGURIDAD PARA EL HISTORIAL DE INGRESOS
+// ========================================================
+(function asegurarHistorialIngresosAgrupado() {
+    // 1. Si existe actualizarListadoIndividual, interceptar cuando sea 'ingreso'
+    const originalActualizarListado = window.actualizarListadoIndividual;
+    window.actualizarListadoIndividual = function (tipo, contenedorId, contadorId) {
+        if (String(tipo || '').toLowerCase() === 'ingreso' || contenedorId === 'lista-ingresos') {
+            if (typeof window.refrescarVistaIngresos === 'function') {
+                return window.refrescarVistaIngresos();
+            }
+        }
+        if (typeof originalActualizarListado === 'function') {
+            return originalActualizarListado.apply(this, arguments);
+        }
+    };
 
-    const todosLosMovimientos = window.AppState?.movimientos || window.movimientos || [];
+    // 2. Observar cambios en #lista-ingresos por si otro script inyecta tarjetas viejas
+    const observarContenedor = () => {
+        const cont = document.getElementById('lista-ingresos');
+        if (!cont || cont.dataset.observandoAgrupado === '1') return;
+        cont.dataset.observandoAgrupado = '1';
 
-    const ingresosFiltrados = todosLosMovimientos.filter(m => {
-        if (!m || String(m.tipo || '').toLowerCase() !== 'ingreso') return false;
-        if (!m.fecha) return false;
+        let bloqueandoBucle = false;
+        const observer = new MutationObserver(() => {
+            if (bloqueandoBucle) return;
+            // Si se pintó algo que NO es nuestra tabla agrupada, re-renderizar bien
+            if (!cont.querySelector('table[data-tabla-agrupada="ingreso"]')) {
+                bloqueandoBucle = true;
+                requestAnimationFrame(() => {
+                    if (typeof window.refrescarVistaIngresos === 'function') {
+                        window.refrescarVistaIngresos();
+                    }
+                    setTimeout(() => {
+                        bloqueandoBucle = false;
+                    }, 50);
+                });
+            }
+        });
 
-        const fechaMovStr = String(m.fecha).split('T')[0];
-        if (fechaInicioStr && fechaMovStr < fechaInicioStr) return false;
-        if (fechaFinStr && fechaMovStr > fechaFinStr) return false;
+        observer.observe(cont, { childList: true, subtree: true });
+    };
 
-        return true;
-    });
-
-    window.renderizarHistorialAgrupado('ingreso', ingresosFiltrados, 'lista-ingresos', 'count-in');
-};
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', observarContenedor);
+    } else {
+        observarContenedor();
+    }
+})();
