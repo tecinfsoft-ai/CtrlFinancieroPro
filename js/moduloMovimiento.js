@@ -682,6 +682,13 @@
 (function () {
     let tabActual = 'crono';
     let enEjecucion = false;
+    const STORAGE_KEY_AN = 'ctrl_filtros_analisis';
+
+    let filtroAnEstado = { lugar: '', inicio: '', fin: '' };
+    try {
+        const raw = localStorage.getItem(STORAGE_KEY_AN);
+        if (raw) filtroAnEstado = { ...filtroAnEstado, ...JSON.parse(raw) };
+    } catch (e) {}
 
     const aFecha = (val, fin = false) => {
         if (!val) return null;
@@ -704,6 +711,56 @@
     const badgeTipo = (esGasto) => esGasto
         ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">▼ GASTO</span>`
         : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">▲ INGRESO</span>`;
+
+    window.guardarFiltrosAnalisis = function () {
+        const lugarEl = document.getElementById('an-filtro-lugar');
+        const iniEl = document.getElementById('an-fecha-inicio');
+        const finEl = document.getElementById('an-fecha-fin');
+
+        filtroAnEstado = {
+            lugar: lugarEl ? lugarEl.value : filtroAnEstado.lugar,
+            inicio: iniEl ? iniEl.value : filtroAnEstado.inicio,
+            fin: finEl ? finEl.value : filtroAnEstado.fin
+        };
+
+        try {
+            localStorage.setItem(STORAGE_KEY_AN, JSON.stringify(filtroAnEstado));
+        } catch (e) {}
+
+        if (window.AppState) {
+            window.AppState.filtrosActuales = {
+                ...(window.AppState.filtrosActuales || {}),
+                lugar: filtroAnEstado.lugar,
+                inicio: filtroAnEstado.inicio,
+                fin: filtroAnEstado.fin
+            };
+        }
+    };
+
+    const poblarLugaresAnalisis = (todos) => {
+        const sel = document.getElementById('an-filtro-lugar');
+        if (!sel) return;
+
+        const prev = String(sel.value || filtroAnEstado.lugar || '').trim().toUpperCase();
+        const lugares = Array.from(
+            new Set(
+                (todos || [])
+                    .map(m => String(m?.lugar || '').trim().toUpperCase())
+                    .filter(Boolean)
+            )
+        ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+        sel.innerHTML = `<option value="">TODOS</option>` +
+            lugares.map(lug => `<option value="${lug}">${lug}</option>`).join('');
+
+        if (prev && lugares.includes(prev)) {
+            sel.value = prev;
+            filtroAnEstado.lugar = prev;
+        } else {
+            sel.value = '';
+            filtroAnEstado.lugar = '';
+        }
+    };
 
     const insertarIndicadorAntesDeFecha = (contenedor, filtrados) => {
         if (!contenedor) return;
@@ -811,18 +868,32 @@
             ? window.AppState.movimientos
             : (Array.isArray(window.movimientos) ? window.movimientos : []);
 
-        const iniStr = document.getElementById('an-fecha-inicio')?.value || window.AppState?.filtrosActuales?.inicio || '';
-        const finStr = document.getElementById('an-fecha-fin')?.value || window.AppState?.filtrosActuales?.fin || '';
+        const iniEl = document.getElementById('an-fecha-inicio');
+        const finEl = document.getElementById('an-fecha-fin');
+        if (iniEl && !iniEl.value && filtroAnEstado.inicio) iniEl.value = filtroAnEstado.inicio;
+        if (finEl && !finEl.value && filtroAnEstado.fin) finEl.value = filtroAnEstado.fin;
+
+        poblarLugaresAnalisis(todos);
+        window.guardarFiltrosAnalisis();
+
+        const lugarSel = String(document.getElementById('an-filtro-lugar')?.value || filtroAnEstado.lugar || '').trim().toUpperCase();
+        const iniStr = iniEl?.value || window.AppState?.filtrosActuales?.inicio || '';
+        const finStr = finEl?.value || window.AppState?.filtrosActuales?.fin || '';
         const fIni = aFecha(iniStr, false);
         const fFin = aFecha(finStr, true);
 
         const lblPeriodo = document.getElementById('an-tab-periodo');
         if (lblPeriodo) {
-            lblPeriodo.textContent = (iniStr && finStr) ? `DEL ${fmtFecha(iniStr)} AL ${fmtFecha(finStr)}` : 'TODOS LOS MOVIMIENTOS';
+            const textoRango = (iniStr && finStr) ? `DEL ${fmtFecha(iniStr)} AL ${fmtFecha(finStr)}` : 'TODOS LOS MOVIMIENTOS';
+            lblPeriodo.textContent = lugarSel ? `${textoRango} · ${lugarSel}` : textoRango;
         }
 
         const filtrados = todos.filter(m => {
             if (!m || !m.fecha) return false;
+            if (lugarSel) {
+                const lugarMov = String(m.lugar || '').trim().toUpperCase();
+                if (lugarMov !== lugarSel) return false;
+            }
             const fm = aFecha(m.fecha, false);
             if (!fm) return false;
             if (fIni && fm < fIni) return false;
