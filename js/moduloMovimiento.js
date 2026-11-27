@@ -591,3 +591,40 @@
         iniciar();
     }
 })();
+
+const ESTADO_FILTROS = {
+        ingreso: { lugar: '', inicio: '', fin: '' },
+        gasto: { lugar: '', inicio: '', fin: '' }
+    };
+
+    function guardarFiltrosLocales(origen) {
+        const cfg = normalizarOrigen(origen);
+        const p = cfg.prefijo;
+
+        const lugarEl = document.getElementById(`${p}-filtro-lugar`);
+        const inicioEl = document.getElementById(`${p}-fecha-inicio`);
+        const finEl = document.getElementById(`${p}-fecha-fin`);
+
+        ESTADO_FILTROS[cfg.tipo] = {
+            lugar: lugarEl ? lugarEl.value : ESTADO_FILTROS[cfg.tipo].lugar,
+            inicio: inicioEl ? inicioEl.value : ESTADO_FILTROS[cfg.tipo].inicio,
+            fin: finEl ? finEl.value : ESTADO_FILTROS[cfg.tipo].fin
+        };
+    }
+
+    function restaurarFiltrosLocales(origen) {
+        const cfg = normalizarOrigen(origen);
+        const p = cfg.prefijo;
+        const guardado = ESTADO_FILTROS[cfg.tipo];
+        if (!guardado) return;
+
+        const inicioEl = document.getElementById(`${p}-fecha-inicio`);
+        const finEl = document.getElementById(`${p}-fecha-fin`);
+
+        if (inicioEl && guardado.inicio && !inicioEl.value) {
+            inicioEl.value = guardado.inicio;
+        }
+        if (finEl && guardado.fin && !finEl.value) {
+            finEl.value = guardado.fin;
+        }
+    }
