@@ -71,30 +71,30 @@
         <!-- Tarjeta con Pestañas (Tabs) -->
         <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow space-y-6">
             <div class="flex flex-wrap items-center gap-2 border-b border-stone-200 pb-4" role="tablist">
-                <button type="button" id="tab-an-er" onclick="cambiarTabAnalisis('er')"
+                <button type="button" id="tab-an-crono" onclick="cambiarTabAnalisis('crono')"
                     class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#7E705B] text-white transition-all">
+                    Cronología del Periodo
+                </button>
+                <button type="button" id="tab-an-er" onclick="cambiarTabAnalisis('er')"
+                    class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-stone-100 text-stone-600 hover:bg-stone-200 transition-all">
                     Estado de Resultados
                 </button>
                 <button type="button" id="tab-an-bg" onclick="cambiarTabAnalisis('bg')"
                     class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-stone-100 text-stone-600 hover:bg-stone-200 transition-all">
                     Balance General
                 </button>
-                <button type="button" id="tab-an-crono" onclick="cambiarTabAnalisis('crono')"
-                    class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-stone-100 text-stone-600 hover:bg-stone-200 transition-all">
-                    Cronología del Periodo
-                </button>
             </div>
 
-            <!-- TAB 1: Estado de Resultados -->
-            <div id="panel-an-er" class="space-y-4"></div>
-
-            <!-- TAB 2: Balance General -->
-            <div id="panel-an-bg" class="space-y-4 hidden"></div>
-
-            <!-- TAB 3: Cronología del Periodo (usa tu lista actual) -->
-            <div id="panel-an-crono" class="space-y-4 hidden">
+            <!-- TAB 1: Cronología del Periodo -->
+            <div id="panel-an-crono" class="space-y-4">
                 <div id="lista-resumen-periodo" class="space-y-3 list-container"></div>
             </div>
+
+            <!-- TAB 2: Estado de Resultados -->
+            <div id="panel-an-er" class="space-y-4 hidden"></div>
+
+            <!-- TAB 3: Balance General -->
+            <div id="panel-an-bg" class="space-y-4 hidden"></div>
         </div>
     </div>
 </section>
