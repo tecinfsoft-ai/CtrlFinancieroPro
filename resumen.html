@@ -1,57 +1,97 @@
-<section id="sec-analisis" class="-mt-20">
+<section id="sec-analisis" class="-mt-20 space-y-8">
     <!-- TÍTULO PRINCIPAL CENTRADO -->
-    <div class="text-center mb-8">
+    <div class="text-center">
         <h2 class="text-2xl font-bold text-stone-800 uppercase tracking-wide">ANÁLISIS FINANCIERO</h2>
         <p class="text-xs uppercase font-semibold text-stone-400 tracking-wider mt-0.5">Resumen y métricas del
             periodo</p>
     </div>
 
-    <!-- CONTENIDO PRINCIPAL: 2 COLUMNAS -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-start">
+    <!-- ========================================== -->
+    <!-- SECCIÓN 1: GRÁFICA Y FILTROS (ARRIBA)      -->
+    <!-- ========================================== -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
         <!-- COLUMNA IZQUIERDA: Utilidad del Periodo y Gráfica -->
-        <div class="bg-white p-6 rounded-xl-custom soft-shadow">
-            <h3 class="text-sm font-bold uppercase text-stone-500 mb-4">Utilidad del Periodo</h3>
+        <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">Utilidad del Periodo</h3>
             <p id="resumen-balance-total" class="text-3xl font-extrabold text-stone-800 mb-5">$0.00</p>
-            <div class="relative h-[300px] flex items-center justify-center">
+            <div class="relative h-[280px] flex items-center justify-center">
                 <canvas id="chartResumen"></canvas>
             </div>
         </div>
 
-        <!-- COLUMNA DERECHA: FILTROS + Cronología del Periodo -->
-        <div class="space-y-4">
-            <!-- Sección de Filtros alineada a la columna derecha -->
+        <!-- COLUMNA DERECHA: FILTROS + Resumen Rápido -->
+        <div class="flex flex-col gap-6">
             <div class="bg-white p-6 rounded-xl-custom soft-shadow">
                 <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-4">
                     FILTROS DE ANÁLISIS
                 </h4>
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-2">
                     <!-- Filtro Del -->
-                    <div class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-2.5 py-1.5 text-xs shrink-0">
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3 py-1.5 text-xs shrink-0">
                         <span class="text-stone-400 font-medium mr-1.5">DEL:</span>
-                        <input type="date" id="an-fecha-inicio" onchange="guardarFiltrosAnalisis(); refrescarVistaActual();"
-                            class="text-[10px] font-bold bg-transparent outline-none cursor-pointer w-[92px] text-stone-700">
+                        <input type="date" id="an-fecha-inicio"
+                            onchange="if (typeof guardarFiltrosAnalisis === 'function') guardarFiltrosAnalisis(); if (typeof refrescarVistaActual === 'function') refrescarVistaActual(); if (typeof renderizarPestanasAnalisis === 'function') renderizarPestanasAnalisis();"
+                            class="text-[11px] font-bold bg-transparent outline-none cursor-pointer text-stone-700">
                     </div>
 
                     <!-- Filtro Al -->
-                    <div class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-2.5 py-1.5 text-xs shrink-0">
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3 py-1.5 text-xs shrink-0">
                         <span class="text-stone-400 font-medium mr-1.5">AL:</span>
-                        <input type="date" id="an-fecha-fin" onchange="guardarFiltrosAnalisis(); refrescarVistaActual();"
-                            class="text-[10px] font-bold bg-transparent outline-none cursor-pointer w-[92px] text-stone-700">
+                        <input type="date" id="an-fecha-fin"
+                            onchange="if (typeof guardarFiltrosAnalisis === 'function') guardarFiltrosAnalisis(); if (typeof refrescarVistaActual === 'function') refrescarVistaActual(); if (typeof renderizarPestanasAnalisis === 'function') renderizarPestanasAnalisis();"
+                            class="text-[11px] font-bold bg-transparent outline-none cursor-pointer text-stone-700">
                     </div>
 
-                    <!-- Botón Generar Reporte alineado en la misma fila -->
+                    <!-- Botón Generar Reporte -->
                     <button id="btn-exportar" onclick="generarLibroContable()"
-                        class="ml-auto flex items-center gap-1.5 bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 px-3 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-all shrink-0">
+                        class="ml-auto flex items-center gap-1.5 bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-all shrink-0">
                         <span>📊</span> Reporte
                     </button>
                 </div>
             </div>
 
-            <!-- Tarjeta de Cronología del Periodo -->
-            <div class="bg-white p-8 rounded-xl-custom soft-shadow">
-                <h3 class="text-lg font-semibold mb-6 italic">CRONOLOGÍA DEL PERIODO</h3>
-                <div id="lista-resumen-periodo" class="space-y-3 list-container"></div>
+            <!-- Tarjeta complementaria de Cronología Rápida -->
+            <div class="bg-white p-6 rounded-xl-custom soft-shadow flex-1">
+                <h3 class="text-sm font-semibold mb-4 italic text-stone-700">CRONOLOGÍA DEL PERIODO</h3>
+                <div id="lista-resumen-periodo" class="space-y-3 list-container max-h-[210px] overflow-y-auto pr-1"></div>
             </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- SECCIÓN 2: PESTAÑAS TIPO EXCEL (ABAJO)     -->
+    <!-- ========================================== -->
+    <div class="space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3 px-1">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500">
+                DETALLE CONTABLE DEL PERIODO
+            </h3>
+            <span id="an-tab-periodo" class="text-xs font-bold uppercase text-stone-400"></span>
+        </div>
+
+        <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow space-y-6">
+            <!-- Barra de Pestañas (Tabs) -->
+            <div class="flex flex-wrap items-center gap-2 border-b border-stone-200 pb-4" role="tablist">
+                <button type="button" id="tab-an-er" onclick="cambiarTabAnalisis('er')"
+                    class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#7E705B] text-white transition-all">
+                    Estado de Resultados
+                </button>
+                <button type="button" id="tab-an-bg" onclick="cambiarTabAnalisis('bg')"
+                    class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-stone-100 text-stone-600 hover:bg-stone-200 transition-all">
+                    Balance General
+                </button>
+                <button type="button" id="tab-an-crono" onclick="cambiarTabAnalisis('crono')"
+                    class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-stone-100 text-stone-600 hover:bg-stone-200 transition-all">
+                    Cronología del Periodo
+                </button>
+            </div>
+
+            <!-- Contenido de cada Pestaña -->
+            <div id="panel-an-er" class="space-y-4"></div>
+            <div id="panel-an-bg" class="space-y-4 hidden"></div>
+            <div id="panel-an-crono" class="space-y-4 hidden"></div>
         </div>
     </div>
 </section>
