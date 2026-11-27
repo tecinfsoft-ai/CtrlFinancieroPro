@@ -46,6 +46,10 @@ async function guardarRegistro(tipo) {
     let btn = document.querySelector(`#sec-${tipo}s button[onclick^="guardarRegistro"]`);
     if (!btn) return;
 
+    if (tipo === 'ingreso' && typeof window.guardarRegistroIngreso === 'function') {
+        return await window.guardarRegistroIngreso();
+    }
+
     const pref = tipo === 'ingreso' ? 'in' : 'ex';
     const monto = parseFloat(document.getElementById(`${pref}-monto-hidden`).value);
 
@@ -146,6 +150,12 @@ async function guardarRegistro(tipo) {
 }
 
 function limpiarFormulario(tipo) {
+
+    // 👇 Delegamos a actionsIngresos.js cuando es 'ingreso'
+    if (tipo === 'ingreso' && typeof window.limpiarFormularioIngreso === 'function') {
+        return window.limpiarFormularioIngreso();
+    }
+
     const pref = tipo === 'ingreso' ? 'in' : 'ex';
     const campos = [`${pref}-categoria`, `${pref}-desc`, `${pref}-monto-mask`, `${pref}-monto-hidden`];
 
@@ -348,6 +358,10 @@ function borrarTodo() {
 }
 
 function prepararEdicion(id, tipo) {
+    if (tipo === 'ingreso' && typeof window.prepararEdicionIngreso === 'function') {
+        return window.prepararEdicionIngreso(id);
+    }
+    
     const mov = AppState.movimientos.find(m => m.id === id);
     if (!mov) return;
 
