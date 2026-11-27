@@ -611,7 +611,7 @@
     window.limpiarFormularioGasto = () => window.limpiarFormularioPorOrigen('gasto');
     window.prepararEdicionGasto = (id) => window.prepararEdicionPorOrigen(id, 'gasto');
 
-    // 7. INTERCEPTOR GLOBAL Y VIGILANCIA DE SECCIÓN
+    // 7. INTERCEPTOR GLOBAL Y VIGILANCIA DE SECCIÓN (INGRESOS Y GASTOS)
     const originalActualizarListado = window.actualizarListadoIndividual;
     window.actualizarListadoIndividual = function (tipo, contenedorId, contadorId) {
         const t = String(tipo || '').toLowerCase();
@@ -680,6 +680,8 @@
 // PESTAÑAS CONTABLES EN ANÁLISIS (CRONOLOGÍA, ER Y BG)
 // ========================================================
 (function () {
+    let tabActual = 'crono';
+
     const aFecha = (val, fin = false) => {
         if (!val) return null;
         const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -702,7 +704,7 @@
         ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">▼ GASTO</span>`
         : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">▲ INGRESO</span>`;
 
-    const aplicarIndicadorAntesDeFecha = (contenedor, filtrados) => {
+    const insertarIndicadorAntesDeFecha = (contenedor, filtrados) => {
         if (!contenedor) return;
         const tabla = contenedor.querySelector('table[data-tabla-agrupada]');
         if (!tabla) return;
@@ -777,13 +779,14 @@
     };
 
     window.cambiarTabAnalisis = function (tab) {
+        tabActual = tab || 'crono';
         const mapa = { crono: 'panel-an-crono', er: 'panel-an-er', bg: 'panel-an-bg' };
         const botones = { crono: 'tab-an-crono', er: 'tab-an-er', bg: 'tab-an-bg' };
 
         Object.keys(mapa).forEach(k => {
             const panel = document.getElementById(mapa[k]);
             const btn = document.getElementById(botones[k]);
-            const activa = k === tab;
+            const activa = k === tabActual;
 
             if (panel) {
                 panel.classList.toggle('hidden', !activa);
@@ -797,10 +800,6 @@
         });
 
         window.renderizarPestanasAnalisis();
-
-        if (tab === 'crono' && typeof window.renderizarCronologiaPeriodo === 'function') {
-            window.renderizarCronologiaPeriodo();
-        }
     };
 
     window.renderizarPestanasAnalisis = function () {
@@ -838,7 +837,7 @@
         if (listaCrono) {
             if (typeof window.renderizarHistorialAgrupado === 'function') {
                 window.renderizarHistorialAgrupado('analisis', filtrados, 'lista-resumen-periodo', null);
-                aplicarIndicadorAntesDeFecha(listaCrono, filtrados);
+                insertarIndicadorAntesDeFecha(listaCrono, filtrados);
             } else if (!filtrados.length) {
                 listaCrono.innerHTML = `<div class="text-center py-8 text-stone-400 text-sm italic">Sin registros en el periodo seleccionado.</div>`;
             } else {
@@ -1029,63 +1028,25 @@
         }
     };
 
-    let timerCrono = null;
-
-    const convertirCronologiaATabla = () => {
-        const listaCrono = document.getElementById('lista-resumen-periodo');
-        if (!listaCrono) return;
-
-        const ths = listaCrono.querySelectorAll('table[data-tabla-agrupada] thead th');
-        if (ths.length > 0 && ths[0].textContent.trim().toUpperCase() === 'TIPO') {
-            return;
+    const iniciarAnalisis = () => {
+        const sec = document.getElementById('sec-analisis');
+        if (sec && sec.dataset.analisisListo !== '1') {
+            sec.dataset.analisisListo = '1';
+            const obs = new MutationObserver(() => {
+                const visible = !sec.classList.contains('hidden') && sec.style.display !== 'none';
+                if (visible) {
+                    window.renderizarPestanasAnalisis();
+                }
+            });
+            obs.observe(sec, { attributes: true, attributeFilter: ['class', 'style'] });
         }
 
         window.renderizarPestanasAnalisis();
     };
 
-    const programarConversionCrono = (delay = 30) => {
-        clearTimeout(timerCrono);
-        timerCrono = setTimeout(() => {
-            convertirCronologiaATabla();
-        }, delay);
-    };
-
-    const iniciarAnalisisTabs = () => {
-        const sec = document.getElementById('sec-analisis');
-        if (sec && sec.dataset.tabsInit !== '1') {
-            sec.dataset.tabsInit = '1';
-            const obsSec = new MutationObserver(() => {
-                const visible = !sec.classList.contains('hidden') && sec.style.display !== 'none';
-                if (visible) {
-                    programarConversionCrono(20);
-                    programarConversionCrono(150);
-                    programarConversionCrono(450);
-                }
-            });
-            obsSec.observe(sec, { attributes: true, attributeFilter: ['class', 'style'] });
-        }
-
-        const listaCrono = document.getElementById('lista-resumen-periodo');
-        if (listaCrono && listaCrono.dataset.cronoObs !== '1') {
-            listaCrono.dataset.cronoObs = '1';
-            const obsLista = new MutationObserver(() => {
-                const ths = listaCrono.querySelectorAll('table[data-tabla-agrupada] thead th');
-                const yaConvertida = ths.length > 0 && ths[0].textContent.trim().toUpperCase() === 'TIPO';
-                if (!yaConvertida && listaCrono.children.length > 0) {
-                    programarConversionCrono(25);
-                }
-            });
-            obsLista.observe(listaCrono, { childList: true, subtree: true });
-        }
-
-        programarConversionCrono(50);
-        programarConversionCrono(250);
-        programarConversionCrono(600);
-    };
-
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', iniciarAnalisisTabs);
+        document.addEventListener('DOMContentLoaded', iniciarAnalisis);
     } else {
-        iniciarAnalisisTabs();
+        iniciarAnalisis();
     }
 })();
