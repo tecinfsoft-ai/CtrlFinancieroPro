@@ -111,7 +111,7 @@
         ESTADO_FILTROS[cfg.tipo] = actual;
         try {
             localStorage.setItem(`ctrl_filtros_${cfg.tipo}`, JSON.stringify(actual));
-        } catch (e) {}
+        } catch (e) { }
 
         if (window.AppState) {
             window.AppState.filtrosActuales = {
@@ -132,7 +132,7 @@
             try {
                 const raw = localStorage.getItem(`ctrl_filtros_${cfg.tipo}`);
                 if (raw) guardado = JSON.parse(raw);
-            } catch (e) {}
+            } catch (e) { }
         }
 
         if (!guardado) return;
@@ -212,7 +212,7 @@
         return { categorias, granTotal };
     };
 
-    // 2. RENDERIZADO TABULAR AGRUPADO CON SCROLL INTERNO Y CABECERA/TOTAL FIJOS
+    // 2. RENDERIZADO TABULAR AGRUPADO CON CABECERA/TOTAL FIJOS
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
@@ -237,6 +237,21 @@
             (Number(val) || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 
         const { categorias, granTotal } = window.construirEstructuraAgrupadaDetalle(listaSegura);
+
+        let html = `
+            <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
+                <table data-tabla-agrupada="${tipo}" class="w-full border-collapse text-xs">
+                    <thead class="sticky top-0 z-10 shadow-sm">
+                        <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
+                            <th class="py-2.5 px-4 text-center font-bold w-32">FECHA</th>
+                            <th class="py-2.5 px-4 text-left font-bold w-40">LUGAR</th>
+                            <th class="py-2.5 px-4 text-left font-bold">DETALLE</th>
+                            <th class="py-2.5 px-4 text-right font-bold w-36">MONTO</th>
+                            <th class="py-2.5 px-4 text-center font-bold w-24">ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
 
         categorias.forEach(catObj => {
             html += `
