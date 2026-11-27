@@ -897,6 +897,22 @@ function llenarTablaDetalle(ws, datos, filaLle) {
     head.commit();
     filaLle++;
 
+    // Función auxiliar para parsear fecha de forma segura
+    const parseFecha = (valorFecha) => {
+        if (!valorFecha) return null;
+        const f = new Date(valorFecha);
+        return isNaN(f.getTime()) ? null : f;
+    };
+
+    const formatearFechaCorta = (valorFecha) => {
+        const f = parseFecha(valorFecha);
+        if (!f) return valorFecha || '';
+        const dia = String(f.getDate()).padStart(2, '0');
+        const mes = String(f.getMonth() + 1).padStart(2, '0');
+        const anio = f.getFullYear();
+        return `${dia}/${mes}/${anio}`;
+    };
+
     // 1. Agrupar por categoría
     const grupos = new Map();
     datos.forEach(d => {
@@ -907,17 +923,18 @@ function llenarTablaDetalle(ws, datos, filaLle) {
         grupos.get(cat).push(d);
     });
 
-    // Ordenar las categorías alfabéticamente (A - Z)
+    // Ordenar categorías alfabéticamente (A - Z)
     const categoriasOrdenadas = Array.from(grupos.keys()).sort((a, b) =>
         a.localeCompare(b, 'es', { sensitivity: 'base' })
     );
 
     let sumatoriaTotalesCategorias = 0;
 
-    // 2. Por cada categoría ordenada: encabezado de categoría -> desglose -> total por categoría
+    // 2. Recorrer cada categoría ordenada
     categoriasOrdenadas.forEach(categoria => {
         const items = grupos.get(categoria);
 
+        // Encabezado de categoría
         const filaCat = ws.getRow(filaLle);
         filaCat.values = [categoria, '', ''];
         filaCat.eachCell({ includeEmpty: true }, (cell, colNumber) => {
@@ -931,47 +948,96 @@ function llenarTablaDetalle(ws, datos, filaLle) {
         filaCat.commit();
         filaLle++;
 
-        let totalCategoria = 0;
+        // Agrupar dentro de la categoría por DESCRIPCIÓN para detectar repetidos
+        const subgruposDesc = new Map();
+        items.forEach(d => {
+            const descKey = String(d.desc || 'SIN DESCRIPCIÓN').trim().toUpperCase();
+            if (!subgruposDesc.has(descKey)) {
+                subgruposDesc.set(descKey, []);
+            }
+            subgruposDesc.get(descKey).push(d);
+        });
 
-        items.forEach((d, i) => {
-            const r = ws.getRow(filaLle);
-            let fechaFormateada = d.fecha;
-            if (d.fecha) {
-                const fechaObj = new Date(d.fecha);
-                if (!isNaN(fechaObj.getTime())) {
-                    const dia = String(fechaObj.getDate()).padStart(2, '0');
-                    const mes = String(fechaObj.getMonth() + 1).padStart(2, '0');
-                    const anio = fechaObj.getFullYear();
-                    fechaFormateada = `${dia}/${mes}/${anio}`;
-                }
+        // Ordenar los subgrupos por: 1) Fecha más temprana, 2) Orden alfabético de descripción
+        const listaSubgrupos = Array.from(subgruposDesc.entries()).map(([desc, movs]) => {
+            movs.sort((a, b) => {
+                const fa = parseFecha(a.fecha)?.getTime() || 0;
+                const fb = parseFecha(b.fecha)?.getTime() || 0;
+                if (fa !== fb) return fa - fb;
+                return String(a.desc || '').localeCompare(String(b.desc || ''), 'es', { sensitivity: 'base' });
+            });
+            const primeraFecha = parseFecha(movs[0]?.fecha)?.getTime() || 0;
+            return { desc, movs, primeraFecha };
+        });
+
+        listaSubgrupos.sort((a, b) => {
+            if (a.primeraFecha !== b.primeraFecha) return a.primeraFecha - b.primeraFecha;
+            return a.desc.localeCompare(b.desc, 'es', { sensitivity: 'base' });
+        });
+
+        let totalCategoria = 0;
+        let contadorFilaVisual = 0;
+
+        listaSubgrupos.forEach(({ desc, movs }) => {
+            const subtotalDesc = movs.reduce((acc, m) => acc + (Number(m.monto) || 0), 0);
+            totalCategoria += subtotalDesc;
+
+            // Si el detalle/descripción está repetido (más de 1 registro), insertar cabecera con su acumulado
+            if (movs.length > 1) {
+                const filaAcum = ws.getRow(filaLle);
+                filaAcum.values = ['', desc, subtotalDesc];
+
+                filaAcum.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                    cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE2D9CC' } };
+                    cell.border = {
+                        top: { style: 'thin', color: { argb: 'FFC4B6A3' } },
+                        bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } }
+                    };
+
+                    if (colNumber === 2) cell.alignment = { horizontal: 'left', vertical: 'middle' };
+                    if (colNumber === 3) {
+                        cell.numFmt = '"$"#,##0.00';
+                        cell.alignment = { horizontal: 'right', vertical: 'middle' };
+                    }
+                });
+
+                filaAcum.commit();
+                filaLle++;
             }
 
-            const montoNum = Number(d.monto) || 0;
-            totalCategoria += montoNum;
+            // Desglose de cada movimiento (ya ordenado por fecha y alfabéticamente)
+            movs.forEach(d => {
+                const r = ws.getRow(filaLle);
+                const montoNum = Number(d.monto) || 0;
+                const fechaFormateada = formatearFechaCorta(d.fecha);
 
-            r.values = [fechaFormateada, d.desc, montoNum];
+                r.values = [fechaFormateada, desc, montoNum];
 
-            const colorFila = (i % 2 === 0) ? 'FFF2ECE5' : 'FFB9AB97';
+                const colorFila = (contadorFilaVisual % 2 === 0) ? 'FFF2ECE5' : 'FFB9AB97';
+                contadorFilaVisual++;
 
-            r.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colorFila } };
-                cell.font = { size: 12, color: { argb: 'FF45423E' } };
-                cell.border = { bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } } };
+                r.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+                    cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colorFila } };
+                    cell.font = { size: 12, color: { argb: 'FF45423E' } };
+                    cell.border = { bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } } };
 
-                if (colNumber === 1) cell.alignment = { horizontal: 'center' };
-                if (colNumber === 2) cell.alignment = { horizontal: 'left' };
-                if (colNumber === 3) {
-                    cell.numFmt = '"$"#,##0.00';
-                    cell.alignment = { horizontal: 'right' };
-                }
+                    if (colNumber === 1) cell.alignment = { horizontal: 'center', vertical: 'middle' };
+                    if (colNumber === 2) cell.alignment = { horizontal: 'left', vertical: 'middle' };
+                    if (colNumber === 3) {
+                        cell.numFmt = '"$"#,##0.00';
+                        cell.alignment = { horizontal: 'right', vertical: 'middle' };
+                    }
+                });
+
+                r.commit();
+                filaLle++;
             });
-
-            r.commit();
-            filaLle++;
         });
 
         sumatoriaTotalesCategorias += totalCategoria;
 
+        // Fila subtotal de la categoría
         const filaSubtotal = ws.getRow(filaLle);
         filaSubtotal.values = ['', `TOTAL ${categoria}:`, totalCategoria];
         filaSubtotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
@@ -982,12 +1048,10 @@ function llenarTablaDetalle(ws, datos, filaLle) {
                 bottom: { style: 'thin', color: { argb: 'FF7E705B' } }
             };
 
-            if (colNumber === 2) {
-                cell.alignment = { horizontal: 'right' };
-            }
+            if (colNumber === 2) cell.alignment = { horizontal: 'right', vertical: 'middle' };
             if (colNumber === 3) {
                 cell.numFmt = '"$"#,##0.00';
-                cell.alignment = { horizontal: 'right' };
+                cell.alignment = { horizontal: 'right', vertical: 'middle' };
             }
         });
 
@@ -995,7 +1059,7 @@ function llenarTablaDetalle(ws, datos, filaLle) {
         filaLle++;
     });
 
-    // 3. Al final: sumatoria de todos los totales de categorías
+    // 3. Gran Total al final
     const filaTotal = ws.getRow(filaLle);
     filaTotal.values = ['', 'TOTAL:', sumatoriaTotalesCategorias];
 
@@ -1007,12 +1071,10 @@ function llenarTablaDetalle(ws, datos, filaLle) {
             bottom: { style: 'double', color: { argb: 'FF7E705B' } }
         };
 
-        if (colNumber === 2) {
-            cell.alignment = { horizontal: 'right' };
-        }
+        if (colNumber === 2) cell.alignment = { horizontal: 'right', vertical: 'middle' };
         if (colNumber === 3) {
             cell.numFmt = '"$"#,##0.00';
-            cell.alignment = { horizontal: 'right' };
+            cell.alignment = { horizontal: 'right', vertical: 'middle' };
         }
     });
 
