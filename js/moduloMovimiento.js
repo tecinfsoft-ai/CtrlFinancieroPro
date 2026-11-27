@@ -238,21 +238,6 @@
 
         const { categorias, granTotal } = window.construirEstructuraAgrupadaDetalle(listaSegura);
 
-        let html = `
-            <div class="w-full max-h-[420px] overflow-y-auto overflow-x-auto rounded-lg border border-stone-200 shadow-inner">
-                <table data-tabla-agrupada="${tipo}" class="w-full border-collapse text-xs">
-                    <thead class="sticky top-0 z-10 shadow-sm">
-                        <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
-                            <th class="py-2.5 px-4 text-center font-bold w-32">FECHA</th>
-                            <th class="py-2.5 px-4 text-left font-bold w-40">LUGAR</th>
-                            <th class="py-2.5 px-4 text-left font-bold">DETALLE</th>
-                            <th class="py-2.5 px-4 text-right font-bold w-36">MONTO</th>
-                            <th class="py-2.5 px-4 text-center font-bold w-24">ACCIONES</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-        `;
-
         categorias.forEach(catObj => {
             html += `
                 <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase">
