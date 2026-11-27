@@ -11,7 +11,7 @@
             contadorId: 'count-in',
             btnGuardarId: 'btn-guardar-ingreso',
             btnCancelarId: 'btn-cancelar-ingreso',
-            textoGuardar: 'REGISTRAR INGRESO',
+            textoGuardar: 'Guardar Registro',
             requiereDetalle: false
         },
         gasto: {
@@ -21,9 +21,14 @@
             contadorId: 'count-ex',
             btnGuardarId: 'btn-guardar-gasto',
             btnCancelarId: 'btn-cancelar-gasto',
-            textoGuardar: 'REGISTRAR EGRESO',
+            textoGuardar: 'Registrar Egreso',
             requiereDetalle: true
         }
+    };
+
+    const ESTADO_FILTROS = {
+        ingreso: { lugar: '', inicio: '', fin: '' },
+        gasto: { lugar: '', inicio: '', fin: '' }
     };
 
     function normalizarOrigen(origen) {
@@ -86,6 +91,62 @@
         const num = parseFloat(limpio);
         return isNaN(num) ? 0 : num;
     }
+
+    // PERSISTENCIA Y RESTAURACIÓN DE FILTROS POR ORIGEN
+    function guardarFiltrosPorOrigen(origen) {
+        const cfg = normalizarOrigen(origen);
+        const p = cfg.prefijo;
+
+        const lugarEl = document.getElementById(`${p}-filtro-lugar`);
+        const inicioEl = document.getElementById(`${p}-fecha-inicio`);
+        const finEl = document.getElementById(`${p}-fecha-fin`);
+
+        const previo = ESTADO_FILTROS[cfg.tipo] || { lugar: '', inicio: '', fin: '' };
+        const actual = {
+            lugar: lugarEl ? lugarEl.value : previo.lugar,
+            inicio: inicioEl ? inicioEl.value : previo.inicio,
+            fin: finEl ? finEl.value : previo.fin
+        };
+
+        ESTADO_FILTROS[cfg.tipo] = actual;
+        try {
+            localStorage.setItem(`ctrl_filtros_${cfg.tipo}`, JSON.stringify(actual));
+        } catch (e) {}
+
+        if (window.AppState) {
+            window.AppState.filtrosActuales = {
+                ...(window.AppState.filtrosActuales || {}),
+                inicio: actual.inicio,
+                fin: actual.fin,
+                lugar: actual.lugar
+            };
+        }
+    }
+
+    function restaurarFiltrosPorOrigen(origen) {
+        const cfg = normalizarOrigen(origen);
+        const p = cfg.prefijo;
+
+        let guardado = ESTADO_FILTROS[cfg.tipo];
+        if (!guardado || (!guardado.lugar && !guardado.inicio && !guardado.fin)) {
+            try {
+                const raw = localStorage.getItem(`ctrl_filtros_${cfg.tipo}`);
+                if (raw) guardado = JSON.parse(raw);
+            } catch (e) {}
+        }
+
+        if (!guardado) return;
+        ESTADO_FILTROS[cfg.tipo] = guardado;
+
+        const inicioEl = document.getElementById(`${p}-fecha-inicio`);
+        const finEl = document.getElementById(`${p}-fecha-fin`);
+
+        if (inicioEl && guardado.inicio) inicioEl.value = guardado.inicio;
+        if (finEl && guardado.fin) finEl.value = guardado.fin;
+    }
+
+    window.guardarFiltrosPorOrigen = guardarFiltrosPorOrigen;
+    window.restaurarFiltrosPorOrigen = restaurarFiltrosPorOrigen;
 
     // 1. ESTRUCTURA AGRUPADA POR CATEGORÍA (A-Z) Y DETALLE CON SUBTOTALES
     window.construirEstructuraAgrupadaDetalle = function (datos = []) {
@@ -281,14 +342,17 @@
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
 
+        restaurarFiltrosPorOrigen(cfg.tipo);
+
         const todosLosMovimientos = window.AppState?.movimientos || window.movimientos || [];
         const movimientosTipo = todosLosMovimientos.filter(
             m => m && String(m.tipo || '').trim().toLowerCase() === cfg.tipo
         );
 
+        const lugarGuardado = String(ESTADO_FILTROS[cfg.tipo]?.lugar || '').trim().toUpperCase();
         const selectLugar = document.getElementById(`${p}-filtro-lugar`);
         if (selectLugar) {
-            const seleccionPrevia = selectLugar.value;
+            const seleccionActual = String(selectLugar.value || lugarGuardado || '').trim().toUpperCase();
             const lugaresUnicos = Array.from(
                 new Set(
                     movimientosTipo
@@ -300,10 +364,12 @@
             selectLugar.innerHTML = `<option value="">TODOS</option>` +
                 lugaresUnicos.map(lug => `<option value="${lug}">${lug}</option>`).join('');
 
-            if (seleccionPrevia && lugaresUnicos.includes(seleccionPrevia)) {
-                selectLugar.value = seleccionPrevia;
+            if (seleccionActual && lugaresUnicos.includes(seleccionActual)) {
+                selectLugar.value = seleccionActual;
             }
         }
+
+        guardarFiltrosPorOrigen(cfg.tipo);
 
         const lugarSeleccionado = String(selectLugar?.value || '').trim().toUpperCase();
         const fechaInicioISO = normalizarAFechaISO(document.getElementById(`${p}-fecha-inicio`)?.value);
@@ -545,7 +611,7 @@
     window.limpiarFormularioGasto = () => window.limpiarFormularioPorOrigen('gasto');
     window.prepararEdicionGasto = (id) => window.prepararEdicionPorOrigen(id, 'gasto');
 
-    // 7. INTERCEPTOR GLOBAL PARA INGRESOS Y GASTOS
+    // 7. INTERCEPTOR GLOBAL Y VIGILANCIA DE SECCIÓN
     const originalActualizarListado = window.actualizarListadoIndividual;
     window.actualizarListadoIndividual = function (tipo, contenedorId, contadorId) {
         const t = String(tipo || '').toLowerCase();
@@ -580,9 +646,27 @@
         observer.observe(cont, { childList: true, subtree: true });
     };
 
+    const vigilarSeccion = (secId, origen) => {
+        const sec = document.getElementById(secId);
+        if (!sec || sec.dataset.vigilandoSec === '1') return;
+        sec.dataset.vigilandoSec = '1';
+
+        const obs = new MutationObserver(() => {
+            const visible = !sec.classList.contains('hidden') && sec.style.display !== 'none';
+            if (visible) {
+                restaurarFiltrosPorOrigen(origen);
+                window.refrescarVistaPorOrigen(origen);
+            }
+        });
+
+        obs.observe(sec, { attributes: true, attributeFilter: ['class', 'style'] });
+    };
+
     const iniciar = () => {
         vigilarContenedor('lista-ingresos', 'ingreso');
         vigilarContenedor('lista-gastos', 'gasto');
+        vigilarSeccion('sec-ingresos', 'ingreso');
+        vigilarSeccion('sec-gastos', 'gasto');
     };
 
     if (document.readyState === 'loading') {
@@ -591,40 +675,3 @@
         iniciar();
     }
 })();
-
-const ESTADO_FILTROS = {
-        ingreso: { lugar: '', inicio: '', fin: '' },
-        gasto: { lugar: '', inicio: '', fin: '' }
-    };
-
-    function guardarFiltrosLocales(origen) {
-        const cfg = normalizarOrigen(origen);
-        const p = cfg.prefijo;
-
-        const lugarEl = document.getElementById(`${p}-filtro-lugar`);
-        const inicioEl = document.getElementById(`${p}-fecha-inicio`);
-        const finEl = document.getElementById(`${p}-fecha-fin`);
-
-        ESTADO_FILTROS[cfg.tipo] = {
-            lugar: lugarEl ? lugarEl.value : ESTADO_FILTROS[cfg.tipo].lugar,
-            inicio: inicioEl ? inicioEl.value : ESTADO_FILTROS[cfg.tipo].inicio,
-            fin: finEl ? finEl.value : ESTADO_FILTROS[cfg.tipo].fin
-        };
-    }
-
-    function restaurarFiltrosLocales(origen) {
-        const cfg = normalizarOrigen(origen);
-        const p = cfg.prefijo;
-        const guardado = ESTADO_FILTROS[cfg.tipo];
-        if (!guardado) return;
-
-        const inicioEl = document.getElementById(`${p}-fecha-inicio`);
-        const finEl = document.getElementById(`${p}-fecha-fin`);
-
-        if (inicioEl && guardado.inicio && !inicioEl.value) {
-            inicioEl.value = guardado.inicio;
-        }
-        if (finEl && guardado.fin && !finEl.value) {
-            finEl.value = guardado.fin;
-        }
-    }
