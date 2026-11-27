@@ -1,5 +1,6 @@
 // ========================================================
-// MOTOR UNIFICADO PARA INGRESOS Y GASTOS (POR ORIGEN)
+// MÓDULO UNIFICADO DE MOVIMIENTOS (moduloMovimientos.js)
+// Soporta 'ingreso' y 'gasto' recibiendo el origen
 // ========================================================
 (function () {
     const CONFIG_ORIGEN = {
@@ -33,35 +34,250 @@
         return CONFIG_ORIGEN.ingreso;
     }
 
-    function normalizarAFechaISO(valor) {
-        if (!valor) return '';
-        if (valor instanceof Date && !isNaN(valor.getTime())) {
-            const y = valor.getFullYear();
-            const m = String(valor.getMonth() + 1).padStart(2, '0');
-            const d = String(valor.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
-        }
+    function parseFecha(valorFecha) {
+        if (!valorFecha) return null;
+        if (valorFecha instanceof Date && !isNaN(valorFecha.getTime())) return valorFecha;
 
-        const str = String(valor).trim();
+        const str = String(valorFecha).trim();
         const matchISO = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (matchISO) return `${matchISO[1]}-${matchISO[2]}-${matchISO[3]}`;
+        if (matchISO) {
+            const fLocal = new Date(Number(matchISO[1]), Number(matchISO[2]) - 1, Number(matchISO[3]));
+            return isNaN(fLocal.getTime()) ? null : fLocal;
+        }
 
         const matchLatam = str.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
         if (matchLatam) {
-            return `${matchLatam[3]}-${matchLatam[2].padStart(2, '0')}-${matchLatam[1].padStart(2, '0')}`;
+            const fLocal = new Date(Number(matchLatam[3]), Number(matchLatam[2]) - 1, Number(matchLatam[1]));
+            return isNaN(fLocal.getTime()) ? null : fLocal;
         }
 
         const f = new Date(str);
-        if (!isNaN(f.getTime())) {
-            const y = f.getFullYear();
-            const m = String(f.getMonth() + 1).padStart(2, '0');
-            const d = String(f.getDate()).padStart(2, '0');
-            return `${y}-${m}-${d}`;
-        }
-
-        return '';
+        return isNaN(f.getTime()) ? null : f;
     }
 
+    function normalizarAFechaISO(valor) {
+        const f = parseFecha(valor);
+        if (!f) return '';
+        const y = f.getFullYear();
+        const m = String(f.getMonth() + 1).padStart(2, '0');
+        const d = String(f.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+    }
+
+    function formatearFechaCorta(valorFecha) {
+        const f = parseFecha(valorFecha);
+        if (!f) return valorFecha || '';
+        const dia = String(f.getDate()).padStart(2, '0');
+        const mes = String(f.getMonth() + 1).padStart(2, '0');
+        const anio = f.getFullYear();
+        return `${dia}/${mes}/${anio}`;
+    }
+
+    function obtenerDetalle(m) {
+        const val = m?.desc ?? m?.detalle ?? m?.concepto ?? m?.descripcion ?? m?.nombre ?? '';
+        const txt = String(val).trim().toUpperCase();
+        return txt || 'SIN DETALLE';
+    }
+
+    function obtenerMonto(m) {
+        const raw = m?.monto ?? m?.importe ?? m?.total ?? m?.valor ?? 0;
+        if (typeof raw === 'number') return isNaN(raw) ? 0 : raw;
+        const limpio = String(raw).trim().replace(/[^0-9.-]/g, '');
+        const num = parseFloat(limpio);
+        return isNaN(num) ? 0 : num;
+    }
+
+    // 1. ESTRUCTURA AGRUPADA POR CATEGORÍA (A-Z) Y DETALLE CON SUBTOTALES
+    window.construirEstructuraAgrupadaDetalle = function (datos = []) {
+        const grupos = new Map();
+        datos.forEach(d => {
+            const cat = String(d?.cat || d?.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
+            if (!grupos.has(cat)) grupos.set(cat, []);
+            grupos.get(cat).push(d);
+        });
+
+        const categoriasOrdenadas = Array.from(grupos.keys()).sort((a, b) =>
+            a.localeCompare(b, 'es', { sensitivity: 'base' })
+        );
+
+        let granTotal = 0;
+
+        const categorias = categoriasOrdenadas.map(categoria => {
+            const items = grupos.get(categoria);
+            const subgruposDesc = new Map();
+
+            items.forEach(d => {
+                const descKey = obtenerDetalle(d);
+                if (!subgruposDesc.has(descKey)) subgruposDesc.set(descKey, []);
+                subgruposDesc.get(descKey).push(d);
+            });
+
+            const bloquesConcepto = Array.from(subgruposDesc.entries()).map(([desc, movs]) => {
+                movs.sort((a, b) => {
+                    const fa = parseFecha(a?.fecha)?.getTime() || 0;
+                    const fb = parseFecha(b?.fecha)?.getTime() || 0;
+                    if (fa !== fb) return fa - fb;
+                    return obtenerDetalle(a).localeCompare(obtenerDetalle(b), 'es', { sensitivity: 'base' });
+                });
+
+                const primeraFecha = parseFecha(movs[0]?.fecha)?.getTime() || 0;
+                const subtotalConcepto = movs.reduce((acc, m) => acc + obtenerMonto(m), 0);
+
+                return {
+                    desc,
+                    subtotalConcepto,
+                    esRepetido: movs.length > 1,
+                    primeraFecha,
+                    movimientos: movs.map(m => ({
+                        ...m,
+                        lugar: String(m?.lugar ?? '').trim().toUpperCase(),
+                        fechaFormateada: formatearFechaCorta(m?.fecha),
+                        montoNum: obtenerMonto(m)
+                    }))
+                };
+            });
+
+            bloquesConcepto.sort((a, b) => {
+                if (a.primeraFecha !== b.primeraFecha) return a.primeraFecha - b.primeraFecha;
+                return a.desc.localeCompare(b.desc, 'es', { sensitivity: 'base' });
+            });
+
+            const totalCategoria = bloquesConcepto.reduce((acc, b) => acc + b.subtotalConcepto, 0);
+            granTotal += totalCategoria;
+
+            return { categoria, totalCategoria, bloquesConcepto };
+        });
+
+        return { categorias, granTotal };
+    };
+
+    // 2. RENDERIZADO TABULAR AGRUPADO (FECHA | LUGAR | DETALLE | MONTO | ACCIONES)
+    window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
+        const contenedor = document.getElementById(contenedorId);
+        const contador = document.getElementById(contadorId);
+        const listaSegura = Array.isArray(datos) ? datos : [];
+
+        if (contador) {
+            contador.textContent = `${listaSegura.length} ${listaSegura.length === 1 ? 'Movimiento' : 'Movimientos'}`;
+        }
+
+        if (!contenedor) return;
+
+        if (listaSegura.length === 0) {
+            contenedor.innerHTML = `
+                <div class="text-center py-8 text-stone-400 text-sm italic">
+                    Sin registros en el periodo seleccionado.
+                </div>
+            `;
+            return;
+        }
+
+        const fmtMXN = (val) =>
+            (Number(val) || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+
+        const { categorias, granTotal } = window.construirEstructuraAgrupadaDetalle(listaSegura);
+
+        let html = `
+            <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
+                <table data-tabla-agrupada="${tipo}" class="w-full border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
+                            <th class="py-2.5 px-4 text-center font-bold w-32">FECHA</th>
+                            <th class="py-2.5 px-4 text-left font-bold w-40">LUGAR</th>
+                            <th class="py-2.5 px-4 text-left font-bold">DETALLE</th>
+                            <th class="py-2.5 px-4 text-right font-bold w-36">MONTO</th>
+                            <th class="py-2.5 px-4 text-center font-bold w-24">ACCIONES</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+
+        categorias.forEach(catObj => {
+            html += `
+                <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase">
+                    <td colspan="5" class="py-2 px-4 text-left border-t border-white">
+                        ${catObj.categoria}
+                    </td>
+                </tr>
+            `;
+
+            let filaVisual = 0;
+
+            catObj.bloquesConcepto.forEach(bloque => {
+                if (bloque.esRepetido) {
+                    html += `
+                        <tr class="bg-[#E2D9CC] text-[#45423E] font-bold">
+                            <td class="py-2 px-4 border-t border-white/70"></td>
+                            <td class="py-2 px-4 border-t border-white/70"></td>
+                            <td class="py-2 px-4 text-left uppercase border-t border-white/70">${bloque.desc}</td>
+                            <td class="py-2 px-4 text-right font-mono border-t border-white/70">${fmtMXN(bloque.subtotalConcepto)}</td>
+                            <td class="py-2 px-4 text-center text-[10px] uppercase text-stone-600 border-t border-white/70">ACUMULADO</td>
+                        </tr>
+                    `;
+                }
+
+                bloque.movimientos.forEach(mov => {
+                    const bgClase = filaVisual % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
+                    filaVisual++;
+
+                    const lugarMostrar = mov.lugar || '-';
+
+                    const linksComprobantes = [
+                        mov.ticket?.url ? `<a href="${mov.ticket.url}" target="_blank" title="Ticket">🎫</a>` : '',
+                        mov.facturaPdf?.url ? `<a href="${mov.facturaPdf.url}" target="_blank" title="PDF">📄</a>` : '',
+                        mov.facturaXml?.url ? `<a href="${mov.facturaXml.url}" target="_blank" title="XML">📦</a>` : ''
+                    ].filter(Boolean).join(' ');
+
+                    html += `
+                        <tr class="${bgClase} text-[#45423E]">
+                            <td class="py-2.5 px-4 text-center font-medium border-t border-white">${mov.fechaFormateada}</td>
+                            <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">${lugarMostrar}</td>
+                            <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">
+                                ${bloque.desc} ${linksComprobantes ? `<span class="ml-2">${linksComprobantes}</span>` : ''}
+                            </td>
+                            <td class="py-2.5 px-4 text-right font-semibold border-t border-white">${fmtMXN(mov.montoNum)}</td>
+                            <td class="py-2.5 px-4 text-center border-t border-white">
+                                <button type="button" onclick="prepararEdicion('${mov.id}', '${tipo}')" title="Editar"
+                                    class="hover:scale-110 transition-transform mx-1">✏️</button>
+                                <button type="button" onclick="eliminarMovimiento('${mov.id}')" title="Eliminar"
+                                    class="hover:scale-110 transition-transform mx-1">🗑️</button>
+                            </td>
+                        </tr>
+                    `;
+                });
+            });
+
+            html += `
+                <tr class="bg-[#D2C6B6] text-[#45423E] font-bold">
+                    <td colspan="3" class="py-2 px-4 text-right uppercase border-t border-[#7E705B]/40">
+                        TOTAL ${catObj.categoria}:
+                    </td>
+                    <td class="py-2 px-4 text-right border-t border-[#7E705B]/40">${fmtMXN(catObj.totalCategoria)}</td>
+                    <td class="py-2 px-4 border-t border-[#7E705B]/40"></td>
+                </tr>
+            `;
+        });
+
+        html += `
+            <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm">
+                <td colspan="3" class="py-3 px-4 text-right uppercase border-t-2 border-[#7E705B]">
+                    TOTAL:
+                </td>
+                <td class="py-3 px-4 text-right border-t-2 border-[#7E705B]">${fmtMXN(granTotal)}</td>
+                <td class="py-3 px-4 border-t-2 border-[#7E705B]"></td>
+            </tr>
+        `;
+
+        html += `
+                    </tbody>
+                </table>
+            </div>
+        `;
+
+        contenedor.innerHTML = html;
+    };
+
+    // 3. REFRESCO CON FILTRO POR LUGAR Y RANGO DEL / AL
     window.refrescarVistaPorOrigen = function (origen) {
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
@@ -109,11 +325,10 @@
             return true;
         });
 
-        if (typeof window.renderizarHistorialAgrupado === 'function') {
-            window.renderizarHistorialAgrupado(cfg.tipo, filtrados, cfg.contenedorId, cfg.contadorId);
-        }
+        window.renderizarHistorialAgrupado(cfg.tipo, filtrados, cfg.contenedorId, cfg.contadorId);
     };
 
+    // 4. GUARDAR O ACTUALIZAR MOVIMIENTO POR ORIGEN
     window.guardarRegistroPorOrigen = async function (origen) {
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
@@ -217,6 +432,7 @@
         }
     };
 
+    // 5. LIMPIAR FORMULARIO POR ORIGEN
     window.limpiarFormularioPorOrigen = function (origen) {
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
@@ -255,6 +471,7 @@
         if (btnCancelar) btnCancelar.style.display = 'none';
     };
 
+    // 6. PREPARAR EDICIÓN POR ORIGEN
     window.prepararEdicionPorOrigen = function (id, origen) {
         const mov = (window.AppState?.movimientos || []).find(m => String(m.id) === String(id));
         if (!mov) return;
@@ -318,7 +535,7 @@
         });
     };
 
-    // Aliases por compatibilidad si en algún lado se llama directo con el origen
+    // Aliases directos por conveniencia
     window.refrescarVistaIngresos = () => window.refrescarVistaPorOrigen('ingreso');
     window.guardarRegistroIngreso = () => window.guardarRegistroPorOrigen('ingreso');
     window.limpiarFormularioIngreso = () => window.limpiarFormularioPorOrigen('ingreso');
@@ -328,4 +545,50 @@
     window.guardarRegistroGasto = () => window.guardarRegistroPorOrigen('gasto');
     window.limpiarFormularioGasto = () => window.limpiarFormularioPorOrigen('gasto');
     window.prepararEdicionGasto = (id) => window.prepararEdicionPorOrigen(id, 'gasto');
+
+    // 7. INTERCEPTOR GLOBAL PARA INGRESOS Y GASTOS
+    const originalActualizarListado = window.actualizarListadoIndividual;
+    window.actualizarListadoIndividual = function (tipo, contenedorId, contadorId) {
+        const t = String(tipo || '').toLowerCase();
+        if (t === 'ingreso' || contenedorId === 'lista-ingresos') {
+            return window.refrescarVistaPorOrigen('ingreso');
+        }
+        if (t === 'gasto' || contenedorId === 'lista-gastos') {
+            return window.refrescarVistaPorOrigen('gasto');
+        }
+        if (typeof originalActualizarListado === 'function') {
+            return originalActualizarListado.apply(this, arguments);
+        }
+    };
+
+    const vigilarContenedor = (contenedorId, origen) => {
+        const cont = document.getElementById(contenedorId);
+        if (!cont || cont.dataset.vigilando === '1') return;
+        cont.dataset.vigilando = '1';
+
+        let pausado = false;
+        const observer = new MutationObserver(() => {
+            if (pausado) return;
+            if (!cont.querySelector(`table[data-tabla-agrupada="${origen}"]`)) {
+                pausado = true;
+                requestAnimationFrame(() => {
+                    window.refrescarVistaPorOrigen(origen);
+                    setTimeout(() => { pausado = false; }, 50);
+                });
+            }
+        });
+
+        observer.observe(cont, { childList: true, subtree: true });
+    };
+
+    const iniciar = () => {
+        vigilarContenedor('lista-ingresos', 'ingreso');
+        vigilarContenedor('lista-gastos', 'gasto');
+    };
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', iniciar);
+    } else {
+        iniciar();
+    }
 })();
