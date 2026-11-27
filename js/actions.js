@@ -20,7 +20,7 @@ window.EstadoFinanciero = {
 };
 
 // ==========================================
-// FUNCIÓN AUXILIAR PARA COMPROBANTES (NUEVA)
+// FUNCIÓN AUXILIAR PARA COMPROBANTES
 // ==========================================
 function archivoABase64(file) {
     return new Promise((resolve, reject) => {
@@ -40,15 +40,15 @@ function archivoABase64(file) {
 }
 
 // ==========================================
-// FUNCIÓN DE GUARDADO PRINCIPAL (ACTUALIZADA)
+// FUNCIÓN DE GUARDADO PRINCIPAL (DELEGADA POR ORIGEN)
 // ==========================================
 async function guardarRegistro(tipo) {
+    if (typeof window.guardarRegistroPorOrigen === 'function') {
+        return await window.guardarRegistroPorOrigen(tipo);
+    }
+
     let btn = document.querySelector(`#sec-${tipo}s button[onclick^="guardarRegistro"]`);
     if (!btn) return;
-
-    if (tipo === 'ingreso' && typeof window.guardarRegistroIngreso === 'function') {
-        return await window.guardarRegistroIngreso();
-    }
 
     const pref = tipo === 'ingreso' ? 'in' : 'ex';
     const monto = parseFloat(document.getElementById(`${pref}-monto-hidden`).value);
@@ -67,15 +67,18 @@ async function guardarRegistro(tipo) {
         return;
     }
 
-    // 🛑 2. VALIDACIÓN DE CONCEPTO EXCLUSIVA PARA GASTOS
+    // 🛑 2. VALIDACIÓN DE DETALLE EXCLUSIVA PARA GASTOS
     const inputDesc = document.getElementById(`${pref}-desc`);
     const textoDesc = inputDesc ? inputDesc.value.trim().toUpperCase() : "";
 
     if (tipo === 'gasto' && !textoDesc) {
-        alert("El campo de concepto es obligatorio para los registros de gastos.");
+        alert("El campo de detalle es obligatorio para los registros de gastos.");
         if (inputDesc) inputDesc.focus();
         return;
     }
+
+    const inputLugar = document.getElementById(`${pref}-lugar`);
+    const textoLugar = inputLugar ? inputLugar.value.trim().toUpperCase() : "";
 
     // 📎 3. CAPTURA DE COMPROBANTES (Ticket, PDF y XML)
     const fileTicket = document.getElementById('file-ticket') ? document.getElementById('file-ticket').files[0] : null;
@@ -89,7 +92,6 @@ async function guardarRegistro(tipo) {
 
     const idMovi = window.editandoId || Date.now();
 
-    // 🛠️ Limpiamos el monto para garantizar que sea un número puro antes de enviarlo
     const montoCrudo = monto !== undefined && monto !== null ? monto.toString() : "0";
     const montoPuro = parseFloat(montoCrudo.replace(/[^0-9.]/g, '')) || 0;
 
@@ -99,8 +101,9 @@ async function guardarRegistro(tipo) {
         userName: usuarioActual,
         fecha: document.getElementById(`${pref}-fecha`).value,
         cat: selectCat.value.trim().toUpperCase(),
-        desc: textoDesc || 'SIN NOMBRE',
-        monto: montoPuro, // 👈 Aquí mandamos el número limpio
+        lugar: textoLugar,
+        desc: textoDesc || 'SIN DETALLE',
+        monto: montoPuro,
         ticket: comprobanteTicket,
         facturaPdf: comprobantePdf,
         facturaXml: comprobanteXml
@@ -117,7 +120,7 @@ async function guardarRegistro(tipo) {
     }
 
     localStorage.setItem("financiero_state", JSON.stringify(AppState));
-    refrescarVistaActual();
+    if (typeof refrescarVistaActual === 'function') refrescarVistaActual();
 
     const textoOriginal = btn.innerText;
     btn.disabled = true;
@@ -129,7 +132,7 @@ async function guardarRegistro(tipo) {
         if (!res.success) throw new Error(res.message);
 
         await inicializarSincronizacion();
-        refrescarVistaActual();
+        if (typeof refrescarVistaActual === 'function') refrescarVistaActual();
         limpiarFormulario(tipo);
 
         if (document.getElementById('file-ticket')) document.getElementById('file-ticket').value = '';
@@ -140,7 +143,7 @@ async function guardarRegistro(tipo) {
         console.error("Error:", error);
         AppState.movimientos = JSON.parse(estadoAnterior);
         localStorage.setItem("financiero_state", JSON.stringify(AppState));
-        refrescarVistaActual();
+        if (typeof refrescarVistaActual === 'function') refrescarVistaActual();
         alert("No se pudo guardar: " + error.message);
         btn.innerText = textoOriginal;
     } finally {
@@ -150,14 +153,12 @@ async function guardarRegistro(tipo) {
 }
 
 function limpiarFormulario(tipo) {
-
-    // 👇 Delegamos a actionsIngresos.js cuando es 'ingreso'
-    if (tipo === 'ingreso' && typeof window.limpiarFormularioIngreso === 'function') {
-        return window.limpiarFormularioIngreso();
+    if (typeof window.limpiarFormularioPorOrigen === 'function') {
+        return window.limpiarFormularioPorOrigen(tipo);
     }
 
     const pref = tipo === 'ingreso' ? 'in' : 'ex';
-    const campos = [`${pref}-categoria`, `${pref}-desc`, `${pref}-monto-mask`, `${pref}-monto-hidden`];
+    const campos = [`${pref}-categoria`, `${pref}-lugar`, `${pref}-desc`, `${pref}-monto-mask`, `${pref}-monto-hidden`];
 
     campos.forEach(id => {
         const el = document.getElementById(id);
@@ -165,7 +166,6 @@ function limpiarFormulario(tipo) {
             if (id.includes('hidden')) {
                 el.value = 0;
             } else if (id.includes('categoria')) {
-                // Seleccionamos la opción por defecto (el primer elemento o valor vacío)
                 el.selectedIndex = 0;
             } else {
                 el.value = "";
@@ -189,7 +189,7 @@ function limpiarFormulario(tipo) {
 
     const btn = document.querySelector(`#sec-${tipo}s button[onclick^="guardarRegistro"]`);
     if (btn) {
-        btn.innerText = tipo === 'ingreso' ? "GUARDAR REGISTRO" : "REGISTRAR EGRESO";
+        btn.innerText = tipo === 'ingreso' ? "REGISTRAR INGRESO" : "REGISTRAR EGRESO";
         btn.classList.remove('ring-4', 'ring-amber-100', 'bg-amber-600', 'opacity-70');
         btn.disabled = false;
     }
@@ -199,9 +199,9 @@ async function eliminarMovimiento(id) {
     if (!confirm("¿Deseas eliminar este registro de forma permanente?")) return;
 
     const estadoAnterior = JSON.stringify(AppState.movimientos);
-    AppState.movimientos = AppState.movimientos.filter(m => m.id !== id);
+    AppState.movimientos = AppState.movimientos.filter(m => String(m.id) !== String(id));
     localStorage.setItem("financiero_state", JSON.stringify(AppState));
-    refrescarVistaActual();
+    if (typeof refrescarVistaActual === 'function') refrescarVistaActual();
 
     try {
         const res = await FetchAPI("eliminarMovimiento", { id });
@@ -212,7 +212,7 @@ async function eliminarMovimiento(id) {
         console.error("Error al eliminar:", error);
         AppState.movimientos = JSON.parse(estadoAnterior);
         localStorage.setItem("financiero_state", JSON.stringify(AppState));
-        refrescarVistaActual();
+        if (typeof refrescarVistaActual === 'function') refrescarVistaActual();
         alert("No se pudo eliminar el registro: " + error.message);
     }
 }
@@ -233,7 +233,6 @@ async function agregarCategoria() {
         return;
     }
 
-    // 🌀 1. MOSTRAR SPINNER FLOTANTE ANTES DE INICIAR CUALQUIER ACCIÓN
     mostrarSpinnerGlobal();
 
     try {
@@ -254,7 +253,6 @@ async function agregarCategoria() {
 
         inputCat.value = '';
 
-        // Petición a la nube de forma totalmente silenciosa (sin alerts)
         await fetch(API_URL, {
             method: 'POST',
             body: JSON.stringify({
@@ -265,7 +263,6 @@ async function agregarCategoria() {
             })
         });
 
-        // ⏱️ Forzamos una pequeña pausa visual de medio segundo para que el usuario aprecie el spinner
         await new Promise(resolve => setTimeout(resolve, 500));
 
         if (typeof actualizarSelectsCategorias === 'function') {
@@ -281,7 +278,6 @@ async function agregarCategoria() {
     } catch (error) {
         console.error("Error al sincronizar categoría:", error);
     } finally {
-        // 🌀 2. OCULTAR SPINNER FLOTANTE AL TERMINAR (Pase lo que pase)
         ocultarSpinnerGlobal();
     }
 }
@@ -309,18 +305,15 @@ async function eliminarCategoria(id) {
         return;
     }
 
-    // 🌀 1. MOSTRAR SPINNER GLOBAL
     mostrarSpinnerGlobal();
 
     try {
-        // Actualizamos estado local
         window.AppState.categorias = window.AppState.categorias.filter(c => String(c.id) !== String(id));
         localStorage.setItem('cats_mxn', JSON.stringify(window.AppState.categorias));
         localStorage.setItem('financiero_state', JSON.stringify(window.AppState));
 
-        // Petición a la nube (con un timeout de seguridad por si la red falla)
         const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 8000); // 8 segundos máx
+        const timeoutId = setTimeout(() => controller.abort(), 8000);
 
         const response = await fetch(API_URL, {
             method: 'POST',
@@ -333,18 +326,14 @@ async function eliminarCategoria(id) {
         clearTimeout(timeoutId);
 
         await response.json();
-
-        // ⏱️ Pausa visual fluida para que se aprecie el spinner
         await new Promise(resolve => setTimeout(resolve, 400));
 
     } catch (error) {
         console.warn("⚠️ Aviso de red al eliminar categoría (se aplicó localmente):", error);
     } finally {
-        // 🌀 2. OCULTAR SPINNER GLOBAL SIEMPRE (Pase lo que pase)
         ocultarSpinnerGlobal();
     }
 
-    // Refrescamos las vistas al terminar el proceso de forma segura
     if (typeof abrirVistaAjustesInteligente === 'function') abrirVistaAjustesInteligente();
     if (typeof actualizarSelectsCategorias === 'function') actualizarSelectsCategorias();
     if (typeof refrescarVistaActual === 'function') refrescarVistaActual();
@@ -358,29 +347,32 @@ function borrarTodo() {
 }
 
 function prepararEdicion(id, tipo) {
-    if (tipo === 'ingreso' && typeof window.prepararEdicionIngreso === 'function') {
-        return window.prepararEdicionIngreso(id);
+    if (typeof window.prepararEdicionPorOrigen === 'function') {
+        return window.prepararEdicionPorOrigen(id, tipo);
     }
-    
-    const mov = AppState.movimientos.find(m => m.id === id);
+
+    const mov = AppState.movimientos.find(m => String(m.id) === String(id));
     if (!mov) return;
 
     window.editandoId = id;
     const pref = tipo === 'ingreso' ? 'in' : 'ex';
 
     const fechaObj = new Date(mov.fecha);
-    document.getElementById(`${pref}-fecha`).value = fechaObj.toISOString().split('T')[0];
+    if (!isNaN(fechaObj.getTime())) {
+        document.getElementById(`${pref}-fecha`).value = fechaObj.toISOString().split('T')[0];
+    }
 
     const selectCat = document.getElementById(`${pref}-categoria`);
-
     setTimeout(() => {
-        selectCat.value = mov.cat;
-        if (selectCat.value !== mov.cat) {
-            console.warn("¡Cuidado! No se pudo asignar el valor.");
-        }
+        if (selectCat) selectCat.value = mov.cat;
     }, 200);
 
-    document.getElementById(`${pref}-desc`).value = mov.desc;
+    if (document.getElementById(`${pref}-lugar`)) {
+        document.getElementById(`${pref}-lugar`).value = mov.lugar || '';
+    }
+    if (document.getElementById(`${pref}-desc`)) {
+        document.getElementById(`${pref}-desc`).value = mov.desc || '';
+    }
 
     const mask = document.getElementById(`${pref}-monto-mask`);
     const hidden = document.getElementById(`${pref}-monto-hidden`);
@@ -396,21 +388,17 @@ function prepararEdicion(id, tipo) {
         mask.value = montoLimpio.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
     }
 
-    // 🛠️ CONFIGURACIÓN DEL BOTÓN PRINCIPAL
     const btn1 = document.querySelector(`#sec-${tipo}s button[onclick^="guardarRegistro"]`) || document.getElementById(`btn-guardar-${tipo}`);
     if (btn1) {
         btn1.innerText = "ACTUALIZAR REGISTRO";
         btn1.classList.add('ring-4', 'ring-amber-100', 'bg-amber-600');
     }
 
-    // 🛠️ MOSTRAR EL BOTÓN DE CANCELAR (FORZANDO VISIBILIDAD CORRECTAMENTE)
     const btnCancelar = document.getElementById(`btn-cancelar-${tipo}`);
     if (btnCancelar) {
-        btnCancelar.style.display = 'block'; // Fuerza que se muestre quitando el ocultamiento en línea
-        btnCancelar.classList.remove('hidden'); // Por si usa clase hidden de Tailwind
+        btnCancelar.style.display = 'block';
+        btnCancelar.classList.remove('hidden');
     }
-
-    //window.scrollTo({ top: 0, behavior: 'smooth' });
 
     const camposArchivos = [
         { url: mov.ticket, textoId: 'textoTicketActual' },
@@ -438,21 +426,15 @@ function prepararEdicion(id, tipo) {
 }
 
 function cancelarEdicion(tipo) {
-    // 1. Limpiamos el ID que estaba en edición
     window.editandoId = null;
-    const pref = tipo === 'ingreso' ? 'in' : 'ex';
-
-    // 2. Llamamos a tu función para restablecer todos los inputs y archivos
     limpiarFormulario(tipo);
 
-    // 3. Restaurar el texto del botón principal a "Guardar Registro"
-    const btn1 = document.querySelector(`#sec-${tipo}s button[onclick^="guardarRegistro"]`);
+    const btn1 = document.querySelector(`#sec-${tipo}s button[onclick^="guardarRegistro"]`) || document.getElementById(`btn-guardar-${tipo}`);
     if (btn1) {
-        btn1.innerText = "GUARDAR REGISTRO";
+        btn1.innerText = tipo === 'ingreso' ? "REGISTRAR INGRESO" : "REGISTRAR EGRESO";
         btn1.classList.remove('ring-4', 'ring-amber-100', 'bg-amber-600');
     }
 
-    // 4. Ocultar el botón de cancelar
     const btnCancelar = document.getElementById(`btn-cancelar-${tipo}`);
     if (btnCancelar) {
         btnCancelar.style.display = 'none';
@@ -521,32 +503,26 @@ function ocultarSpinnerGlobal() {
 }
 
 function cerrarSesion() {
-    // 1. Obtener el usuario actual antes de eliminar las credenciales
     const usuarioActual = (localStorage.getItem('usuarioLogueado') || localStorage.getItem('session_user') || '').toLowerCase();
 
-    // 2. Borrar los estados, filtros y datos específicos guardados de este usuario
     if (usuarioActual) {
         localStorage.removeItem(`financiero_state_${usuarioActual}`);
         localStorage.removeItem(`${usuarioActual}_ultima_seccion`);
     }
 
-    // 3. Limpiar cualquier residuo genérico en localStorage que use la app
     localStorage.removeItem('usuarioLogueado');
     localStorage.removeItem('isLoggedIn');
     localStorage.removeItem('session_user');
     localStorage.removeItem('session_userName');
     localStorage.removeItem('ultima_seccion');
-    localStorage.removeItem('financiero_state'); // Por si quedó alguna llave antigua global
+    localStorage.removeItem('financiero_state');
 
-    // 4. Limpiar el almacenamiento de sesión de la pestaña actual
     sessionStorage.clear();
 
-    // 5. Vaciar el estado global en memoria
     if (window.AppState) {
         window.AppState = {};
     }
 
-    // 6. Redirigir de forma segura al login
     window.location.replace("./login.html");
 }
 
@@ -554,7 +530,6 @@ function obtenerPeriodoActual() {
     const seccion = window.AppState?.seccionActual || 'home';
     let pref = seccion === 'ingresos' ? 'in' : (seccion === 'gastos' ? 'ex' : 'an');
 
-    // Intentar leer de los inputs de fecha por rango de la vista actual
     const inputInicio = document.getElementById(`${pref}-fecha-inicio`);
     const inputFin = document.getElementById(`${pref}-fecha-fin`);
 
@@ -563,13 +538,11 @@ function obtenerPeriodoActual() {
             tipo: 'rango',
             inicio: inputInicio.value,
             fin: inputFin.value,
-            // Valores numéricos de respaldo calculados a partir de la fecha de inicio
             mes: new Date(inputInicio.value + 'T00:00:00').getMonth(),
             año: new Date(inputInicio.value + 'T00:00:00').getFullYear()
         };
     }
 
-    // Respaldo para vistas que sigan usando selectores de mes/año tradicionales
     const mesEl = document.getElementById(`${pref}-mes`);
     const anioEl = document.getElementById(`${pref}-año`);
 
@@ -598,51 +571,57 @@ function obtenerMovimientosFiltrados() {
 }
 
 // ========================================================
-// FUNCIÓN DE REPORTE FINANCIERO INTEGRADO
+// FUNCIÓN DE REPORTE FINANCIERO INTEGRADO (RESPETA LUGAR Y FECHAS)
 // ========================================================
 async function exportarFiltradoXLSX(tipo) {
     mostrarSpinnerGlobal();
 
     try {
-        let filtrados = [];
-        if (typeof obtenerMovimientosFiltrados === 'function') {
-            filtrados = obtenerMovimientosFiltrados();
-        }
+        const pref = tipo === 'gasto' ? 'ex' : 'in';
+        const fechaInicioStr = document.getElementById(`${pref}-fecha-inicio`)?.value || window.AppState?.filtrosActuales?.inicio;
+        const fechaFinStr = document.getElementById(`${pref}-fecha-fin`)?.value || window.AppState?.filtrosActuales?.fin;
+        const lugarSeleccionado = String(document.getElementById(`${pref}-filtro-lugar`)?.value || '').trim().toUpperCase();
 
-        if (!filtrados || filtrados.length === 0) {
-            const listaGeneral = window.listaIngresos || window.movimientos || [];
-            filtrados = listaGeneral.filter(m => String(m.tipo || '').toLowerCase().includes(tipo.toLowerCase()));
-        }
+        const listaGeneral = window.AppState?.movimientos || window.movimientos || [];
+
+        const filtrados = listaGeneral.filter(m => {
+            if (!m) return false;
+            if (String(m.tipo || '').trim().toLowerCase() !== tipo.toLowerCase()) return false;
+
+            if (lugarSeleccionado) {
+                const lugarMov = String(m.lugar || '').trim().toUpperCase();
+                if (lugarMov !== lugarSeleccionado) return false;
+            }
+
+            if (fechaInicioStr || fechaFinStr) {
+                const fechaMovISO = String(m.fecha || '').split('T')[0];
+                if (!fechaMovISO) return false;
+                if (fechaInicioStr && fechaMovISO < fechaInicioStr) return false;
+                if (fechaFinStr && fechaMovISO > fechaFinStr) return false;
+            }
+
+            return true;
+        });
 
         if (!filtrados.length) {
-            alert(`Sin movimientos de ${tipo} para el periodo seleccionado.`);
+            alert(`Sin movimientos de ${tipo} para el periodo/lugar seleccionado.`);
             return;
         }
 
-        let fechaInicioStr;
-        let fechaFinStr;
-
-        if (tipo === 'gasto') {
-            fechaInicioStr = document.getElementById('ex-fecha-inicio')?.value || window.AppState?.filtrosActuales?.inicio;
-            fechaFinStr = document.getElementById('ex-fecha-fin')?.value || window.AppState?.filtrosActuales?.fin;
-        } else {
-            fechaInicioStr = document.getElementById('in-fecha-inicio')?.value || window.AppState?.filtrosActuales?.inicio;
-            fechaFinStr = document.getElementById('in-fecha-fin')?.value || window.AppState?.filtrosActuales?.fin;
-        }
-
-        const fechaInicio = new Date(fechaInicioStr + 'T00:00:00');
-        const fechaFin = new Date(fechaFinStr + 'T23:59:59');
+        const fechaInicio = new Date((fechaInicioStr || filtrados[0].fecha.split('T')[0]) + 'T00:00:00');
+        const fechaFin = new Date((fechaFinStr || filtrados[filtrados.length - 1].fecha.split('T')[0]) + 'T23:59:59');
 
         const ahora = new Date();
         const workbook = new ExcelJS.Workbook();
         const ws = workbook.addWorksheet('Detalle');
-        let filaFil = 1; // Usamos tu variable original para llevar el control de filas
+        let filaFil = 1;
 
+        const subtituloLugar = lugarSeleccionado ? ` | LUGAR: ${lugarSeleccionado}` : '';
         const periodoTexto = `DEL ${fechaInicio.toLocaleDateString('es-MX', {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
         }).toUpperCase()} AL ${fechaFin.toLocaleDateString('es-MX', {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-        }).toUpperCase()}`;
+        }).toUpperCase()}${subtituloLugar}`;
 
         filaFil = Encabezado(ws, "DETALLE DE " + tipo.toUpperCase(), filaFil);
         filaFil = Encabezado(ws, periodoTexto, filaFil);
@@ -654,7 +633,6 @@ async function exportarFiltradoXLSX(tipo) {
         }
 
         if (typeof descargarArchivo === 'function') {
-            // CORREGIDO: Se usan fechaInicioStr y fechaFinStr en lugar de txtInicio/txtFin
             await descargarArchivo(workbook, "Detalle_" + tipo + "_" + (fechaInicioStr || 'reporte') + "_al_" + (fechaFinStr || 'fecha'));
         }
 
@@ -666,12 +644,8 @@ async function exportarFiltradoXLSX(tipo) {
 }
 
 window.generarLibroContable = async function () {
-    console.log("📥 Iniciando diagnóstico de fechas para Reporte Financiero...");
-
     const fechaInicioStr = document.getElementById('an-fecha-inicio')?.value || window.AppState?.filtrosActuales?.inicio;
     const fechaFinStr = document.getElementById('an-fecha-fin')?.value || window.AppState?.filtrosActuales?.fin;
-
-    console.log("📅 Rango seleccionado en pantalla -> Inicio:", fechaInicioStr, "| Fin:", fechaFinStr);
 
     if (!fechaInicioStr || !fechaFinStr) {
         alert("Por favor selecciona un rango de fechas válido (Del / Al) antes de generar el reporte.");
@@ -682,16 +656,13 @@ window.generarLibroContable = async function () {
     const fechaFin = new Date(fechaFinStr + 'T23:59:59');
 
     const todosLosMovimientos = window.AppState?.movimientos || [];
-    console.log("📦 Total de movimientos en AppState:", todosLosMovimientos.length, todosLosMovimientos);
 
     const filtrados = todosLosMovimientos.filter(m => {
         if (!m.fecha) return false;
 
-        // Convertir cualquier formato de fecha (string largo, objeto Date o texto) a un objeto Date limpio
         const fechaMov = new Date(m.fecha);
         if (isNaN(fechaMov.getTime())) return false;
 
-        // Limpiar las horas para comparar únicamente las fechas (Año, Mes, Día)
         fechaMov.setHours(0, 0, 0, 0);
         const inicioLimpieza = new Date(fechaInicio);
         inicioLimpieza.setHours(0, 0, 0, 0);
@@ -701,14 +672,11 @@ window.generarLibroContable = async function () {
         return fechaMov >= inicioLimpieza && fechaMov <= finLimpieza;
     });
 
-    console.log("✅ Movimientos que pasaron el filtro:", filtrados.length);
-
     if (!filtrados.length) {
-        alert("No hay transacciones registradas en este período para generar el reporte. (Revisa la consola con F12 para ver el detalle de fechas).");
+        alert("No hay transacciones registradas en este período para generar el reporte.");
         return;
     }
 
-    // Si pasa los filtros, continúa con la creación normal del Excel...
     const workbook = new ExcelJS.Workbook();
     const ahora = new Date();
     const formatearFechaLarga = (fecha) =>
@@ -725,7 +693,6 @@ window.generarLibroContable = async function () {
     const fechaReporteFormateada = formatearFechaLarga(ahora);
     const periodoTexto = `DEL ${formatearFechaLarga(fechaInicio)} AL ${formatearFechaLarga(fechaFin)}`;
 
-    // --- PESTAÑA 1 ---
     // --- PESTAÑA 1: ESTADO DE RESULTADOS (ORDEN CONTABLE) ---
     const sheetER = workbook.addWorksheet('Estado de Resultados');
     let filaER = 1;
@@ -734,7 +701,6 @@ window.generarLibroContable = async function () {
     filaER = Encabezado(sheetER, "GENERADO EL " + fechaReporteFormateada + " | EXPRESADO EN MXN", filaER);
     filaER++;
 
-    // Función interna para agrupar y sumar por categoría en orden alfabético
     const resumirPorCategoria = (lista) => {
         const mapa = new Map();
         lista.forEach(m => {
@@ -750,7 +716,6 @@ window.generarLibroContable = async function () {
     const resumenIngresos = resumirPorCategoria(filtrados.filter(m => m.tipo === 'ingreso'));
     const resumenGastos = resumirPorCategoria(filtrados.filter(m => m.tipo === 'gasto'));
 
-    // 1. SECCIÓN DE INGRESOS
     let totalIngresos = 0;
     filaER = TitRepCont(sheetER, "INGRESOS DE OPERACIÓN", null, filaER);
     if (resumenIngresos.length > 0) {
@@ -764,7 +729,6 @@ window.generarLibroContable = async function () {
     filaER = TitRepCont(sheetER, "(+) TOTAL INGRESOS NETOS", totalIngresos, filaER);
     filaER++;
 
-    // 2. SECCIÓN DE COSTOS Y GASTOS DE OPERACIÓN
     let totalGastos = 0;
     filaER = TitRepCont(sheetER, "GASTOS DE OPERACIÓN", null, filaER);
     if (resumenGastos.length > 0) {
@@ -778,7 +742,6 @@ window.generarLibroContable = async function () {
     filaER = TitRepCont(sheetER, "(-) TOTAL GASTOS DE OPERACIÓN", totalGastos, filaER);
     filaER++;
 
-    // 3. UTILIDAD DE OPERACIÓN Y RESULTADO NETO DEL PERIODO
     const utilidadOperacion = totalIngresos - totalGastos;
     filaER = TitRepCont(
         sheetER,
@@ -797,7 +760,6 @@ window.generarLibroContable = async function () {
         filaER
     );
 
-    // Ajuste de anchos para que no se corte ningún texto ni cifra
     sheetER.getColumn('A').width = 42;
     sheetER.getColumn('B').width = 22;
     sheetER.views = [{ showGridLines: false }];
@@ -819,7 +781,6 @@ window.generarLibroContable = async function () {
 
     const resultadoAcumulado = ingHist - gasHist;
 
-    // 1. ACTIVO (Circulante / Disponible)
     const efectivoDisponible = resultadoAcumulado >= 0 ? resultadoAcumulado : 0;
     const totalActivo = efectivoDisponible;
 
@@ -828,7 +789,6 @@ window.generarLibroContable = async function () {
     filaBG = TitRepCont(sheetBG, "TOTAL ACTIVO", totalActivo, filaBG);
     filaBG++;
 
-    // 2. PASIVO (A Corto Plazo)
     const pasivoCortoPlazo = resultadoAcumulado < 0 ? Math.abs(resultadoAcumulado) : 0;
     const totalPasivo = pasivoCortoPlazo;
 
@@ -837,7 +797,6 @@ window.generarLibroContable = async function () {
     filaBG = TitRepCont(sheetBG, "TOTAL PASIVO", totalPasivo, filaBG);
     filaBG++;
 
-    // 3. CAPITAL CONTABLE (PATRIMONIO)
     const totalCapitalContable = resultadoAcumulado;
 
     filaBG = TitRepCont(sheetBG, "CAPITAL CONTABLE", null, filaBG);
@@ -852,7 +811,6 @@ window.generarLibroContable = async function () {
     filaBG = TitRepCont(sheetBG, "TOTAL CAPITAL CONTABLE", totalCapitalContable, filaBG);
     filaBG++;
 
-    // 4. SUMA PASIVO + CAPITAL CONTABLE (Igualdad contable)
     const totalPasivoYCapital = totalPasivo + totalCapitalContable;
     filaBG = UtiNeta(
         sheetBG,
@@ -866,7 +824,7 @@ window.generarLibroContable = async function () {
     sheetBG.getColumn('B').width = 22;
     sheetBG.views = [{ showGridLines: false }];
 
-    // --- PESTAÑA 3 ---
+    // --- PESTAÑA 3: INGRESOS ---
     const wsIng = workbook.addWorksheet('Ingresos');
     let filaIng = 1;
     filaIng = Encabezado(wsIng, "DETALLE DE INGRESOS", filaIng);
@@ -877,7 +835,7 @@ window.generarLibroContable = async function () {
         llenarTablaDetalle(wsIng, filtrados.filter(m => m.tipo === 'ingreso'), filaIng);
     }
 
-    // --- PESTAÑA 4 ---
+    // --- PESTAÑA 4: GASTOS ---
     const wsGas = workbook.addWorksheet('Gastos');
     let filaGas = 1;
     filaGas = Encabezado(wsGas, "DETALLE DE GASTOS", filaGas);
@@ -897,24 +855,32 @@ window.generarLibroContable = async function () {
 
 window.exportarFiltradoXLSX = exportarFiltradoXLSX;
 
+// ========================================================
+// TABLA DETALLE EN EXCEL (FECHA | LUGAR | DETALLE | MONTO)
+// ========================================================
 function llenarTablaDetalle(ws, datos, filaLle) {
     ws.views = [{ showGridLines: false }];
     const head = ws.getRow(filaLle);
-    head.values = ['FECHA', 'DETALLE', 'MONTO'];
+    head.values = ['FECHA', 'LUGAR', 'DETALLE', 'MONTO'];
 
     head.eachCell(c => {
         c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
         c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF7E705B' } };
-        c.alignment = { horizontal: 'center' };
+        c.alignment = { horizontal: 'center', vertical: 'middle' };
     });
 
     head.commit();
     filaLle++;
 
-    // Función auxiliar para parsear fecha de forma segura
     const parseFecha = (valorFecha) => {
         if (!valorFecha) return null;
-        const f = new Date(valorFecha);
+        const str = String(valorFecha).trim();
+        const matchISO = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (matchISO) {
+            const fLocal = new Date(Number(matchISO[1]), Number(matchISO[2]) - 1, Number(matchISO[3]));
+            return isNaN(fLocal.getTime()) ? null : fLocal;
+        }
+        const f = new Date(str);
         return isNaN(f.getTime()) ? null : f;
     };
 
@@ -927,52 +893,42 @@ function llenarTablaDetalle(ws, datos, filaLle) {
         return `${dia}/${mes}/${anio}`;
     };
 
-    // 1. Agrupar por categoría
     const grupos = new Map();
     datos.forEach(d => {
         const cat = String(d.cat || d.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
-        if (!grupos.has(cat)) {
-            grupos.set(cat, []);
-        }
+        if (!grupos.has(cat)) grupos.set(cat, []);
         grupos.get(cat).push(d);
     });
 
-    // Ordenar categorías alfabéticamente (A - Z)
     const categoriasOrdenadas = Array.from(grupos.keys()).sort((a, b) =>
         a.localeCompare(b, 'es', { sensitivity: 'base' })
     );
 
     let sumatoriaTotalesCategorias = 0;
 
-    // 2. Recorrer cada categoría ordenada
     categoriasOrdenadas.forEach(categoria => {
         const items = grupos.get(categoria);
 
-        // Encabezado de categoría
         const filaCat = ws.getRow(filaLle);
-        filaCat.values = [categoria, '', ''];
+        filaCat.values = [categoria, '', '', ''];
         filaCat.eachCell({ includeEmpty: true }, (cell, colNumber) => {
             cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9CFC1' } };
             cell.alignment = {
                 vertical: 'middle',
-                horizontal: colNumber === 3 ? 'right' : 'left'
+                horizontal: colNumber === 4 ? 'right' : 'left'
             };
         });
         filaCat.commit();
         filaLle++;
 
-        // Agrupar dentro de la categoría por DESCRIPCIÓN para detectar repetidos
         const subgruposDesc = new Map();
         items.forEach(d => {
-            const descKey = String(d.desc || 'SIN DESCRIPCIÓN').trim().toUpperCase();
-            if (!subgruposDesc.has(descKey)) {
-                subgruposDesc.set(descKey, []);
-            }
+            const descKey = String(d.desc || 'SIN DETALLE').trim().toUpperCase();
+            if (!subgruposDesc.has(descKey)) subgruposDesc.set(descKey, []);
             subgruposDesc.get(descKey).push(d);
         });
 
-        // Ordenar los subgrupos por: 1) Fecha más temprana, 2) Orden alfabético de descripción
         const listaSubgrupos = Array.from(subgruposDesc.entries()).map(([desc, movs]) => {
             movs.sort((a, b) => {
                 const fa = parseFecha(a.fecha)?.getTime() || 0;
@@ -996,10 +952,9 @@ function llenarTablaDetalle(ws, datos, filaLle) {
             const subtotalDesc = movs.reduce((acc, m) => acc + (Number(m.monto) || 0), 0);
             totalCategoria += subtotalDesc;
 
-            // Si el detalle/descripción está repetido (más de 1 registro), insertar cabecera con su acumulado
             if (movs.length > 1) {
                 const filaAcum = ws.getRow(filaLle);
-                filaAcum.values = ['', desc, subtotalDesc];
+                filaAcum.values = ['', '', desc, subtotalDesc];
 
                 filaAcum.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                     cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
@@ -1009,8 +964,8 @@ function llenarTablaDetalle(ws, datos, filaLle) {
                         bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } }
                     };
 
-                    if (colNumber === 2) cell.alignment = { horizontal: 'left', vertical: 'middle' };
-                    if (colNumber === 3) {
+                    if (colNumber === 3) cell.alignment = { horizontal: 'left', vertical: 'middle' };
+                    if (colNumber === 4) {
                         cell.numFmt = '"$"#,##0.00';
                         cell.alignment = { horizontal: 'right', vertical: 'middle' };
                     }
@@ -1020,13 +975,13 @@ function llenarTablaDetalle(ws, datos, filaLle) {
                 filaLle++;
             }
 
-            // Desglose de cada movimiento (ya ordenado por fecha y alfabéticamente)
             movs.forEach(d => {
                 const r = ws.getRow(filaLle);
                 const montoNum = Number(d.monto) || 0;
                 const fechaFormateada = formatearFechaCorta(d.fecha);
+                const lugarTexto = String(d.lugar || '').trim().toUpperCase() || '-';
 
-                r.values = [fechaFormateada, desc, montoNum];
+                r.values = [fechaFormateada, lugarTexto, desc, montoNum];
 
                 const colorFila = (contadorFilaVisual % 2 === 0) ? 'FFF2ECE5' : 'FFB9AB97';
                 contadorFilaVisual++;
@@ -1038,7 +993,8 @@ function llenarTablaDetalle(ws, datos, filaLle) {
 
                     if (colNumber === 1) cell.alignment = { horizontal: 'center', vertical: 'middle' };
                     if (colNumber === 2) cell.alignment = { horizontal: 'left', vertical: 'middle' };
-                    if (colNumber === 3) {
+                    if (colNumber === 3) cell.alignment = { horizontal: 'left', vertical: 'middle' };
+                    if (colNumber === 4) {
                         cell.numFmt = '"$"#,##0.00';
                         cell.alignment = { horizontal: 'right', vertical: 'middle' };
                     }
@@ -1051,9 +1007,8 @@ function llenarTablaDetalle(ws, datos, filaLle) {
 
         sumatoriaTotalesCategorias += totalCategoria;
 
-        // Fila subtotal de la categoría
         const filaSubtotal = ws.getRow(filaLle);
-        filaSubtotal.values = ['', `TOTAL ${categoria}:`, totalCategoria];
+        filaSubtotal.values = ['', '', `TOTAL ${categoria}:`, totalCategoria];
         filaSubtotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
             cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD2C6B6' } };
@@ -1062,8 +1017,8 @@ function llenarTablaDetalle(ws, datos, filaLle) {
                 bottom: { style: 'thin', color: { argb: 'FF7E705B' } }
             };
 
-            if (colNumber === 2) cell.alignment = { horizontal: 'right', vertical: 'middle' };
-            if (colNumber === 3) {
+            if (colNumber === 3) cell.alignment = { horizontal: 'right', vertical: 'middle' };
+            if (colNumber === 4) {
                 cell.numFmt = '"$"#,##0.00';
                 cell.alignment = { horizontal: 'right', vertical: 'middle' };
             }
@@ -1073,9 +1028,8 @@ function llenarTablaDetalle(ws, datos, filaLle) {
         filaLle++;
     });
 
-    // 3. Gran Total al final
     const filaTotal = ws.getRow(filaLle);
-    filaTotal.values = ['', 'TOTAL:', sumatoriaTotalesCategorias];
+    filaTotal.values = ['', '', 'TOTAL:', sumatoriaTotalesCategorias];
 
     filaTotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
         cell.font = { bold: true, size: 12, color: { argb: 'FF45423E' } };
@@ -1085,8 +1039,8 @@ function llenarTablaDetalle(ws, datos, filaLle) {
             bottom: { style: 'double', color: { argb: 'FF7E705B' } }
         };
 
-        if (colNumber === 2) cell.alignment = { horizontal: 'right', vertical: 'middle' };
-        if (colNumber === 3) {
+        if (colNumber === 3) cell.alignment = { horizontal: 'right', vertical: 'middle' };
+        if (colNumber === 4) {
             cell.numFmt = '"$"#,##0.00';
             cell.alignment = { horizontal: 'right', vertical: 'middle' };
         }
@@ -1095,9 +1049,10 @@ function llenarTablaDetalle(ws, datos, filaLle) {
     filaTotal.commit();
     filaLle++;
 
-    ws.getColumn(1).width = 20;
-    ws.getColumn(2).width = 38;
-    ws.getColumn(3).width = 20;
+    ws.getColumn(1).width = 18;
+    ws.getColumn(2).width = 24;
+    ws.getColumn(3).width = 38;
+    ws.getColumn(4).width = 20;
 }
 
 window.llenarTablaDetalle = llenarTablaDetalle;
