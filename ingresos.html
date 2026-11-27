@@ -15,8 +15,8 @@
         <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
             <h2 class="text-lg font-semibold mb-5 italic text-stone-700">DATOS DEL MOVIMIENTO</h2>
 
-            <!-- FILA 1 HORIZONTAL: Fecha, Categoría, Concepto, Monto -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 mb-5">
+            <!-- FILA 1 HORIZONTAL: Fecha, Categoría, Monto -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Fecha</label>
                     <input type="date" id="in-fecha"
@@ -30,12 +30,6 @@
                 </div>
 
                 <div>
-                    <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Concepto</label>
-                    <input type="text" id="in-desc" placeholder="CONCEPTO"
-                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
-                </div>
-
-                <div>
                     <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Monto</label>
                     <input type="text" id="in-monto-mask" oninput="formatCurrency(this, 'in-monto-hidden')"
                         placeholder="$ 0.00 MXN"
@@ -44,7 +38,22 @@
                 </div>
             </div>
 
-            <!-- FILA 2 HORIZONTAL: Comprobantes y Facturación en 3 columnas -->
+            <!-- FILA 2 HORIZONTAL (DEBAJO): Lugar y Detalle -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Lugar</label>
+                    <input type="text" id="in-lugar" placeholder="LUGAR"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                </div>
+
+                <div>
+                    <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Detalle</label>
+                    <input type="text" id="in-desc" placeholder="DETALLE"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                </div>
+            </div>
+
+            <!-- FILA 3 HORIZONTAL: Comprobantes y Facturación en 3 columnas -->
             <div class="border-t border-stone-200 pt-4">
                 <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
                     Comprobantes y/o Facturación
@@ -80,7 +89,7 @@
                 </div>
             </div>
 
-            <!-- FILA 3: Botones de Acción -->
+            <!-- FILA 4: Botones de Acción -->
             <div class="border-t border-stone-200 pt-4 mt-5 flex justify-end gap-3">
                 <button id="btn-cancelar-ingreso" onclick="cancelarEdicion('ingreso')" style="display: none;"
                     class="px-6 bg-gray-300 text-gray-700 py-3.5 rounded-xl font-bold uppercase text-xs tracking-widest transition-all hover:bg-gray-400">
