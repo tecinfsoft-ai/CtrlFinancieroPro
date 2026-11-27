@@ -677,8 +677,7 @@
 })();
 
 // ========================================================
-// PESTAÑAS CONTABLES EN ANÁLISIS (ER, BG Y CRONOLOGÍA)
-// Con el mismo formato tabular de Ingresos y Gastos
+// PESTAÑAS CONTABLES EN ANÁLISIS (CRONOLOGÍA, ER Y BG)
 // ========================================================
 (function () {
     const aFecha = (val, fin = false) => {
@@ -699,91 +698,89 @@
         return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
     };
 
-    const aplicarSenueloCronologia = (contenedor, filtrados) => {
+    const badgeTipo = (esGasto) => esGasto
+        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">▼ GASTO</span>`
+        : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">▲ INGRESO</span>`;
+
+    const aplicarIndicadorAntesDeFecha = (contenedor, filtrados) => {
         if (!contenedor) return;
         const tabla = contenedor.querySelector('table[data-tabla-agrupada]');
         if (!tabla) return;
 
-        // Mapa rápido por id o combinación fecha+monto+detalle para identificar tipo
-        const indexarTipo = (mov) => {
-            const t = String(mov?.tipo || '').trim().toLowerCase();
-            return t === 'gasto' ? 'GASTO' : 'INGRESO';
-        };
-
         const mapaTipos = new Map();
         (filtrados || []).forEach(m => {
             if (m?.id !== undefined && m?.id !== null) {
-                mapaTipos.set(String(m.id), indexarTipo(m));
+                mapaTipos.set(String(m.id), String(m?.tipo || '').trim().toLowerCase() === 'gasto');
             }
         });
 
-        // Ocultar columna ACCIONES de forma limpia para que no sobre ancho a la derecha
-        const ths = tabla.querySelectorAll('thead th');
-        if (ths.length === 5) ths[4].style.display = 'none';
+        // 1. Encabezado: insertar TIPO antes de FECHA y quitar ACCIONES al final
+        const theadTr = tabla.querySelector('thead tr');
+        if (theadTr && theadTr.children.length === 5) {
+            const thTipo = document.createElement('th');
+            thTipo.className = 'py-2.5 px-3 text-center font-bold w-28';
+            thTipo.textContent = 'TIPO';
+            theadTr.insertBefore(thTipo, theadTr.children[0]);
+            theadTr.children[theadTr.children.length - 1].style.display = 'none';
+        }
 
+        // 2. Filas del cuerpo
         tabla.querySelectorAll('tbody tr').forEach(tr => {
-            const celdas = tr.children;
-            if (!celdas || celdas.length === 0) return;
+            const celdas = Array.from(tr.children);
+            if (!celdas.length) return;
 
-            // Fila de categoría (colspan="5")
+            // Fila de categoría (1 celda con colspan)
             if (celdas.length === 1 && celdas[0].hasAttribute('colspan')) {
-                celdas[0].setAttribute('colspan', '4');
+                celdas[0].setAttribute('colspan', '5');
                 return;
             }
 
-            // Fila de subtotal por categoría (td colspan="3")
-            const tdSubtotal = tr.querySelector('td[colspan="3"]');
-            if (tdSubtotal && celdas.length === 3) {
-                tdSubtotal.setAttribute('colspan', '3');
-                celdas[2].style.display = 'none';
+            // Fila de subtotal por categoría (celdas de etiqueta + monto + vacia)
+            const tdLabelSubtotal = tr.querySelector('td[colspan="3"]');
+            if (tdLabelSubtotal && celdas.length >= 3) {
+                const tdTipoVac = document.createElement('td');
+                tdTipoVac.className = tdLabelSubtotal.className;
+                tdTipoVac.innerHTML = '&nbsp;';
+                tr.insertBefore(tdTipoVac, celdas[0]);
+                celdas[celdas.length - 1].style.display = 'none';
                 return;
             }
 
-            // Fila de movimiento individual (5 celdas)
+            // Fila de movimiento (5 celdas originales: FECHA, LUGAR, DETALLE, MONTO, ACCIONES)
             if (celdas.length === 5) {
-                celdas[4].style.display = 'none';
-
+                let esGasto = false;
                 const btnEditar = celdas[4].querySelector('button[onclick*="prepararEdicion"]');
-                let tipoMov = 'INGRESO';
                 if (btnEditar) {
                     const matchId = String(btnEditar.getAttribute('onclick') || '').match(/prepararEdicion\(['"]?([^'"),]+)['"]?/);
                     if (matchId && mapaTipos.has(matchId[1])) {
-                        tipoMov = mapaTipos.get(matchId[1]);
+                        esGasto = mapaTipos.get(matchId[1]);
                     }
                 }
 
-                const esGasto = tipoMov === 'GASTO';
-                const badge = esGasto
-                    ? `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">▼ GASTO</span>`
-                    : `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">▲ INGRESO</span>`;
+                const tdTipo = document.createElement('td');
+                tdTipo.className = `${celdas[0].className} text-center`;
+                tdTipo.innerHTML = badgeTipo(esGasto);
+                tr.insertBefore(tdTipo, celdas[0]);
 
-                // Celda DETALLE (índice 2): agregamos el señuelo visual
-                if (!celdas[2].dataset.senueloAplicado) {
-                    celdas[2].dataset.senueloAplicado = '1';
-                    celdas[2].innerHTML = `${celdas[2].innerHTML}${badge}`;
-                }
-
-                // Celda MONTO (índice 3): señuelo sutil de signo/color
-                if (esGasto && !celdas[3].dataset.senueloMonto) {
-                    celdas[3].dataset.senueloMonto = '1';
-                    celdas[3].classList.add('text-rose-800', 'font-bold');
-                } else if (!esGasto && !celdas[3].dataset.senueloMonto) {
-                    celdas[3].dataset.senueloMonto = '1';
-                    celdas[3].classList.add('text-emerald-900', 'font-bold');
-                }
+                celdas[4].style.display = 'none';
+                celdas[3].classList.add('font-bold', esGasto ? 'text-rose-800' : 'text-emerald-900');
             }
         });
 
-        // Pie TOTAL general (tfoot)
+        // 3. Pie TOTAL general
         const tfootTr = tabla.querySelector('tfoot tr');
         if (tfootTr && tfootTr.children.length === 3) {
-            tfootTr.children[2].style.display = 'none';
+            const tdTipoFoot = document.createElement('td');
+            tdTipoFoot.className = tfootTr.children[0].className;
+            tdTipoFoot.innerHTML = '&nbsp;';
+            tfootTr.insertBefore(tdTipoFoot, tfootTr.children[0]);
+            tfootTr.children[tfootTr.children.length - 1].style.display = 'none';
         }
     };
 
     window.cambiarTabAnalisis = function (tab) {
-        const mapa = { er: 'panel-an-er', bg: 'panel-an-bg', crono: 'panel-an-crono' };
-        const botones = { er: 'tab-an-er', bg: 'tab-an-bg', crono: 'tab-an-crono' };
+        const mapa = { crono: 'panel-an-crono', er: 'panel-an-er', bg: 'panel-an-bg' };
+        const botones = { crono: 'tab-an-crono', er: 'tab-an-er', bg: 'tab-an-bg' };
 
         Object.keys(mapa).forEach(k => {
             const panel = document.getElementById(mapa[k]);
@@ -838,7 +835,68 @@
         const totalGas = gasFil.reduce((s, m) => s + (Number(m.monto) || 0), 0);
         const utilidad = totalIng - totalGas;
 
-        // 1. ESTADO DE RESULTADOS (MISMO FORMATO TABULAR)
+        // 1. CRONOLOGÍA DEL PERIODO (INDICADOR ANTES DE FECHA)
+        const listaCrono = document.getElementById('lista-resumen-periodo');
+        if (listaCrono) {
+            if (typeof window.renderizarHistorialAgrupado === 'function') {
+                window.renderizarHistorialAgrupado('analisis', filtrados, 'lista-resumen-periodo', null);
+                aplicarIndicadorAntesDeFecha(listaCrono, filtrados);
+            } else if (!filtrados.length) {
+                listaCrono.innerHTML = `<div class="text-center py-8 text-stone-400 text-sm italic">Sin registros en el periodo seleccionado.</div>`;
+            } else {
+                const ordenados = [...filtrados].sort((a, b) => {
+                    const da = aFecha(a.fecha)?.getTime() || 0;
+                    const db = aFecha(b.fecha)?.getTime() || 0;
+                    return da - db;
+                });
+
+                let balanceCrono = 0;
+                const filas = ordenados.map((m, i) => {
+                    const esGasto = String(m.tipo || '').toLowerCase() === 'gasto';
+                    const montoNum = Number(m.monto) || 0;
+                    balanceCrono += esGasto ? -montoNum : montoNum;
+
+                    const bg = i % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
+                    const lugar = String(m.lugar || '').trim().toUpperCase() || '-';
+                    const detalle = String(m.desc || m.detalle || 'SIN DETALLE').trim().toUpperCase();
+
+                    return `
+                        <tr class="${bg} text-[#45423E] hover:brightness-95 transition-all border-t border-white">
+                            <td class="py-2.5 px-3 text-center">${badgeTipo(esGasto)}</td>
+                            <td class="py-2.5 px-4 text-center font-medium">${fmtFecha(m.fecha)}</td>
+                            <td class="py-2.5 px-4 text-left font-medium uppercase">${lugar}</td>
+                            <td class="py-2.5 px-4 text-left font-medium uppercase">${detalle}</td>
+                            <td class="py-2.5 px-4 text-right font-bold ${esGasto ? 'text-rose-800' : 'text-emerald-900'}">${fmtMXN(montoNum)}</td>
+                        </tr>
+                    `;
+                }).join('');
+
+                listaCrono.innerHTML = `
+                    <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
+                        <table class="w-full border-collapse text-xs">
+                            <thead>
+                                <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
+                                    <th class="py-2.5 px-3 text-center font-bold w-28">TIPO</th>
+                                    <th class="py-2.5 px-4 text-center font-bold w-32">FECHA</th>
+                                    <th class="py-2.5 px-4 text-left font-bold w-40">LUGAR</th>
+                                    <th class="py-2.5 px-4 text-left font-bold">DETALLE</th>
+                                    <th class="py-2.5 px-4 text-right font-bold w-36">MONTO</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${filas}
+                                <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm border-t-2 border-[#7E705B]">
+                                    <td colspan="4" class="py-3 px-4 text-right uppercase">BALANCE NETO DEL PERIODO:</td>
+                                    <td class="py-3 px-4 text-right">${fmtMXN(balanceCrono)}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+            }
+        }
+
+        // 2. ESTADO DE RESULTADOS
         const panelER = document.getElementById('panel-an-er');
         if (panelER) {
             const resumir = (lista) => {
@@ -929,7 +987,7 @@
             `;
         }
 
-        // 2. BALANCE GENERAL (MISMO FORMATO TABULAR)
+        // 3. BALANCE GENERAL
         const panelBG = document.getElementById('panel-an-bg');
         if (panelBG) {
             const ingHist = todos.filter(m => String(m.tipo || '').toLowerCase() === 'ingreso').reduce((s, m) => s + (Number(m.monto) || 0), 0);
@@ -970,68 +1028,6 @@
                     </table>
                 </div>
             `;
-        }
-
-        // 3. CRONOLOGÍA DEL PERIODO (MISMO FORMATO TABULAR AGRUPADO + SEÑUELO INGRESO/GASTO)
-        const listaCrono = document.getElementById('lista-resumen-periodo');
-        if (listaCrono) {
-            if (typeof window.renderizarHistorialAgrupado === 'function') {
-                window.renderizarHistorialAgrupado('analisis', filtrados, 'lista-resumen-periodo', null);
-                aplicarSenueloCronologia(listaCrono, filtrados);
-            } else if (!filtrados.length) {
-                listaCrono.innerHTML = `<div class="text-center py-8 text-stone-400 text-sm italic">Sin registros en el periodo seleccionado.</div>`;
-            } else {
-                const ordenados = [...filtrados].sort((a, b) => {
-                    const da = aFecha(a.fecha)?.getTime() || 0;
-                    const db = aFecha(b.fecha)?.getTime() || 0;
-                    return da - db;
-                });
-
-                let totalCrono = 0;
-                const filas = ordenados.map((m, i) => {
-                    const esGasto = String(m.tipo || '').toLowerCase() === 'gasto';
-                    const montoNum = Number(m.monto) || 0;
-                    totalCrono += esGasto ? -montoNum : montoNum;
-
-                    const bg = i % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
-                    const lugar = String(m.lugar || '').trim().toUpperCase() || '-';
-                    const detalle = String(m.desc || m.detalle || 'SIN DETALLE').trim().toUpperCase();
-                    const badge = esGasto
-                        ? `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">▼ GASTO</span>`
-                        : `<span class="inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">▲ INGRESO</span>`;
-
-                    return `
-                        <tr class="${bg} text-[#45423E] hover:brightness-95 transition-all border-t border-white">
-                            <td class="py-2.5 px-4 text-center font-medium">${fmtFecha(m.fecha)}</td>
-                            <td class="py-2.5 px-4 text-left font-medium uppercase">${lugar}</td>
-                            <td class="py-2.5 px-4 text-left font-medium uppercase">${detalle}${badge}</td>
-                            <td class="py-2.5 px-4 text-right font-bold ${esGasto ? 'text-rose-800' : 'text-emerald-900'}">${fmtMXN(montoNum)}</td>
-                        </tr>
-                    `;
-                }).join('');
-
-                listaCrono.innerHTML = `
-                    <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
-                        <table class="w-full border-collapse text-xs">
-                            <thead>
-                                <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
-                                    <th class="py-2.5 px-4 text-center font-bold w-32">FECHA</th>
-                                    <th class="py-2.5 px-4 text-left font-bold w-40">LUGAR</th>
-                                    <th class="py-2.5 px-4 text-left font-bold">DETALLE</th>
-                                    <th class="py-2.5 px-4 text-right font-bold w-36">MONTO</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${filas}
-                                <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm border-t-2 border-[#7E705B]">
-                                    <td colspan="3" class="py-3 px-4 text-right uppercase">BALANCE NETO DEL PERIODO:</td>
-                                    <td class="py-3 px-4 text-right">${fmtMXN(totalCrono)}</td>
-                                </tr>
-                            </tbody>
-                        </table>
-                    </div>
-                `;
-            }
         }
     };
 
