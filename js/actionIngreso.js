@@ -14,23 +14,14 @@ window.refrescarVistaIngresos = function () {
         }
 
         const str = String(valor).trim();
-
-        // Caso 1: ya viene como YYYY-MM-DD o YYYY-MM-DDTHH:mm...
         const matchISO = str.match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (matchISO) {
-            return `${matchISO[1]}-${matchISO[2]}-${matchISO[3]}`;
-        }
+        if (matchISO) return `${matchISO[1]}-${matchISO[2]}-${matchISO[3]}`;
 
-        // Caso 2: viene como DD/MM/YYYY o DD-MM-YYYY
         const matchLatam = str.match(/^(\d{1,2})[\/-](\d{1,2})[\/-](\d{4})/);
         if (matchLatam) {
-            const d = matchLatam[1].padStart(2, '0');
-            const m = matchLatam[2].padStart(2, '0');
-            const y = matchLatam[3];
-            return `${y}-${m}-${d}`;
+            return `${matchLatam[3]}-${matchLatam[2].padStart(2, '0')}-${matchLatam[1].padStart(2, '0')}`;
         }
 
-        // Caso 3: otro formato parseable por Date
         const f = new Date(str);
         if (!isNaN(f.getTime())) {
             const y = f.getFullYear();
@@ -42,18 +33,40 @@ window.refrescarVistaIngresos = function () {
         return '';
     };
 
+    const todosLosMovimientos = window.AppState?.movimientos || window.movimientos || [];
+    const todosLosIngresos = todosLosMovimientos.filter(
+        m => m && String(m.tipo || '').trim().toLowerCase() === 'ingreso'
+    );
+
+    // Poblar selector de LUGAR con los lugares únicos existentes en ingresos
+    const selectLugar = document.getElementById('in-filtro-lugar');
+    if (selectLugar) {
+        const seleccionPrevia = selectLugar.value;
+        const lugaresUnicos = Array.from(
+            new Set(
+                todosLosIngresos
+                    .map(m => String(m.lugar || '').trim().toUpperCase())
+                    .filter(Boolean)
+            )
+        ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+        selectLugar.innerHTML = `<option value="">TODOS</option>` +
+            lugaresUnicos.map(lug => `<option value="${lug}">${lug}</option>`).join('');
+
+        if (seleccionPrevia && lugaresUnicos.includes(seleccionPrevia)) {
+            selectLugar.value = seleccionPrevia;
+        }
+    }
+
+    const lugarSeleccionado = String(selectLugar?.value || '').trim().toUpperCase();
     const fechaInicioISO = normalizarAFechaISO(document.getElementById('in-fecha-inicio')?.value);
     const fechaFinISO = normalizarAFechaISO(document.getElementById('in-fecha-fin')?.value);
 
-    const todosLosMovimientos =
-        window.AppState?.movimientos ||
-        window.movimientos ||
-        [];
-
-    const ingresosFiltrados = todosLosMovimientos.filter(m => {
-        if (!m) return false;
-        const tipoMov = String(m.tipo || '').trim().toLowerCase();
-        if (tipoMov !== 'ingreso') return false;
+    const ingresosFiltrados = todosLosIngresos.filter(m => {
+        if (lugarSeleccionado) {
+            const lugarMov = String(m.lugar || '').trim().toUpperCase();
+            if (lugarMov !== lugarSeleccionado) return false;
+        }
 
         const fechaMovISO = normalizarAFechaISO(m.fecha);
         if (!fechaMovISO) return false;
@@ -67,6 +80,132 @@ window.refrescarVistaIngresos = function () {
     if (typeof window.renderizarHistorialAgrupado === 'function') {
         window.renderizarHistorialAgrupado('ingreso', ingresosFiltrados, 'lista-ingresos', 'count-in');
     }
+};
+
+window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
+    const contenedor = document.getElementById(contenedorId);
+    const contador = document.getElementById(contadorId);
+
+    const listaSegura = Array.isArray(datos) ? datos : [];
+
+    if (contador) {
+        contador.textContent = `${listaSegura.length} ${listaSegura.length === 1 ? 'Movimiento' : 'Movimientos'}`;
+    }
+
+    if (!contenedor) return;
+
+    if (listaSegura.length === 0) {
+        contenedor.innerHTML = `
+            <div class="text-center py-8 text-stone-400 text-sm italic">
+                Sin registros en el periodo seleccionado.
+            </div>
+        `;
+        return;
+    }
+
+    const fmtMXN = (val) =>
+        (Number(val) || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
+
+    const { categorias, granTotal } = window.construirEstructuraAgrupadaDetalle(listaSegura);
+
+    let html = `
+        <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
+            <table data-tabla-agrupada="${tipo}" class="w-full border-collapse text-xs">
+                <thead>
+                    <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
+                        <th class="py-2.5 px-4 text-center font-bold w-32">FECHA</th>
+                        <th class="py-2.5 px-4 text-left font-bold w-40">LUGAR</th>
+                        <th class="py-2.5 px-4 text-left font-bold">DETALLE</th>
+                        <th class="py-2.5 px-4 text-right font-bold w-36">MONTO</th>
+                        <th class="py-2.5 px-4 text-center font-bold w-24">ACCIONES</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
+
+    categorias.forEach(catObj => {
+        html += `
+            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase">
+                <td colspan="5" class="py-2 px-4 text-left border-t border-white">
+                    ${catObj.categoria}
+                </td>
+            </tr>
+        `;
+
+        let filaVisual = 0;
+
+        catObj.bloquesConcepto.forEach(bloque => {
+            if (bloque.esRepetido) {
+                html += `
+                    <tr class="bg-[#E2D9CC] text-[#45423E] font-bold">
+                        <td class="py-2 px-4 border-t border-white/70"></td>
+                        <td class="py-2 px-4 border-t border-white/70"></td>
+                        <td class="py-2 px-4 text-left uppercase border-t border-white/70">${bloque.desc}</td>
+                        <td class="py-2 px-4 text-right font-mono border-t border-white/70">${fmtMXN(bloque.subtotalConcepto)}</td>
+                        <td class="py-2 px-4 text-center text-[10px] uppercase text-stone-600 border-t border-white/70">ACUMULADO</td>
+                    </tr>
+                `;
+            }
+
+            bloque.movimientos.forEach(mov => {
+                const bgClase = filaVisual % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
+                filaVisual++;
+
+                const lugarTexto = String(mov.lugar || '').trim().toUpperCase() || '-';
+
+                const linksComprobantes = [
+                    mov.ticket?.url ? `<a href="${mov.ticket.url}" target="_blank" title="Ticket">🎫</a>` : '',
+                    mov.facturaPdf?.url ? `<a href="${mov.facturaPdf.url}" target="_blank" title="PDF">📄</a>` : '',
+                    mov.facturaXml?.url ? `<a href="${mov.facturaXml.url}" target="_blank" title="XML">📦</a>` : ''
+                ].filter(Boolean).join(' ');
+
+                html += `
+                    <tr class="${bgClase} text-[#45423E]">
+                        <td class="py-2.5 px-4 text-center font-medium border-t border-white">${mov.fechaFormateada}</td>
+                        <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">${lugarTexto}</td>
+                        <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">
+                            ${bloque.desc} ${linksComprobantes ? `<span class="ml-2">${linksComprobantes}</span>` : ''}
+                        </td>
+                        <td class="py-2.5 px-4 text-right font-semibold border-t border-white">${fmtMXN(mov.montoNum)}</td>
+                        <td class="py-2.5 px-4 text-center border-t border-white">
+                            <button type="button" onclick="prepararEdicion('${mov.id}', '${tipo}')" title="Editar"
+                                class="hover:scale-110 transition-transform mx-1">✏️</button>
+                            <button type="button" onclick="eliminarMovimiento('${mov.id}')" title="Eliminar"
+                                class="hover:scale-110 transition-transform mx-1">🗑️</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        });
+
+        html += `
+            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold">
+                <td colspan="3" class="py-2 px-4 text-right uppercase border-t border-[#7E705B]/40">
+                    TOTAL ${catObj.categoria}:
+                </td>
+                <td class="py-2 px-4 text-right border-t border-[#7E705B]/40">${fmtMXN(catObj.totalCategoria)}</td>
+                <td class="py-2 px-4 border-t border-[#7E705B]/40"></td>
+            </tr>
+        `;
+    });
+
+    html += `
+        <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm">
+            <td colspan="3" class="py-3 px-4 text-right uppercase border-t-2 border-[#7E705B]">
+                TOTAL:
+            </td>
+            <td class="py-3 px-4 text-right border-t-2 border-[#7E705B]">${fmtMXN(granTotal)}</td>
+            <td class="py-3 px-4 border-t-2 border-[#7E705B]"></td>
+        </tr>
+    `;
+
+    html += `
+                </tbody>
+            </table>
+        </div>
+    `;
+
+    contenedor.innerHTML = html;
 };
 
 // 2. GUARDAR O ACTUALIZAR REGISTRO DE INGRESO (Incluye LUGAR y DETALLE)
@@ -336,132 +475,6 @@ window.construirEstructuraAgrupadaDetalle = function (datos = []) {
     });
 
     return { categorias, granTotal };
-};
-
-window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
-    const contenedor = document.getElementById(contenedorId);
-    const contador = document.getElementById(contadorId);
-
-    const listaSegura = Array.isArray(datos) ? datos : [];
-
-    if (contador) {
-        contador.textContent = `${listaSegura.length} ${listaSegura.length === 1 ? 'Movimiento' : 'Movimientos'}`;
-    }
-
-    if (!contenedor) return;
-
-    if (listaSegura.length === 0) {
-        contenedor.innerHTML = `
-            <div class="text-center py-8 text-stone-400 text-sm italic">
-                Sin registros en el periodo seleccionado.
-            </div>
-        `;
-        return;
-    }
-
-    const fmtMXN = (val) =>
-        (Number(val) || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
-
-    const { categorias, granTotal } = window.construirEstructuraAgrupadaDetalle(listaSegura);
-
-    let html = `
-        <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
-            <table class="w-full border-collapse text-xs">
-                <thead>
-                    <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
-                        <th class="py-2.5 px-4 text-center font-bold w-36">FECHA</th>
-                        <th class="py-2.5 px-4 text-left font-bold">DESCRIPCIÓN</th>
-                        <th class="py-2.5 px-4 text-right font-bold w-40">MONTO</th>
-                        <th class="py-2.5 px-4 text-center font-bold w-24">ACCIONES</th>
-                    </tr>
-                </thead>
-                <tbody>
-    `;
-
-    categorias.forEach(catObj => {
-        // Corte / encabezado por categoría (como CONTRATO o SUELDOS en el Excel)
-        html += `
-            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase">
-                <td colspan="4" class="py-2 px-4 text-left border-t border-white">
-                    ${catObj.categoria}
-                </td>
-            </tr>
-        `;
-
-        let filaVisual = 0;
-
-        catObj.bloquesConcepto.forEach(bloque => {
-            // Si hay conceptos repetidos, muestra fila resumen arriba con el acumulado
-            if (bloque.esRepetido) {
-                html += `
-                    <tr class="bg-[#E2D9CC] text-[#45423E] font-bold">
-                        <td class="py-2 px-4 border-t border-white/70"></td>
-                        <td class="py-2 px-4 text-left uppercase border-t border-white/70">${bloque.desc}</td>
-                        <td class="py-2 px-4 text-right font-mono border-t border-white/70">${fmtMXN(bloque.subtotalConcepto)}</td>
-                        <td class="py-2 px-4 text-center text-[10px] uppercase text-stone-600 border-t border-white/70">ACUMULADO</td>
-                    </tr>
-                `;
-            }
-
-            bloque.movimientos.forEach(mov => {
-                const bgClase = filaVisual % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
-                filaVisual++;
-
-                const extraInfo = [
-                    mov.lugar ? `<span class="text-stone-500 font-normal">(${mov.lugar})</span>` : '',
-                    mov.ticket?.url ? `<a href="${mov.ticket.url}" target="_blank" title="Ticket">🎫</a>` : '',
-                    mov.facturaPdf?.url ? `<a href="${mov.facturaPdf.url}" target="_blank" title="PDF">📄</a>` : '',
-                    mov.facturaXml?.url ? `<a href="${mov.facturaXml.url}" target="_blank" title="XML">📦</a>` : ''
-                ].filter(Boolean).join(' ');
-
-                html += `
-                    <tr class="${bgClase} text-[#45423E]">
-                        <td class="py-2.5 px-4 text-center font-medium border-t border-white">${mov.fechaFormateada}</td>
-                        <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">
-                            ${bloque.desc} ${extraInfo}
-                        </td>
-                        <td class="py-2.5 px-4 text-right font-semibold border-t border-white">${fmtMXN(mov.montoNum)}</td>
-                        <td class="py-2.5 px-4 text-center border-t border-white">
-                            <button type="button" onclick="prepararEdicion('${mov.id}', '${tipo}')" title="Editar"
-                                class="hover:scale-110 transition-transform mx-1">✏️</button>
-                            <button type="button" onclick="eliminarMovimiento('${mov.id}')" title="Eliminar"
-                                class="hover:scale-110 transition-transform mx-1">🗑️</button>
-                        </td>
-                    </tr>
-                `;
-            });
-        });
-
-        // Total por categoría
-        html += `
-            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold">
-                <td colspan="2" class="py-2 px-4 text-right uppercase border-t border-[#7E705B]/40">
-                    TOTAL ${catObj.categoria}:
-                </td>
-                <td class="py-2 px-4 text-right border-t border-[#7E705B]/40">${fmtMXN(catObj.totalCategoria)}</td>
-                <td class="py-2 px-4 border-t border-[#7E705B]/40"></td>
-            </tr>
-        `;
-    });
-
-    // Sumatoria de los totales de categorías al final
-    html += `
-        <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm">
-            <td colspan="2" class="py-3 px-4 text-right uppercase border-t-2 border-[#7E705B]">
-                TOTAL:
-            </td>
-            <td class="py-3 px-4 text-right border-t-2 border-[#7E705B]">${fmtMXN(granTotal)}</td>
-            <td class="py-3 px-4 border-t-2 border-[#7E705B]"></td>
-        </tr>
-    `;
-
-    html += `
-                </tbody>
-            </table>
-        </div>
-    `;
-
-    contenedor.innerHTML = html;
 };
 
 
