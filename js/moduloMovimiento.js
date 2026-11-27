@@ -111,7 +111,7 @@
         ESTADO_FILTROS[cfg.tipo] = actual;
         try {
             localStorage.setItem(`ctrl_filtros_${cfg.tipo}`, JSON.stringify(actual));
-        } catch (e) { }
+        } catch (e) {}
 
         if (window.AppState) {
             window.AppState.filtrosActuales = {
@@ -132,7 +132,7 @@
             try {
                 const raw = localStorage.getItem(`ctrl_filtros_${cfg.tipo}`);
                 if (raw) guardado = JSON.parse(raw);
-            } catch (e) { }
+            } catch (e) {}
         }
 
         if (!guardado) return;
@@ -707,6 +707,10 @@
         const tabla = contenedor.querySelector('table[data-tabla-agrupada]');
         if (!tabla) return;
 
+        const thYaExiste = Array.from(tabla.querySelectorAll('thead th'))
+            .some(th => th.textContent.trim().toUpperCase() === 'TIPO');
+        if (thYaExiste) return;
+
         const mapaTipos = new Map();
         (filtrados || []).forEach(m => {
             if (m?.id !== undefined && m?.id !== null) {
@@ -714,7 +718,6 @@
             }
         });
 
-        // 1. Encabezado: insertar TIPO antes de FECHA y quitar ACCIONES al final
         const theadTr = tabla.querySelector('thead tr');
         if (theadTr && theadTr.children.length === 5) {
             const thTipo = document.createElement('th');
@@ -724,18 +727,15 @@
             theadTr.children[theadTr.children.length - 1].style.display = 'none';
         }
 
-        // 2. Filas del cuerpo
         tabla.querySelectorAll('tbody tr').forEach(tr => {
             const celdas = Array.from(tr.children);
             if (!celdas.length) return;
 
-            // Fila de categoría (1 celda con colspan)
             if (celdas.length === 1 && celdas[0].hasAttribute('colspan')) {
                 celdas[0].setAttribute('colspan', '5');
                 return;
             }
 
-            // Fila de subtotal por categoría (celdas de etiqueta + monto + vacia)
             const tdLabelSubtotal = tr.querySelector('td[colspan="3"]');
             if (tdLabelSubtotal && celdas.length >= 3) {
                 const tdTipoVac = document.createElement('td');
@@ -746,7 +746,6 @@
                 return;
             }
 
-            // Fila de movimiento (5 celdas originales: FECHA, LUGAR, DETALLE, MONTO, ACCIONES)
             if (celdas.length === 5) {
                 let esGasto = false;
                 const btnEditar = celdas[4].querySelector('button[onclick*="prepararEdicion"]');
@@ -767,7 +766,6 @@
             }
         });
 
-        // 3. Pie TOTAL general
         const tfootTr = tabla.querySelector('tfoot tr');
         if (tfootTr && tfootTr.children.length === 3) {
             const tdTipoFoot = document.createElement('td');
@@ -835,7 +833,7 @@
         const totalGas = gasFil.reduce((s, m) => s + (Number(m.monto) || 0), 0);
         const utilidad = totalIng - totalGas;
 
-        // 1. CRONOLOGÍA DEL PERIODO (INDICADOR ANTES DE FECHA)
+        // 1. CRONOLOGÍA DEL PERIODO
         const listaCrono = document.getElementById('lista-resumen-periodo');
         if (listaCrono) {
             if (typeof window.renderizarHistorialAgrupado === 'function') {
@@ -1031,22 +1029,25 @@
         }
     };
 
-   let pintandoCrono = false;
+    let timerCrono = null;
 
-    const sincronizarCronologiaTabla = () => {
-        if (pintandoCrono) return;
+    const convertirCronologiaATabla = () => {
         const listaCrono = document.getElementById('lista-resumen-periodo');
         if (!listaCrono) return;
-        if (listaCrono.querySelector('table[data-tabla-agrupada]')) return;
 
-        pintandoCrono = true;
-        try {
-            window.renderizarPestanasAnalisis();
-        } finally {
-            setTimeout(() => {
-                pintandoCrono = false;
-            }, 60);
+        const ths = listaCrono.querySelectorAll('table[data-tabla-agrupada] thead th');
+        if (ths.length > 0 && ths[0].textContent.trim().toUpperCase() === 'TIPO') {
+            return;
         }
+
+        window.renderizarPestanasAnalisis();
+    };
+
+    const programarConversionCrono = (delay = 30) => {
+        clearTimeout(timerCrono);
+        timerCrono = setTimeout(() => {
+            convertirCronologiaATabla();
+        }, delay);
     };
 
     const iniciarAnalisisTabs = () => {
@@ -1056,9 +1057,9 @@
             const obsSec = new MutationObserver(() => {
                 const visible = !sec.classList.contains('hidden') && sec.style.display !== 'none';
                 if (visible) {
-                    sincronizarCronologiaTabla();
-                    setTimeout(sincronizarCronologiaTabla, 120);
-                    setTimeout(sincronizarCronologiaTabla, 400);
+                    programarConversionCrono(20);
+                    programarConversionCrono(150);
+                    programarConversionCrono(450);
                 }
             });
             obsSec.observe(sec, { attributes: true, attributeFilter: ['class', 'style'] });
@@ -1068,22 +1069,18 @@
         if (listaCrono && listaCrono.dataset.cronoObs !== '1') {
             listaCrono.dataset.cronoObs = '1';
             const obsLista = new MutationObserver(() => {
-                if (!listaCrono.querySelector('table[data-tabla-agrupada]')) {
-                    sincronizarCronologiaTabla();
+                const ths = listaCrono.querySelectorAll('table[data-tabla-agrupada] thead th');
+                const yaConvertida = ths.length > 0 && ths[0].textContent.trim().toUpperCase() === 'TIPO';
+                if (!yaConvertida && listaCrono.children.length > 0) {
+                    programarConversionCrono(25);
                 }
             });
             obsLista.observe(listaCrono, { childList: true, subtree: true });
         }
 
-        document.addEventListener('click', (ev) => {
-            const btnNav = ev.target.closest('[onclick*="analisis"], [data-section*="analisis"], [href*="analisis"]');
-            if (btnNav) {
-                setTimeout(sincronizarCronologiaTabla, 80);
-                setTimeout(sincronizarCronologiaTabla, 300);
-            }
-        });
-
-        sincronizarCronologiaTabla();
+        programarConversionCrono(50);
+        programarConversionCrono(250);
+        programarConversionCrono(600);
     };
 
     if (document.readyState === 'loading') {
