@@ -315,7 +315,10 @@ function refrescarVistaActual() {
 
         if (contenedorFecha) {
             const opciones = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-            contenedorFecha.innerText = new Date().toLocaleDateString('es-MX', opciones).toUpperCase();
+            contenedorFecha.innerText = new Date()
+                .toLocaleDateString('es-MX', opciones)
+                .replace(',', '')
+                .toUpperCase();
         }
     } catch (error) {
         console.warn("⚠️ No se pudo auto-detectar el contenedor de la fecha:", error);
@@ -332,8 +335,10 @@ function refrescarVistaActual() {
     const inputFinAnálisis = document.getElementById('an-fecha-fin');
 
     if (inputInicioAnálisis && inputInicioAnálisis.value && inputFinAnálisis && inputFinAnálisis.value) {
-        window.AppState.filtrosActuales.inicio = inputInicioAnálisis.value;
-        window.AppState.filtrosActuales.fin = inputFinAnálisis.value;
+        if (window.AppState?.filtrosActuales) {
+            window.AppState.filtrosActuales.inicio = inputInicioAnálisis.value;
+            window.AppState.filtrosActuales.fin = inputFinAnálisis.value;
+        }
 
         if (typeof actualizarAnalisisFinanciero === 'function') {
             actualizarAnalisisFinanciero();
@@ -342,21 +347,26 @@ function refrescarVistaActual() {
         }
     }
     else if (seccionId === 'nav-ingresos') {
-        actualizarListadoIndividual('ingreso', 'lista-ingresos', 'count-in');
+        // 👇 Delegamos a actionsIngresos.js para pintar el historial agrupado estilo Excel
+        if (typeof window.refrescarVistaIngresos === 'function') {
+            window.refrescarVistaIngresos();
+        } else if (typeof actualizarListadoIndividual === 'function') {
+            actualizarListadoIndividual('ingreso', 'lista-ingresos', 'count-in');
+        }
     }
     else if (seccionId === 'nav-gastos') {
         const m = document.getElementById('ex-mes');
         const a = document.getElementById('ex-año');
-        if (m) window.AppState.filtrosActuales.mes = parseInt(m.value);
-        if (a) window.AppState.filtrosActuales.año = parseInt(a.value);
+        if (m && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.mes = parseInt(m.value);
+        if (a && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.año = parseInt(a.value);
 
         actualizarListadoIndividual('gasto', 'lista-gastos', 'count-ex');
     }
     else if (seccionId === 'nav-resumen') {
         const m = document.getElementById('res-mes');
         const a = document.getElementById('res-año');
-        if (m) window.AppState.filtrosActuales.mes = parseInt(m.value);
-        if (a) window.AppState.filtrosActuales.año = parseInt(a.value);
+        if (m && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.mes = parseInt(m.value);
+        if (a && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.año = parseInt(a.value);
 
         if (typeof actualizarResumen === 'function') {
             actualizarResumen();
