@@ -697,14 +697,19 @@ window.generarLibroContable = async function () {
     // Si pasa los filtros, continúa con la creación normal del Excel...
     const workbook = new ExcelJS.Workbook();
     const ahora = new Date();
-    const fechaReporteFormateada = ahora.toLocaleDateString('es-MX', {
-        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-    }).toUpperCase();
-    const periodoTexto = `DEL ${fechaInicio.toLocaleDateString('es-MX', {
-        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-    }).toUpperCase()} AL ${fechaFin.toLocaleDateString('es-MX', {
-        weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-    }).toUpperCase()}`;
+    const formatearFechaLarga = (fecha) =>
+        fecha
+            .toLocaleDateString('es-MX', {
+                weekday: 'long',
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            })
+            .replace(',', '')
+            .toUpperCase();
+
+    const fechaReporteFormateada = formatearFechaLarga(ahora);
+    const periodoTexto = `DEL ${formatearFechaLarga(fechaInicio)} AL ${formatearFechaLarga(fechaFin)}`;
 
     // --- PESTAÑA 1 ---
     const sheetER = workbook.addWorksheet('Estado de Resultados');
