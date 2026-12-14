@@ -261,6 +261,80 @@ async function showSection(sectionId) {
 
 window.showSection = showSection;
 
+// --- COMBOS DE LUGAR Y EVENTO EN GASTOS DESDE INGRESOS ---
+window.poblarCombosLugarEventoGastosDesdeIngresos = function (lugarPreferido = '', eventoPreferido = '') {
+    const selLugar = document.getElementById('ex-lugar');
+    const selEvento = document.getElementById('ex-evento');
+    if (!selLugar || !selEvento) return;
+
+    const ingresos = (window.AppState?.movimientos || []).filter(
+        m => m && String(m.tipo || '').trim().toLowerCase() === 'ingreso'
+    );
+
+    const lugares = Array.from(
+        new Set(
+            ingresos
+                .map(m => String(m.lugar || '').trim().toUpperCase())
+                .filter(Boolean)
+        )
+    ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+    const valorActualLugar = String(lugarPreferido || selLugar.value || '').trim().toUpperCase();
+    selLugar.innerHTML = '<option value="">SELECCIONAR LUGAR</option>' +
+        lugares.map(lug => `<option value="${lug}">${lug}</option>`).join('');
+
+    if (valorActualLugar && lugares.includes(valorActualLugar)) {
+        selLugar.value = valorActualLugar;
+    } else {
+        selLugar.value = '';
+    }
+
+    window.poblarEventosGastosPorLugar(selLugar.value, eventoPreferido);
+};
+
+window.poblarEventosGastosPorLugar = function (lugarElegido = '', eventoPreferido = '') {
+    const selEvento = document.getElementById('ex-evento');
+    if (!selEvento) return;
+
+    const lugarNorm = String(lugarElegido ?? document.getElementById('ex-lugar')?.value ?? '').trim().toUpperCase();
+    const prevEvento = String(eventoPreferido || selEvento.value || '').trim().toUpperCase();
+
+    if (!lugarNorm) {
+        selEvento.innerHTML = '<option value="">SELECCIONAR EVENTO</option>';
+        selEvento.value = '';
+        selEvento.disabled = true;
+        return;
+    }
+
+    const ingresosDelLugar = (window.AppState?.movimientos || []).filter(m => {
+        if (!m || String(m.tipo || '').trim().toLowerCase() !== 'ingreso') return false;
+        return String(m.lugar || '').trim().toUpperCase() === lugarNorm;
+    });
+
+    const eventos = Array.from(
+        new Set(
+            ingresosDelLugar
+                .map(m => String(m.evento || '').trim().toUpperCase())
+                .filter(Boolean)
+        )
+    ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+    if (eventos.length === 0) {
+        selEvento.innerHTML = '<option value="">SIN EVENTOS EN INGRESOS</option>';
+        selEvento.value = '';
+        selEvento.disabled = true;
+    } else {
+        selEvento.innerHTML = '<option value="">SELECCIONAR EVENTO</option>' +
+            eventos.map(ev => `<option value="${ev}">${ev}</option>`).join('');
+        selEvento.disabled = false;
+        if (prevEvento && eventos.includes(prevEvento)) {
+            selEvento.value = prevEvento;
+        } else {
+            selEvento.value = '';
+        }
+    }
+};
+
 // --- 3. LÓGICA DE VISTAS (EN APP.JS) ---
 function inicializarFuncionesPorSeccion(sectionId) {
     const idLimpio = sectionId.replace('nav-', '');
@@ -280,6 +354,7 @@ function inicializarFuncionesPorSeccion(sectionId) {
     else if (idLimpio === 'gastos') {
         if (typeof actualizarSelectsCategorias === 'function') actualizarSelectsCategorias();
         if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('ex-categoria', 'ex-subcategoria', 'GASTO');
+        if (typeof window.poblarCombosLugarEventoGastosDesdeIngresos === 'function') window.poblarCombosLugarEventoGastosDesdeIngresos();
         if (typeof window.vincularEventosCookieCaptura === 'function') window.vincularEventosCookieCaptura('gasto');
         if (typeof actualizarListadoIndividual === 'function') actualizarListadoIndividual('gasto', 'lista-gastos', 'count-ex');
     }
@@ -366,6 +441,9 @@ function refrescarVistaActual() {
         }
     }
     else if (seccionId === 'nav-gastos') {
+        if (typeof window.poblarCombosLugarEventoGastosDesdeIngresos === 'function') {
+            window.poblarCombosLugarEventoGastosDesdeIngresos();
+        }
         const m = document.getElementById('ex-mes');
         const a = document.getElementById('ex-año');
         if (m && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.mes = parseInt(m.value);
@@ -537,8 +615,13 @@ window.aplicarCookieCaptura = function (tipo) {
         const elCat = document.getElementById(`${pref}-categoria`);
         const elSub = document.getElementById(`${pref}-subcategoria`);
 
-        if (elLugar && ctx.lugar) elLugar.value = String(ctx.lugar).toUpperCase();
-        if (elEvento && ctx.evento) elEvento.value = String(ctx.evento).toUpperCase();
+        if (tipo === 'gasto' && typeof window.poblarCombosLugarEventoGastosDesdeIngresos === 'function') {
+            window.poblarCombosLugarEventoGastosDesdeIngresos(ctx.lugar || '', ctx.evento || '');
+        } else {
+            if (elLugar && ctx.lugar) elLugar.value = String(ctx.lugar).toUpperCase();
+            if (elEvento && ctx.evento) elEvento.value = String(ctx.evento).toUpperCase();
+        }
+
         if (elFecha && ctx.fecha) elFecha.value = ctx.fecha;
 
         if (elCat && ctx.categoria) {
@@ -1014,3 +1097,4 @@ window.guardarEventoGastos = async function () {
         if (typeof toggleLoading === 'function') toggleLoading(false);
     }
 };
+
