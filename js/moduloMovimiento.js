@@ -216,7 +216,7 @@
         return { categorias, granTotal };
     };
 
-    // 2. RENDERIZADO TABULAR AGRUPADO CON FILAS UNIFORMES COLOR CLARITO (#F2ECE5)
+    // 2. RENDERIZADO TABULAR AGRUPADO CON CATEGORÍAS Y TOTALES EN NEGRITAS
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
@@ -260,9 +260,9 @@
 
         categorias.forEach(catObj => {
             html += `
-                <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase">
-                    <td colspan="6" class="py-2 px-4 text-left border-t border-white">
-                        ${catObj.categoria}
+                <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase">
+                    <td colspan="6" class="py-2 px-4 text-left font-extrabold border-t border-white">
+                        <strong>${catObj.categoria}</strong>
                     </td>
                 </tr>
             `;
@@ -274,9 +274,9 @@
                             <td class="py-2 px-4 border-t border-white/70"></td>
                             <td class="py-2 px-4 border-t border-white/70"></td>
                             <td class="py-2 px-4 border-t border-white/70"></td>
-                            <td class="py-2 px-4 text-left uppercase border-t border-white/70">${bloque.desc}</td>
-                            <td class="py-2 px-4 text-right font-mono border-t border-white/70">${fmtMXN(bloque.subtotalConcepto)}</td>
-                            <td class="py-2 px-4 text-center text-[10px] uppercase text-stone-600 border-t border-white/70">ACUMULADO</td>
+                            <td class="py-2 px-4 text-left font-bold uppercase border-t border-white/70"><strong>${bloque.desc}</strong></td>
+                            <td class="py-2 px-4 text-right font-mono font-bold border-t border-white/70"><strong>${fmtMXN(bloque.subtotalConcepto)}</strong></td>
+                            <td class="py-2 px-4 text-center text-[10px] font-bold uppercase text-stone-600 border-t border-white/70">ACUMULADO</td>
                         </tr>
                     `;
                 }
@@ -314,11 +314,11 @@
             });
 
             html += `
-                <tr class="bg-[#D2C6B6] text-[#45423E] font-bold">
-                    <td colspan="4" class="py-2 px-4 text-right uppercase border-t border-[#7E705B]/40">
-                        TOTAL ${catObj.categoria}:
+                <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold">
+                    <td colspan="4" class="py-2 px-4 text-right font-extrabold uppercase border-t border-[#7E705B]/40">
+                        <strong>TOTAL ${catObj.categoria}:</strong>
                     </td>
-                    <td class="py-2 px-4 text-right border-t border-[#7E705B]/40">${fmtMXN(catObj.totalCategoria)}</td>
+                    <td class="py-2 px-4 text-right font-extrabold border-t border-[#7E705B]/40"><strong>${fmtMXN(catObj.totalCategoria)}</strong></td>
                     <td class="py-2 px-4 border-t border-[#7E705B]/40"></td>
                 </tr>
             `;
@@ -328,10 +328,10 @@
                     </tbody>
                     <tfoot class="sticky bottom-0 z-10">
                         <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm">
-                            <td colspan="4" class="py-3 px-4 text-right uppercase border-t-2 border-[#7E705B]">
-                                TOTAL:
+                            <td colspan="4" class="py-3 px-4 text-right font-extrabold uppercase border-t-2 border-[#7E705B]">
+                                <strong>TOTAL:</strong>
                             </td>
-                            <td class="py-3 px-4 text-right border-t-2 border-[#7E705B]">${fmtMXN(granTotal)}</td>
+                            <td class="py-3 px-4 text-right font-extrabold border-t-2 border-[#7E705B]"><strong>${fmtMXN(granTotal)}</strong></td>
                             <td class="py-3 px-4 border-t-2 border-[#7E705B]"></td>
                         </tr>
                     </tfoot>
@@ -357,7 +357,6 @@
         const fechaInicioISO = normalizarAFechaISO(document.getElementById(`${p}-fecha-inicio`)?.value);
         const fechaFinISO = normalizarAFechaISO(document.getElementById(`${p}-fecha-fin`)?.value);
 
-        // 1. Filtrar primero por rango DEL / AL
         const movimientosEnPeriodo = movimientosTipo.filter(m => {
             const fechaMovISO = normalizarAFechaISO(m.fecha);
             if (!fechaMovISO) return false;
@@ -366,7 +365,6 @@
             return true;
         });
 
-        // 2. Poblar LUGAR solo con los lugares presentes en el periodo
         const lugarGuardado = String(ESTADO_FILTROS[cfg.tipo]?.lugar || '').trim().toUpperCase();
         const selectLugar = document.getElementById(`${p}-filtro-lugar`);
         let lugarSeleccionado = '';
@@ -392,7 +390,6 @@
             }
         }
 
-        // 3. Poblar EVENTO solo con los eventos presentes en el periodo
         const eventoGuardado = String(ESTADO_FILTROS[cfg.tipo]?.evento || '').trim().toUpperCase();
         const selectEvento = document.getElementById(`${p}-filtro-evento`);
         let eventoSeleccionado = '';
@@ -424,7 +421,6 @@
 
         guardarFiltrosPorOrigen(cfg.tipo);
 
-        // 4. Aplicar lugar y evento validados contra el periodo
         const filtrados = movimientosEnPeriodo.filter(m => {
             if (lugarSeleccionado) {
                 const lugarMov = String(m.lugar || '').trim().toUpperCase();
@@ -1021,7 +1017,7 @@
             insertarIndicadorAntesDeFecha(contCrono, filtrados);
         }
 
-        // 2. ESTADO DE RESULTADOS (FILAS CLARITAS UNIFORMES #F2ECE5)
+        // 2. ESTADO DE RESULTADOS (CATEGORÍAS Y TOTALES EN NEGRITAS)
         const panelER = document.getElementById('panel-an-er');
         if (panelER) {
             const resumir = (lista) => {
@@ -1037,8 +1033,8 @@
             const rGas = resumir(gasFil);
 
             let rows = `
-                <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase">
-                    <td colspan="2" class="py-2 px-4 text-left border-t border-white">INGRESOS DE OPERACIÓN</td>
+                <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase">
+                    <td colspan="2" class="py-2 px-4 text-left font-extrabold border-t border-white"><strong>INGRESOS DE OPERACIÓN</strong></td>
                 </tr>
             `;
             if (rIng.length) {
@@ -1059,12 +1055,12 @@
             }
 
             rows += `
-                <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40">
-                    <td class="py-2 px-4 text-right">(+) TOTAL INGRESOS NETOS:</td>
-                    <td class="py-2 px-4 text-right">${fmtMXN(totalIng)}</td>
+                <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40">
+                    <td class="py-2 px-4 text-right font-extrabold"><strong>(+) TOTAL INGRESOS NETOS:</strong></td>
+                    <td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(totalIng)}</strong></td>
                 </tr>
-                <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase border-t border-white">
-                    <td colspan="2" class="py-2 px-4 text-left">GASTOS DE OPERACIÓN</td>
+                <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase border-t border-white">
+                    <td colspan="2" class="py-2 px-4 text-left font-extrabold"><strong>GASTOS DE OPERACIÓN</strong></td>
                 </tr>
             `;
             if (rGas.length) {
@@ -1085,13 +1081,13 @@
             }
 
             rows += `
-                <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40">
-                    <td class="py-2 px-4 text-right">(-) TOTAL GASTOS DE OPERACIÓN:</td>
-                    <td class="py-2 px-4 text-right">${fmtMXN(totalGas)}</td>
+                <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40">
+                    <td class="py-2 px-4 text-right font-extrabold"><strong>(-) TOTAL GASTOS DE OPERACIÓN:</strong></td>
+                    <td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(totalGas)}</strong></td>
                 </tr>
                 <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm uppercase border-t-2 border-[#7E705B]">
-                    <td class="py-3 px-4 text-right">${utilidad >= 0 ? 'UTILIDAD NETA DEL PERIODO:' : 'PÉRDIDA NETA DEL PERIODO:'}</td>
-                    <td class="py-3 px-4 text-right">${fmtMXN(utilidad)}</td>
+                    <td class="py-3 px-4 text-right font-extrabold"><strong>${utilidad >= 0 ? 'UTILIDAD NETA DEL PERIODO:' : 'PÉRDIDA NETA DEL PERIODO:'}</strong></td>
+                    <td class="py-3 px-4 text-right font-extrabold"><strong>${fmtMXN(utilidad)}</strong></td>
                 </tr>
             `;
 
@@ -1110,7 +1106,7 @@
             `;
         }
 
-        // 3. BALANCE GENERAL (FILAS CLARITAS UNIFORMES #F2ECE5)
+        // 3. BALANCE GENERAL (CATEGORÍAS Y TOTALES EN NEGRITAS)
         const panelBG = document.getElementById('panel-an-bg');
         if (panelBG) {
             const ingHist = todos.filter(m => String(m.tipo || '').toLowerCase() === 'ingreso').reduce((s, m) => s + (Number(m.monto) || 0), 0);
@@ -1129,23 +1125,23 @@
                             </tr>
                         </thead>
                         <tbody>
-                            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase"><td colspan="2" class="py-2 px-4 text-left border-t border-white">ACTIVO</td></tr>
+                            <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase"><td colspan="2" class="py-2 px-4 text-left font-extrabold border-t border-white"><strong>ACTIVO</strong></td></tr>
                             <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">Efectivo y Equivalentes de Efectivo</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(activo)}</td></tr>
-                            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right">TOTAL ACTIVO:</td><td class="py-2 px-4 text-right">${fmtMXN(activo)}</td></tr>
+                            <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right font-extrabold"><strong>TOTAL ACTIVO:</strong></td><td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(activo)}</strong></td></tr>
 
-                            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase border-t border-white"><td colspan="2" class="py-2 px-4 text-left">PASIVO</td></tr>
+                            <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase border-t border-white"><td colspan="2" class="py-2 px-4 text-left font-extrabold"><strong>PASIVO</strong></td></tr>
                             <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">Cuentas y Obligaciones por Pagar</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(pasivo)}</td></tr>
-                            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right">TOTAL PASIVO:</td><td class="py-2 px-4 text-right">${fmtMXN(pasivo)}</td></tr>
+                            <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right font-extrabold"><strong>TOTAL PASIVO:</strong></td><td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(pasivo)}</strong></td></tr>
 
-                            <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase border-t border-white"><td colspan="2" class="py-2 px-4 text-left">CAPITAL CONTABLE</td></tr>
+                            <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase border-t border-white"><td colspan="2" class="py-2 px-4 text-left font-extrabold"><strong>CAPITAL CONTABLE</strong></td></tr>
                             <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">Ingresos Acumulados</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(ingHist)}</td></tr>
                             <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">(-) Gastos Acumulados</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(-1 * gasHist)}</td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all font-bold border-t border-white"><td class="py-2.5 px-4 text-left uppercase">${resAcum >= 0 ? 'UTILIDAD NETA ACUMULADA' : 'PÉRDIDA NETA ACUMULADA'}</td><td class="py-2.5 px-4 text-right">${fmtMXN(resAcum)}</td></tr>
-                            <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right">TOTAL CAPITAL CONTABLE:</td><td class="py-2 px-4 text-right">${fmtMXN(resAcum)}</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all font-bold border-t border-white"><td class="py-2.5 px-4 text-left font-bold uppercase">${resAcum >= 0 ? 'UTILIDAD NETA ACUMULADA' : 'PÉRDIDA NETA ACUMULADA'}</td><td class="py-2.5 px-4 text-right font-bold">${fmtMXN(resAcum)}</td></tr>
+                            <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right font-extrabold"><strong>TOTAL CAPITAL CONTABLE:</strong></td><td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(resAcum)}</strong></td></tr>
 
                             <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm uppercase border-t-2 border-[#7E705B]">
-                                <td class="py-3 px-4 text-right">TOTAL PASIVO Y CAPITAL CONTABLE:</td>
-                                <td class="py-3 px-4 text-right">${fmtMXN(pasivo + resAcum)}</td>
+                                <td class="py-3 px-4 text-right font-extrabold"><strong>TOTAL PASIVO Y CAPITAL CONTABLE:</strong></td>
+                                <td class="py-3 px-4 text-right font-extrabold"><strong>${fmtMXN(pasivo + resAcum)}</strong></td>
                             </tr>
                         </tbody>
                     </table>
