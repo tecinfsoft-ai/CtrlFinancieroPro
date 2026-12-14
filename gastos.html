@@ -12,7 +12,7 @@
             CAPTURA
         </h3>
 
-        <div class="bg-white px-5 md:px-6 py-6 md:py-8 rounded-xl-custom soft-shadow">
+        <div class="bg-white px-5 md:px-6 py-6 md:py-8 rounded-xl-custom soft-shadow w-full">
             <h2 class="text-lg font-semibold mb-5 italic text-stone-700">DATOS DEL MOVIMIENTO</h2>
 
             <!-- FILA 1: LUGAR, EVENTO, EVENTO FECHA -->
@@ -166,6 +166,7 @@
                         onchange="if (typeof window.cambiarModoReporte === 'function') window.cambiarModoReporte('gasto', this.value);"
                         class="bg-transparent text-[11px] font-bold outline-none cursor-pointer text-stone-700 uppercase">
                         <option value="GENERAL">GENERAL</option>
+                        <option value="CATEGORIA">POR CATEGORÍA</option>
                         <option value="LUGAR">POR LUGAR</option>
                         <option value="EVENTO">POR EVENTO</option>
                     </select>
