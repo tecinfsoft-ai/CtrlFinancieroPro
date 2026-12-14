@@ -15,7 +15,7 @@
         <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
             <h2 class="text-lg font-semibold mb-5 italic text-stone-700">DATOS DEL MOVIMIENTO</h2>
 
-            <!-- FILA 1: LUGAR, EVENTO FECHA, CATEGORÍA -->
+            <!-- FILA 1: LUGAR, EVENTO, EVENTO FECHA -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                     <label
@@ -27,11 +27,22 @@
 
                 <div>
                     <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">EVENTO</label>
+                    <input type="text" id="in-evento" placeholder="EVENTO"
+                        oninput="this.value = this.value.toUpperCase()"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                </div>
+
+                <div>
+                    <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">EVENTO FECHA</label>
                     <input type="date" id="in-fecha"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
+            </div>
 
+            <!-- FILA 2: CATEGORÍA, SUBCATEGORÍA, MONTO Y DETALLE (MÁS LARGO) -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
                 <div>
                     <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">CATEGORÍA</label>
@@ -39,10 +50,7 @@
                         onchange="if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('in-categoria', 'in-subcategoria', 'INGRESO')"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors"></select>
                 </div>
-            </div>
 
-            <!-- FILA 2: SUBCATEGORÍA, DETALLE, MONTO -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
                 <div>
                     <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">SUBCATEGORÍA</label>
@@ -54,19 +62,19 @@
 
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">DETALLE</label>
-                    <input type="text" id="in-desc" placeholder="DETALLE"
-                        oninput="this.value = this.value.toUpperCase()"
-                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
-                </div>
-
-                <div>
-                    <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">MONTO</label>
                     <input type="text" id="in-monto-mask" oninput="formatCurrency(this, 'in-monto-hidden')"
                         placeholder="$ 0.00 MXN"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-base font-semibold input-mxn border border-stone-200 focus:border-stone-400 transition-colors">
                     <input type="hidden" id="in-monto-hidden" value="0">
+                </div>
+
+                <div class="md:col-span-3">
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">DETALLE</label>
+                    <input type="text" id="in-desc" placeholder="DETALLE"
+                        oninput="this.value = this.value.toUpperCase()"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
             </div>
 
