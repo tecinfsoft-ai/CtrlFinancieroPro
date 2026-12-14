@@ -207,7 +207,9 @@
         ESTADO_FILTROS[cfg.tipo] = actual;
         try {
             localStorage.setItem(`ctrl_filtros_${cfg.tipo}`, JSON.stringify(actual));
-        } catch (e) {}
+        } catch (_err) {
+            // Ignorado si localStorage no está disponible
+        }
 
         if (window.AppState) {
             window.AppState.filtrosActuales = {
@@ -229,7 +231,9 @@
             try {
                 const raw = localStorage.getItem(`ctrl_filtros_${cfg.tipo}`);
                 if (raw) guardado = JSON.parse(raw);
-            } catch (e) {}
+            } catch (_err) {
+                guardado = null;
+            }
         }
 
         if (!guardado) return;
@@ -398,9 +402,7 @@
         };
     };
 
-    // 3. RENDERIZADO TABULAR AGRUPADO:
-    // GENERAL -> TABLA NORMAL (CATEGORÍA -> SUBCATEGORÍA -> DETALLE)
-    // POR CATEGORÍA / POR LUGAR / POR EVENTO -> ENCABEZADO DEL CORTE (A-Z) + TABLA NORMAL CON SU DETALLE
+    // 3. RENDERIZADO TABULAR AGRUPADO
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
@@ -553,14 +555,12 @@
             return tablaHtml;
         };
 
-        // MODO GENERAL: UNA SOLA TABLA NORMAL
         if (modo === 'GENERAL') {
             const secGeneral = secciones[0] || { categorias: [], totalSeccion: granTotal };
             contenedor.innerHTML = renderizarTablaNormal(secGeneral.categorias, 'GENERAL', granTotal, 'TOTAL:');
             return;
         }
 
-        // MODO POR CATEGORÍA, POR LUGAR O POR EVENTO: BLOQUE POR CADA CORTE (A-Z) + SU TABLA NORMAL DEBAJO
         let bloquesHtml = `<div class="w-full space-y-6 uppercase">`;
 
         secciones.forEach(secObj => {
@@ -594,7 +594,7 @@
         contenedor.innerHTML = bloquesHtml;
     };
 
-    // 4. REFRESCO CON FILTRO POR FECHAS PRIMERO, LUEGO LUGAR Y EVENTO DEL PERIODO
+    // 4. REFRESCO POR ORIGEN
     window.refrescarVistaPorOrigen = function (origen) {
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
@@ -679,16 +679,8 @@
         guardarFiltrosPorOrigen(cfg.tipo);
 
         const filtrados = movimientosEnPeriodo.filter(m => {
-            if (lugarSeleccionado) {
-                const lugarMov = String(m.lugar || '').trim().toUpperCase();
-                if (lugarMov !== lugarSeleccionado) return false;
-            }
-
-            if (eventoSeleccionado) {
-                const eventoMov = String(m.evento || '').trim().toUpperCase();
-                if (eventoMov !== eventoSeleccionado) return false;
-            }
-
+            if (lugarSeleccionado && String(m.lugar || '').trim().toUpperCase() !== lugarSeleccionado) return false;
+            if (eventoSeleccionado && String(m.evento || '').trim().toUpperCase() !== eventoSeleccionado) return false;
             return true;
         });
 
@@ -824,7 +816,7 @@
         }
     };
 
-    // 6. LIMPIAR FORMULARIO POR ORIGEN (COMO AL INICIO DE CARGA)
+    // 6. LIMPIAR FORMULARIO POR ORIGEN
     window.limpiarFormularioPorOrigen = function (origen) {
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
@@ -1041,21 +1033,27 @@
 })();
 
 // ========================================================
-// INICIO (CRONOLOGÍA DEL PERIODO) Y PESTAÑAS DE ANÁLISIS
+// INICIO (FILTRO DE PERIODO + CRONOLOGÍA) Y PESTAÑAS DE ANÁLISIS
 // ========================================================
 (function () {
     let tabActual = 'ingresos';
     let enEjecucion = false;
     const STORAGE_KEY_AN = 'ctrl_filtros_analisis';
+    const STORAGE_KEY_HOME = 'ctrl_filtro_periodo_home';
 
     let filtroAnEstado = { lugar: '', evento: '', inicio: '', fin: '' };
     try {
         const raw = localStorage.getItem(STORAGE_KEY_AN);
         if (raw) filtroAnEstado = { ...filtroAnEstado, ...JSON.parse(raw) };
-    } catch (e) {}
+    } catch (_err) {
+        // Ignorado si localStorage no está disponible
+    }
 
     const aFecha = (val, fin = false) => {
         if (!val) return null;
+        if (val instanceof Date && !isNaN(val.getTime())) {
+            return new Date(val.getFullYear(), val.getMonth(), val.getDate(), fin ? 23 : 0, fin ? 59 : 0, fin ? 59 : 0, fin ? 999 : 0);
+        }
         const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
         if (m) {
             return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), fin ? 23 : 0, fin ? 59 : 0, fin ? 59 : 0, fin ? 999 : 0);
@@ -1070,6 +1068,112 @@
         const d = aFecha(val, false);
         if (!d) return val || '';
         return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    };
+
+    const formatearEtiquetaPeriodo = (anio, mesIdx) => {
+        const f = new Date(Number(anio), Number(mesIdx), 1);
+        const mesTexto = f.toLocaleDateString('es-MX', { month: 'long' }).toUpperCase();
+        return `${mesTexto} DE ${Number(anio)}`;
+    };
+
+    const detectarMesBaseUno = () => {
+        const selMes = document.getElementById('ex-mes');
+        if (!selMes || !selMes.options || selMes.options.length === 0) return false;
+        const valores = Array.from(selMes.options).map(o => parseInt(o.value, 10)).filter(n => !isNaN(n));
+        return valores.includes(12) && !valores.includes(0);
+    };
+
+    const obtenerPeriodoHomeActivo = () => {
+        const ahora = new Date();
+        let anio = ahora.getFullYear();
+        let mesIdx = ahora.getMonth();
+
+        try {
+            const guardado = localStorage.getItem(STORAGE_KEY_HOME);
+            if (guardado && /^\d{4}-\d{2}$/.test(guardado)) {
+                const [y, m] = guardado.split('-').map(Number);
+                anio = y;
+                mesIdx = m - 1;
+            }
+        } catch (_err) {
+            // Ignorado si localStorage no está disponible
+        }
+
+        const selMes = document.getElementById('ex-mes');
+        const selAnio = document.getElementById('ex-año');
+        if (selMes && selMes.value !== '' && !isNaN(parseInt(selMes.value, 10))) {
+            const rawM = parseInt(selMes.value, 10);
+            mesIdx = detectarMesBaseUno() ? rawM - 1 : rawM;
+        }
+        if (selAnio && selAnio.value !== '' && !isNaN(parseInt(selAnio.value, 10))) {
+            anio = parseInt(selAnio.value, 10);
+        }
+
+        if (mesIdx < 0 || mesIdx > 11) mesIdx = ahora.getMonth();
+        return { anio, mesIdx };
+    };
+
+    const poblarPeriodosHome = (todos, anioActivo, mesIdxActivo) => {
+        const selPeriodo = document.getElementById('home-filtro-periodo');
+        if (!selPeriodo) return;
+
+        const mapaPeriodos = new Map();
+        const claveActual = `${anioActivo}-${String(mesIdxActivo + 1).padStart(2, '0')}`;
+        mapaPeriodos.set(claveActual, formatearEtiquetaPeriodo(anioActivo, mesIdxActivo));
+
+        const claveRef = '2026-12';
+        if (!mapaPeriodos.has(claveRef)) {
+            mapaPeriodos.set(claveRef, formatearEtiquetaPeriodo(2026, 11));
+        }
+
+        (todos || []).forEach(m => {
+            const fm = aFecha(m?.fecha, false);
+            if (!fm) return;
+            const y = fm.getFullYear();
+            const mIdx = fm.getMonth();
+            const key = `${y}-${String(mIdx + 1).padStart(2, '0')}`;
+            if (!mapaPeriodos.has(key)) {
+                mapaPeriodos.set(key, formatearEtiquetaPeriodo(y, mIdx));
+            }
+        });
+
+        const ordenadas = Array.from(mapaPeriodos.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+        selPeriodo.innerHTML = ordenadas
+            .map(([val, etiqueta]) => `<option value="${val}">${etiqueta}</option>`)
+            .join('');
+
+        selPeriodo.value = claveActual;
+    };
+
+    window.cambiarPeriodoHome = function (valorPeriodo) {
+        const match = String(valorPeriodo || '').trim().match(/^(\d{4})-(\d{2})$/);
+        if (!match) return;
+
+        const anio = parseInt(match[1], 10);
+        const mesIdx = parseInt(match[2], 10) - 1;
+
+        try {
+            localStorage.setItem(STORAGE_KEY_HOME, `${anio}-${String(mesIdx + 1).padStart(2, '0')}`);
+        } catch (_err) {
+            // Ignorado si localStorage no está disponible
+        }
+
+        const selMes = document.getElementById('ex-mes');
+        const selAnio = document.getElementById('ex-año');
+        if (selMes) selMes.value = String(detectarMesBaseUno() ? mesIdx + 1 : mesIdx);
+        if (selAnio) selAnio.value = String(anio);
+
+        if (window.AppState) {
+            window.AppState.filtrosActuales = {
+                ...(window.AppState.filtrosActuales || {}),
+                mes: mesIdx,
+                año: anio
+            };
+        }
+
+        if (typeof window.guardarFiltrosHome === 'function') window.guardarFiltrosHome();
+        if (typeof window.refrescarVistaActual === 'function') window.refrescarVistaActual();
+        window.renderizarCronologiaHome();
     };
 
     const badgeTipo = (esGasto) => esGasto
@@ -1158,18 +1262,12 @@
             ? window.AppState.movimientos
             : (Array.isArray(window.movimientos) ? window.movimientos : []);
 
-        const ahora = new Date();
-        const mesSel = document.getElementById('ex-mes')
-            ? parseInt(document.getElementById('ex-mes').value, 10)
-            : (window.AppState?.filtrosActuales?.mes ?? ahora.getMonth());
-        const anioSel = document.getElementById('ex-año')
-            ? parseInt(document.getElementById('ex-año').value, 10)
-            : (window.AppState?.filtrosActuales?.año ?? ahora.getFullYear());
+        const { anio: anioSel, mesIdx: mesSel } = obtenerPeriodoHomeActivo();
+        poblarPeriodosHome(todos, anioSel, mesSel);
 
         const lblHome = document.getElementById('home-crono-periodo');
         if (lblHome) {
-            const fechaRef = new Date(anioSel, mesSel, 1);
-            lblHome.textContent = fechaRef.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }).toUpperCase();
+            lblHome.textContent = formatearEtiquetaPeriodo(anioSel, mesSel);
         }
 
         const delMes = todos.filter(m => {
@@ -1198,7 +1296,9 @@
 
         try {
             localStorage.setItem(STORAGE_KEY_AN, JSON.stringify(filtroAnEstado));
-        } catch (e) {}
+        } catch (_err) {
+            // Ignorado si localStorage no está disponible
+        }
 
         if (window.AppState) {
             window.AppState.filtrosActuales = {
@@ -1585,63 +1685,3 @@
         setTimeout(conectarVistaAnalisis, 400);
     }
 })();
-
-const formatearEtiquetaPeriodo = (anio, mesIndex) => {
-        const f = new Date(Number(anio), Number(mesIndex), 1);
-        const mesTexto = f.toLocaleDateString('es-MX', { month: 'long' }).toUpperCase();
-        return `${mesTexto} DE ${Number(anio)}`;
-    };
-
-    const poblarPeriodosHome = (todos, anioActivo, mesActivo) => {
-        const selPeriodo = document.getElementById('home-filtro-periodo');
-        if (!selPeriodo) return;
-
-        const mapaPeriodos = new Map();
-        const claveActual = `${anioActivo}-${String(mesActivo + 1).padStart(2, '0')}`;
-        mapaPeriodos.set(claveActual, formatearEtiquetaPeriodo(anioActivo, mesActivo));
-
-        (todos || []).forEach(m => {
-            const fm = aFecha(m?.fecha, false);
-            if (!fm) return;
-            const y = fm.getFullYear();
-            const mIdx = fm.getMonth();
-            const key = `${y}-${String(mIdx + 1).padStart(2, '0')}`;
-            if (!mapaPeriodos.has(key)) {
-                mapaPeriodos.set(key, formatearEtiquetaPeriodo(y, mIdx));
-            }
-        });
-
-        // Ordenar de más reciente a más antiguo
-        const ordenadas = Array.from(mapaPeriodos.entries()).sort((a, b) => b[0].localeCompare(a[0]));
-
-        selPeriodo.innerHTML = ordenadas
-            .map(([val, etiqueta]) => `<option value="${val}">${etiqueta}</option>`)
-            .join('');
-
-        selPeriodo.value = claveActual;
-    };
-
-    window.cambiarPeriodoHome = function (valorPeriodo) {
-        const match = String(valorPeriodo || '').trim().match(/^(\d{4})-(\d{2})$/);
-        if (!match) return;
-
-        const anio = parseInt(match[1], 10);
-        const mesIdx = parseInt(match[2], 10) - 1;
-
-        const selMes = document.getElementById('ex-mes');
-        const selAnio = document.getElementById('ex-año');
-        if (selMes) selMes.value = String(mesIdx);
-        if (selAnio) selAnio.value = String(anio);
-
-        if (window.AppState) {
-            window.AppState.filtrosActuales = {
-                ...(window.AppState.filtrosActuales || {}),
-                mes: mesIdx,
-                año: anio
-            };
-        }
-
-        if (typeof window.guardarFiltrosHome === 'function') window.guardarFiltrosHome();
-        if (typeof window.refrescarVistaActual === 'function') window.refrescarVistaActual();
-        window.renderizarCronologiaHome();
-    };
