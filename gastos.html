@@ -8,50 +8,12 @@
     <!-- SECCIÓN 1: CAPTURA HORIZONTAL (ARRIBA)     -->
     <!-- ========================================== -->
     <div>
-        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 px-1">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500">
-                CAPTURA
-            </h3>
-            <span class="text-[11px] text-stone-400">
-                USA <strong class="text-stone-600">LUGAR Y EVENTO FECHA</strong> PARA CARGAR VARIAS PARTIDAS SIN REPETIR DATOS
-            </span>
-        </div>
+        <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3 px-1">
+            CAPTURA
+        </h3>
 
         <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
             <h2 class="text-lg font-semibold mb-5 italic text-stone-700">DATOS DEL MOVIMIENTO</h2>
-
-            <!-- ENCABEZADO DEL EVENTO (LUGAR + EVENTO FECHA) -->
-            <div class="bg-stone-50/90 p-4 rounded-xl border border-stone-200 mb-5">
-                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                    <span class="text-[11px] font-bold uppercase tracking-wider text-stone-600">
-                        ENCABEZADO DEL EVENTO (AGRUPAR MÚLTIPLES GASTOS)
-                    </span>
-                    <button type="button" onclick="limpiarEncabezadoEvento()"
-                        class="text-[11px] font-bold uppercase text-stone-500 hover:text-stone-800 underline">
-                        LIMPIAR EVENTO
-                    </button>
-                </div>
-                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">LUGAR</label>
-                        <input type="text" id="ex-evento-lugar" placeholder="LUGAR"
-                            oninput="this.value = this.value.toUpperCase(); sincronizarLugarEvento(this.value)"
-                            class="w-full p-3 rounded-xl bg-white outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
-                    </div>
-                    <div>
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">EVENTO FECHA</label>
-                        <input type="date" id="ex-evento-fecha"
-                            onchange="sincronizarFechaEvento(this.value)"
-                            class="w-full p-3 rounded-xl bg-white outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors">
-                    </div>
-                    <div>
-                        <button type="button" onclick="agregarPartidaEvento()"
-                            class="w-full bg-stone-800 hover:bg-stone-700 text-white py-3 px-4 rounded-xl font-bold uppercase text-xs tracking-wider transition-all">
-                            + AGREGAR PARTIDA AL EVENTO
-                        </button>
-                    </div>
-                </div>
-            </div>
 
             <!-- FILA 1: LUGAR, EVENTO FECHA, CATEGORÍA -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
@@ -110,18 +72,6 @@
                 </div>
             </div>
 
-            <!-- LISTA TEMPORAL DE PARTIDAS DEL EVENTO -->
-            <div id="contenedor-partidas-evento" style="display: none;"
-                class="mb-5 bg-stone-50 border border-stone-200 rounded-xl p-4">
-                <div class="flex items-center justify-between mb-2">
-                    <span class="text-xs font-bold uppercase tracking-wider text-stone-600">
-                        PARTIDAS LISTAS PARA GUARDAR EN EL EVENTO
-                    </span>
-                    <span id="total-partidas-evento" class="text-xs font-bold text-stone-700">$ 0.00 MXN</span>
-                </div>
-                <div id="lista-partidas-evento" class="divide-y divide-stone-200 text-xs"></div>
-            </div>
-
             <!-- FILA 3 HORIZONTAL: Comprobantes y Facturación en 3 columnas -->
             <div class="border-t border-stone-200 pt-4">
                 <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
@@ -159,15 +109,10 @@
             </div>
 
             <!-- FILA 4: Botones de Acción -->
-            <div class="border-t border-stone-200 pt-4 mt-5 flex flex-wrap justify-end gap-3">
+            <div class="border-t border-stone-200 pt-4 mt-5 flex justify-end gap-3">
                 <button id="btn-cancelar-gasto" onclick="cancelarEdicion('gasto')" style="display: none;"
                     class="px-6 bg-gray-300 text-gray-700 py-3.5 rounded-xl font-bold uppercase text-xs tracking-widest transition-all hover:bg-gray-400">
                     CANCELAR
-                </button>
-
-                <button id="btn-guardar-evento-gastos" onclick="guardarEventoGastos()" style="display: none;"
-                    class="w-full md:w-auto bg-stone-800 hover:bg-stone-700 text-white py-3.5 px-6 rounded-xl font-bold uppercase text-xs tracking-widest transition-all shadow-sm">
-                    GUARDAR EVENTO COMPLETO
                 </button>
 
                 <button id="btn-guardar-gasto" onclick="guardarRegistro('gasto')"
