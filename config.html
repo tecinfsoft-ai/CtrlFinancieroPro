@@ -9,7 +9,8 @@
     </div>
 </div>
 <section id="sec-config" class="-mt-20">
-    <div class="max-w-2xl mx-auto space-y-6" mt-20>
+    <div class="max-w-2xl mx-auto space-y-6 mt-20">
+        <!-- TARJETA 1: NUEVAS CATEGORÍAS -->
         <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
             <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
                 <div>
@@ -43,5 +44,51 @@
                 </div>
             </div>
         </div>
+
+        <!-- TARJETA 2: NUEVAS SUBCATEGORÍAS -->
+        <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
+            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
+                <div>
+                    <h2 class="text-xl font-bold text-stone-800 uppercase">SUBCATEGORÍAS</h2>
+                    <p class="text-xs text-stone-400 mt-0.5">El tipo se toma automáticamente de la categoría seleccionada</p>
+                </div>
+                <span id="badge-subcat-tipo"
+                    class="px-3 py-1 rounded-full text-[11px] font-bold uppercase bg-stone-100 text-stone-500 border border-stone-200">
+                    Tipo: —
+                </span>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-2 mb-8">
+                <select id="nueva-subcat-categoria"
+                    onchange="if (typeof actualizarBadgeTipoSubcategoria === 'function') actualizarBadgeTipoSubcategoria()"
+                    class="md:w-1/3 bg-gray-50 p-3 rounded-lg text-xs font-bold uppercase border outline-none">
+                    <option value="">CATEGORÍA</option>
+                </select>
+
+                <input type="text" id="nueva-subcat-nombre" placeholder="Nombre de subcategoría (ej. Músicos, Staff)"
+                    class="flex-1 p-3 rounded-lg bg-gray-50 outline-none text-sm border">
+
+                <button onclick="agregarSubCategoria(event)"
+                    class="btn-click-effect soft-shadow bg-[var(--brand-sand)] text-stone-900 px-6 py-3 rounded-xl-custom text-xs font-bold uppercase transition-all hover:brightness-110">
+                    +
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <div>
+                    <h3 class="text-[10px] uppercase tracking-widest font-bold text-stone-400 mb-4 border-b pb-2">
+                        Subcategorías de Ingresos</h3>
+                    <div id="lista-subcats-ingreso" class="space-y-2"></div>
+                </div>
+                <div>
+                    <h3 class="text-[10px] uppercase tracking-widest font-bold text-stone-400 mb-4 border-b pb-2">
+                        Subcategorías de Gastos</h3>
+                    <div id="lista-subcats-gasto" class="space-y-2"></div>
+                </div>
+            </div>
+        </div>
     </div>
 </section>
+```[cite: 3]
+
+Pásame tu archivo JS donde están `agregarCategoria`, `guardarRegistro` y el renderizado del historial/reportes (o dime qué sigue) y te armo la lógica completa en JS para que todo quede conectado.
