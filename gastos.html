@@ -20,17 +20,21 @@
                 <div>
                     <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">LUGAR</label>
-                    <input type="text" id="ex-lugar" placeholder="LUGAR"
-                        oninput="this.value = this.value.toUpperCase()"
+                    <select id="ex-lugar"
+                        onchange="if (typeof window.poblarEventosGastosPorLugar === 'function') window.poblarEventosGastosPorLugar(this.value, ''); if (typeof window.guardarCookieCaptura === 'function') window.guardarCookieCaptura('gasto');"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                        <option value="">SELECCIONAR LUGAR</option>
+                    </select>
                 </div>
 
                 <div>
                     <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">EVENTO</label>
-                    <input type="text" id="ex-evento" placeholder="EVENTO"
-                        oninput="this.value = this.value.toUpperCase()"
+                    <select id="ex-evento"
+                        onchange="if (typeof window.guardarCookieCaptura === 'function') window.guardarCookieCaptura('gasto');"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                        <option value="">SELECCIONAR EVENTO</option>
+                    </select>
                 </div>
 
                 <div>
@@ -205,7 +209,7 @@
         </div>
 
         <!-- Contenedor del Historial agrupado por Categoría (estilo Excel) -->
-        <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
+        <div class="bg-white p-3 md:p-5 rounded-xl-custom soft-shadow">
             <div id="lista-gastos" class="list-container space-y-4"></div>
         </div>
     </div>
