@@ -14,12 +14,12 @@
     <link rel="stylesheet" href="./css/styles.css">
 </head>
 
-<body class="min-h-screen pb-24 md:pt-32 md:pb-10 bg-[#FAF9F6]">
+<body class="min-h-screen bg-[#FAF9F6]">
 
     <!-- BARRA SUPERIOR UNIFICADA -->
     <header id="main-header"
-        class="w-full bg-white/90 backdrop-blur-md border-b border-gray-100 fixed top-0 left-0 z-40 shadow-xs">
-        <div class="max-w-5xl mx-auto px-6 py-2.5 flex flex-col md:flex-row justify-between items-center gap-2">
+        class="w-full bg-white/95 backdrop-blur-md border-b border-gray-100 fixed top-0 left-0 z-40 shadow-xs">
+        <div class="w-full max-w-[1440px] mx-auto px-4 md:px-6 py-2.5 flex flex-col md:flex-row justify-between items-center gap-2">
 
             <!-- LADO IZQUIERDO: Logo, Título y Saludo -->
             <div class="flex items-center gap-3 w-full md:w-auto justify-between md:justify-start">
@@ -128,7 +128,7 @@
     </header>
 
     <!-- CONTENEDOR PRINCIPAL -->
-    <main id="app-container" class="w-full max-w-[1440px] mx-auto px-4 md:px-6 pb-12">
+    <main id="app-container" class="w-full max-w-[1440px] mx-auto px-4 md:px-6 pt-28 md:pt-24 pb-12">
         <section id="sec-ingresos"></section>
         <section id="sec-gastos"></section>
         <section id="sec-resumen"></section>
@@ -136,7 +136,6 @@
     </main>
 
     <!-- SCRIPTS -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="js/ui.js"></script>
     <script src="js/app.js"></script>
     <script src="js/api.js"></script>
