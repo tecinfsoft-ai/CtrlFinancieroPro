@@ -382,7 +382,9 @@
         };
     };
 
-    // 3. RENDERIZADO TABULAR: POR CORTE (LUGAR / EVENTO) O AGRUPADO GENERAL
+    // 3. RENDERIZADO TABULAR AGRUPADO:
+    // GENERAL -> TABLA NORMAL (CATEGORÍA -> SUBCATEGORÍA -> DETALLE)
+    // POR LUGAR / POR EVENTO -> ENCABEZADO DEL LUGAR/EVENTO (A-Z) + TABLA NORMAL CON SU DETALLE
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
@@ -414,75 +416,30 @@
 
         const { modo, secciones, granTotal } = window.construirEstructuraReporte(listaSegura, modoActual);
 
-        // TABLA RESUMEN POR CORTE (LUGAR O EVENTO)
-        if (modo === 'LUGAR' || modo === 'EVENTO') {
-            const etiquetaCol = modo === 'LUGAR' ? 'LUGAR' : 'EVENTO';
-            let filasCorte = '';
-
-            secciones.forEach(secObj => {
-                filasCorte += `
-                    <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all">
-                        <td class="py-2.5 px-4 text-left font-bold uppercase border-t border-white">
-                            <strong>${secObj.clave}</strong>
-                        </td>
-                        <td class="py-2.5 px-4 text-right font-bold whitespace-nowrap border-t border-white">
-                            <strong>${fmtMXN(secObj.totalSeccion)}</strong>
-                        </td>
-                    </tr>
-                `;
-            });
-
-            contenedor.innerHTML = `
+        const renderizarTablaNormal = (categorias, claveSeccion, totalPie, textoTotalPie) => {
+            let tablaHtml = `
                 <div class="w-full overflow-x-auto rounded-lg border border-stone-200 uppercase">
-                    <table data-tabla-agrupada="${tipo}" class="w-full border-collapse text-xs">
+                    <table data-tabla-agrupada="${tipo}" class="w-full min-w-[700px] border-collapse text-xs">
                         <thead class="sticky top-0 z-10 shadow-sm">
                             <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
-                                <th class="py-2.5 px-4 text-left font-bold">${etiquetaCol}</th>
-                                <th class="py-2.5 px-4 text-right font-bold w-44">TOTAL</th>
+                                <th class="py-2.5 px-2.5 text-center font-bold whitespace-nowrap">FECHA</th>
+                                <th class="py-2.5 px-2.5 text-left font-bold whitespace-nowrap">LUGAR</th>
+                                <th class="py-2.5 px-2.5 text-left font-bold whitespace-nowrap">EVENTO</th>
+                                <th class="py-2.5 px-2.5 text-left font-bold whitespace-nowrap">SUBCATEGORÍA</th>
+                                <th class="py-2.5 px-3 text-left font-bold min-w-[210px]">DETALLE</th>
+                                <th class="py-2.5 px-2.5 text-right font-bold whitespace-nowrap">MONTO</th>
+                                <th class="py-2.5 px-2.5 text-center font-bold whitespace-nowrap">ACCIONES</th>
                             </tr>
                         </thead>
-                        <tbody>${filasCorte}</tbody>
-                        <tfoot class="sticky bottom-0 z-10">
-                            <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm">
-                                <td class="py-3 px-4 text-right font-extrabold uppercase border-t-2 border-[#7E705B]">
-                                    <strong>TOTAL:</strong>
-                                </td>
-                                <td class="py-3 px-4 text-right font-extrabold whitespace-nowrap border-t-2 border-[#7E705B]">
-                                    <strong>${fmtMXN(granTotal)}</strong>
-                                </td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
+                        <tbody>
             `;
-            return;
-        }
 
-        // TABLA AGRUPADA GENERAL (CATEGORÍA -> SUBCATEGORÍA -> MOVIMIENTOS)
-        let html = `
-            <div class="w-full overflow-x-auto rounded-lg border border-stone-200 uppercase">
-                <table data-tabla-agrupada="${tipo}" class="w-full min-w-[700px] border-collapse text-xs">
-                    <thead class="sticky top-0 z-10 shadow-sm">
-                        <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
-                            <th class="py-2.5 px-2.5 text-center font-bold whitespace-nowrap">FECHA</th>
-                            <th class="py-2.5 px-2.5 text-left font-bold whitespace-nowrap">LUGAR</th>
-                            <th class="py-2.5 px-2.5 text-left font-bold whitespace-nowrap">EVENTO</th>
-                            <th class="py-2.5 px-2.5 text-left font-bold whitespace-nowrap">SUBCATEGORÍA</th>
-                            <th class="py-2.5 px-3 text-left font-bold min-w-[210px]">DETALLE</th>
-                            <th class="py-2.5 px-2.5 text-right font-bold whitespace-nowrap">MONTO</th>
-                            <th class="py-2.5 px-2.5 text-center font-bold whitespace-nowrap">ACCIONES</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-        `;
-
-        secciones.forEach(secObj => {
-            secObj.categorias.forEach(catObj => {
-                const claveCat = `CAT::${modo}::${secObj.clave}::${catObj.categoria}`;
+            categorias.forEach(catObj => {
+                const claveCat = `CAT::${modo}::${claveSeccion}::${catObj.categoria}`;
                 const catContraida = !!ESTADO_COLAPSADO.get(`${tipo}::${claveCat}`);
                 const iconoCat = catContraida ? '▸' : '▾';
 
-                html += `
+                tablaHtml += `
                     <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase">
                         <td colspan="4" class="py-2 px-3 text-left font-extrabold border-t border-white">
                             <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveCat}')"
@@ -503,11 +460,11 @@
 
                 if (!catContraida) {
                     catObj.subcategorias.forEach(subObj => {
-                        const claveSub = `SUB::${modo}::${secObj.clave}::${catObj.categoria}::${subObj.subcategoria}`;
+                        const claveSub = `SUB::${modo}::${claveSeccion}::${catObj.categoria}::${subObj.subcategoria}`;
                         const subContraida = !!ESTADO_COLAPSADO.get(`${tipo}::${claveSub}`);
                         const iconoSub = subContraida ? '▸' : '▾';
 
-                        html += `
+                        tablaHtml += `
                             <tr class="bg-[#E6DDD0] text-[#45423E] font-bold uppercase">
                                 <td colspan="4" class="py-2 px-5 text-left font-bold border-t border-white/80">
                                     <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveSub}')"
@@ -539,7 +496,7 @@
                                     mov.facturaXml?.url ? `<a href="${mov.facturaXml.url}" target="_blank" title="XML">📦</a>` : ''
                                 ].filter(Boolean).join(' ');
 
-                                html += `
+                                tablaHtml += `
                                     <tr class="${bgClase} text-[#45423E] hover:brightness-95 transition-all">
                                         <td class="py-2.5 px-2.5 text-center font-medium whitespace-nowrap border-t border-white">${mov.fechaFormateada}</td>
                                         <td class="py-2.5 px-2.5 text-left font-medium uppercase whitespace-nowrap border-t border-white">${lugarMostrar}</td>
@@ -562,24 +519,63 @@
                     });
                 }
             });
+
+            tablaHtml += `
+                        </tbody>
+                        <tfoot class="sticky bottom-0 z-10">
+                            <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm">
+                                <td colspan="5" class="py-3 px-3 text-right font-extrabold uppercase border-t-2 border-[#7E705B]">
+                                    <strong>${textoTotalPie}</strong>
+                                </td>
+                                <td class="py-3 px-2.5 text-right font-extrabold whitespace-nowrap border-t-2 border-[#7E705B]"><strong>${fmtMXN(totalPie)}</strong></td>
+                                <td class="py-3 px-2.5 border-t-2 border-[#7E705B]"></td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            `;
+            return tablaHtml;
+        };
+
+        // MODO GENERAL: UNA SOLA TABLA NORMAL
+        if (modo === 'GENERAL') {
+            const secGeneral = secciones[0] || { categorias: [], totalSeccion: granTotal };
+            contenedor.innerHTML = renderizarTablaNormal(secGeneral.categorias, 'GENERAL', granTotal, 'TOTAL:');
+            return;
+        }
+
+        // MODO POR LUGAR O POR EVENTO: BLOQUE POR CADA LUGAR/EVENTO (A-Z) + SU TABLA NORMAL DEBAJO
+        let bloquesHtml = `<div class="space-y-6 uppercase">`;
+
+        secciones.forEach(secObj => {
+            const claveSec = `SEC::${modo}::${secObj.clave}`;
+            const secContraida = !!ESTADO_COLAPSADO.get(`${tipo}::${claveSec}`);
+            const iconoSec = secContraida ? '▸' : '▾';
+
+            bloquesHtml += `
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between bg-[#EFE8DE] border border-[#D6C7B3] rounded-lg px-4 py-2.5 text-[#45423E]">
+                        <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveSec}')"
+                            class="inline-flex items-center gap-2 text-sm font-extrabold uppercase text-[#45423E] hover:opacity-80 cursor-pointer">
+                            <span>${iconoSec}</span>
+                            <strong>${secObj.clave}</strong>
+                        </button>
+                        <div class="text-xs font-extrabold uppercase">
+                            <strong>TOTAL ${secObj.clave}: ${fmtMXN(secObj.totalSeccion)}</strong>
+                        </div>
+                    </div>
+                    ${secContraida ? '' : renderizarTablaNormal(secObj.categorias, secObj.clave, secObj.totalSeccion, `TOTAL ${secObj.clave}:`)}
+                </div>
+            `;
         });
 
-        html += `
-                    </tbody>
-                    <tfoot class="sticky bottom-0 z-10">
-                        <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm">
-                            <td colspan="5" class="py-3 px-3 text-right font-extrabold uppercase border-t-2 border-[#7E705B]">
-                                <strong>TOTAL:</strong>
-                            </td>
-                            <td class="py-3 px-2.5 text-right font-extrabold whitespace-nowrap border-t-2 border-[#7E705B]"><strong>${fmtMXN(granTotal)}</strong></td>
-                            <td class="py-3 px-2.5 border-t-2 border-[#7E705B]"></td>
-                        </tr>
-                    </tfoot>
-                </table>
+        bloquesHtml += `
+            <div class="flex items-center justify-end bg-[#C4B6A3] border-t-2 border-[#7E705B] rounded-lg px-4 py-3 text-sm font-extrabold text-[#45423E]">
+                <strong>TOTAL GENERAL: ${fmtMXN(granTotal)}</strong>
             </div>
-        `;
+        </div>`;
 
-        contenedor.innerHTML = html;
+        contenedor.innerHTML = bloquesHtml;
     };
 
     // 4. REFRESCO CON FILTRO POR FECHAS PRIMERO, LUEGO LUGAR Y EVENTO DEL PERIODO
