@@ -1,4 +1,4 @@
-<section id="sec-ingresos" class="-mt-20 space-y-8">
+<section id="sec-ingresos" class="-mt-20 space-y-8 uppercase">
     <!-- TÍTULO PRINCIPAL CENTRADO -->
     <div class="text-center">
         <h2 class="text-2xl font-bold text-stone-800 uppercase tracking-wide">INGRESOS</h2>
@@ -15,52 +15,54 @@
         <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
             <h2 class="text-lg font-semibold mb-5 italic text-stone-700">DATOS DEL MOVIMIENTO</h2>
 
-            <!-- FILA 1 HORIZONTAL: Fecha, Categoría, Subcategoría -->
+            <!-- FILA 1: LUGAR, FECHA, CATEGORÍA -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Fecha</label>
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">LUGAR</label>
+                    <input type="text" id="in-lugar" placeholder="LUGAR"
+                        oninput="this.value = this.value.toUpperCase()"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                </div>
+
+                <div>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">FECHA</label>
                     <input type="date" id="in-fecha"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
 
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Categoría</label>
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">CATEGORÍA</label>
                     <select id="in-categoria"
-                        onchange="if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('in-categoria', 'in-subcategoria', 'Ingreso')"
-                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors"></select>
-                </div>
-
-                <div>
-                    <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Subcategoría</label>
-                    <select id="in-subcategoria"
-                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors">
-                        <option value="">SELECCIONAR SUBCATEGORÍA</option>
-                    </select>
+                        onchange="if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('in-categoria', 'in-subcategoria', 'INGRESO')"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors"></select>
                 </div>
             </div>
 
-            <!-- FILA 2 HORIZONTAL: Lugar, Detalle, Monto -->
+            <!-- FILA 2: SUBCATEGORÍA, DETALLE, MONTO -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Lugar</label>
-                    <input type="text" id="in-lugar" placeholder="LUGAR"
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">SUBCATEGORÍA</label>
+                    <select id="in-subcategoria"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                        <option value="">SELECCIONAR SUBCATEGORÍA</option>
+                    </select>
                 </div>
 
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Detalle</label>
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">DETALLE</label>
                     <input type="text" id="in-desc" placeholder="DETALLE"
+                        oninput="this.value = this.value.toUpperCase()"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
 
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Monto</label>
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">MONTO</label>
                     <input type="text" id="in-monto-mask" oninput="formatCurrency(this, 'in-monto-hidden')"
                         placeholder="$ 0.00 MXN"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-base font-semibold input-mxn border border-stone-200 focus:border-stone-400 transition-colors">
@@ -71,34 +73,33 @@
             <!-- FILA 3 HORIZONTAL: Comprobantes y Facturación en 3 columnas -->
             <div class="border-t border-stone-200 pt-4">
                 <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
-                    Comprobantes y/o Facturación
+                    COMPROBANTES Y/O FACTURACIÓN
                 </label>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <!-- CAMPO TICKET -->
                     <div class="bg-stone-50/70 p-3 rounded-xl border border-stone-200/80">
-                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">Ticket 🎫</label>
+                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">TICKET 🎫</label>
                         <div class="mb-1.5 text-xs">
-                            <span style="color: #6b7280; font-style: italic;" id="textoTicketActual">No hay
-                                archivo</span>
+                            <span style="color: #6b7280; font-style: italic;" id="textoTicketActual">NO HAY ARCHIVO</span>
                         </div>
                         <input type="file" id="file-ticket" class="form-control w-full text-xs">
                     </div>
 
                     <!-- CAMPO FACTURA PDF -->
                     <div class="bg-stone-50/70 p-3 rounded-xl border border-stone-200/80">
-                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">Factura PDF 📄</label>
+                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">FACTURA PDF 📄</label>
                         <div class="mb-1.5 text-xs">
-                            <span style="color: #6b7280; font-style: italic;" id="textoPdfActual">No hay archivo</span>
+                            <span style="color: #6b7280; font-style: italic;" id="textoPdfActual">NO HAY ARCHIVO</span>
                         </div>
                         <input type="file" id="file-pdf" class="form-control w-full text-xs">
                     </div>
 
                     <!-- CAMPO FACTURA XML -->
                     <div class="bg-stone-50/70 p-3 rounded-xl border border-stone-200/80">
-                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">Factura XML 📦</label>
+                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">FACTURA XML 📦</label>
                         <div class="mb-1.5 text-xs">
-                            <span style="color: #6b7280; font-style: italic;" id="textoXmlActual">No hay archivo</span>
+                            <span style="color: #6b7280; font-style: italic;" id="textoXmlActual">NO HAY ARCHIVO</span>
                         </div>
                         <input type="file" id="file-xml" class="form-control w-full text-xs">
                     </div>
@@ -109,12 +110,12 @@
             <div class="border-t border-stone-200 pt-4 mt-5 flex justify-end gap-3">
                 <button id="btn-cancelar-ingreso" onclick="cancelarEdicion('ingreso')" style="display: none;"
                     class="px-6 bg-gray-300 text-gray-700 py-3.5 rounded-xl font-bold uppercase text-xs tracking-widest transition-all hover:bg-gray-400">
-                    Cancelar
+                    CANCELAR
                 </button>
 
                 <button id="btn-guardar-ingreso" onclick="guardarRegistro('ingreso')"
                     class="w-full md:w-auto md:min-w-[260px] bg-[#D6C7B3] hover:bg-[#c8b69e] text-white py-3.5 px-8 rounded-xl font-bold uppercase text-xs tracking-widest transition-all shadow-sm">
-                    Guardar Registro
+                    GUARDAR REGISTRO
                 </button>
             </div>
         </div>
@@ -128,7 +129,7 @@
             <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500">
                 HISTORIAL DE INGRESOS
             </h3>
-            <span id="count-in" class="text-xs font-bold uppercase text-stone-400">0 Movimientos</span>
+            <span id="count-in" class="text-xs font-bold uppercase text-stone-400">0 MOVIMIENTOS</span>
         </div>
 
         <!-- Barra de Filtros horizontal -->
@@ -171,7 +172,7 @@
                     <!-- Botón Exportar -->
                     <button id="btn-exportar" onclick="exportarFiltradoXLSX('ingreso')"
                         class="flex items-center gap-1.5 bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-all">
-                        <span>📊</span> Exportar
+                        <span>📊</span> EXPORTAR
                     </button>
                 </div>
             </div>
