@@ -1,472 +1,358 @@
-// --- CONFIGURACIÓN Y ESTADO GLOBAL ---
-const API_URL = "https://script.google.com/macros/s/AKfycbwRDYP0H0vHWFS5ifehCVAIxoeNV28OgnV8BbzCozgSmuOOZCCU5qn9nut9538k7V4g/exec";
-let editandoId = null;
-let chartH, chartR;
+// ==========================================
+// SUBCATEGORÍAS, PESTAÑAS DE CONFIG Y EVENTOS
+// ==========================================
+window.AppState = window.AppState || {};
+window.AppState.subcategorias = window.AppState.subcategorias || [];
+window.partidasEventoTemp = window.partidasEventoTemp || [];
 
-
-// app.js
-window.AppState = {
-    movimientos: [],
-    categorias: [],
-    filtrosActuales: {
-        busqueda: '',
-        categoria: 'todos',
-        mes: new Date().getMonth(),
-        año: new Date().getFullYear()
-    },
-    cargado: false
-};
-
-// --- 1. INICIALIZACIÓN (Punto de entrada único) ---
-document.addEventListener('DOMContentLoaded', async () => {
-    // 🛡️ CONTROL DE SESIÓN SEGURO: Si estamos en el login, no validamos sesión para evitar bucles
-    if (window.location.pathname.includes('login.html')) {
-        return;
-    }
-
-    // 0. VALIDACIÓN DE SEGURIDAD (Control de Sesión para index.html)
-    const sesionActiva = localStorage.getItem('usuarioLogueado') || localStorage.getItem('isLoggedIn');
-    if (!sesionActiva) {
-        window.location.replace("login.html");
-        return;
-    }
-
-    // 👤 OBTENER EL USUARIO ACTUAL (ej. 'kiara', 'soporte', etc.) para aislar su información
-    const usuarioActual = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase();
-
-    // 1. DEFINICIÓN DE TIEMPO
-    const ahora = new Date();
-    const hoyStr = ahora.toISOString().split('T')[0];
-
-    // 2. ASEGURAR QUE EL ESTADO GLOBAL EXISTA
-    window.AppState = window.AppState || {};
-    window.AppState.filtrosActuales = window.AppState.filtrosActuales || {};
-
-    // 3. RECUPERAR ESTADO EXCLUSIVO DEL USUARIO ACTIVO (Cache Primero con clave por usuario)
-    const savedState = localStorage.getItem(`financiero_state_${usuarioActual}`);
-    if (savedState) {
-        try {
-            const parsed = JSON.parse(savedState);
-            if (parsed.movimientos) window.AppState.movimientos = parsed.movimientos;
-            if (parsed.filtrosActuales) window.AppState.filtrosActuales = parsed.filtrosActuales;
-        } catch (e) {
-            console.error("Error al recuperar estado:", e);
-        }
-    }
-
-    // 4. APLICAR VALORES POR DEFECTO PARA RANGOS (Aislados por usuario en sessionStorage)
-    const primerDiaMesStr = new Date(ahora.getFullYear(), ahora.getMonth(), 1).toISOString().split('T')[0];
-
-    if (!window.AppState.filtrosActuales.inicio) {
-        window.AppState.filtrosActuales.inicio = sessionStorage.getItem(`${usuarioActual}_filtro_analisis_inicio`) || primerDiaMesStr;
-    }
-    if (!window.AppState.filtrosActuales.fin) {
-        window.AppState.filtrosActuales.fin = sessionStorage.getItem(`${usuarioActual}_filtro_analisis_fin`) || hoyStr;
-    }
-
-    // Mantener compatibilidad si alguna sección sigue usando mes/año numéricos
-    if (window.AppState.filtrosActuales.mes === undefined) {
-        window.AppState.filtrosActuales.mes = ahora.getMonth();
-    }
-    if (window.AppState.filtrosActuales.año === undefined) {
-        window.AppState.filtrosActuales.año = ahora.getFullYear();
-    }
-
-    // 5. ACTUALIZAR UI (Encabezado y Sección)
-    const headerDate = document.getElementById('fecha-header');
-    if (headerDate) {
-        const opciones = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-        headerDate.innerText = ahora.toLocaleDateString('es-MX', opciones).toUpperCase();
-    }
-
-    // Navegación persistente por usuario
-    const ultimaSeccion = localStorage.getItem(`${usuarioActual}_ultima_seccion`) || 'home';
-    await showSection(ultimaSeccion);
-
-    // Activar botón nav
-    const btn = document.getElementById(`nav-${ultimaSeccion}`);
-    if (btn) {
-        document.querySelectorAll('nav button').forEach(b => b.classList.remove('nav-active'));
-        btn.classList.add('nav-active');
-    }
-
-    // 6. SINCRONIZAR SELECTORES Y INPUTS DE FECHA EN LA UI (Respetando valores guardados del usuario)
-    const state = window.AppState;
-
-    const inputAnInicio = document.getElementById('an-fecha-inicio');
-    const inputAnFin = document.getElementById('an-fecha-fin');
-    if (inputAnInicio) inputAnInicio.value = state.filtrosActuales.inicio;
-    if (inputAnFin) inputAnFin.value = state.filtrosActuales.fin;
-
-    const inputIngresoFecha = document.getElementById('in-fecha-inicio');
-    const savedInInicio = sessionStorage.getItem(`${usuarioActual}_filtro_ingresos_inicio`);
-    if (inputIngresoFecha && savedInInicio) {
-        inputIngresoFecha.value = savedInInicio;
-        window.AppState.filtrosActuales.inicio = savedInInicio;
-    }
-
-    const inputGastoFecha = document.getElementById('ex-fecha-inicio');
-    const savedExInicio = sessionStorage.getItem(`${usuarioActual}_filtro_gastos_inicio`);
-    if (inputGastoFecha && savedExInicio) {
-        inputGastoFecha.value = savedExInicio;
-        window.AppState.filtrosActuales.inicio = savedExInicio;
-    }
-
-    // Sincronizar selectores tradicionales
-    const selectoresMes = ['in-mes', 'ex-mes', 'res-mes'];
-    const selectoresAnio = ['in-año', 'ex-año', 'res-año'];
-
-    selectoresMes.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = state.filtrosActuales.mes;
-    });
-
-    selectoresAnio.forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.value = state.filtrosActuales.año;
-    });
-
-    const inputFecha = document.getElementById('in-fecha');
-    if (inputFecha) {
-        inputFecha.value = hoyStr;
-    }
-
-    // 7. EJECUTAR REFRESCO INICIAL
-    refrescarVistaActual();
-
-    // 8. SINCRONIZACIÓN EN SEGUNDO PLANO
-    inicializarSincronizacion().then(() => {
-        refrescarVistaActual();
-    });
-});
-
-// Variable global fuera de la función
-let currentLoadId = 0;
-async function showSection(sectionId) {
-    const usuarioActual = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase();
-    localStorage.setItem(`${usuarioActual}_ultima_seccion`, sectionId);
-    
-    const container = document.getElementById('app-container');
-    if (!container) return;
-
-    const loadId = ++currentLoadId;
-
-    // 1. UI: Feedback inmediato en el menú (sin pantalla de carga)
-    document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('nav-active'));
-    const activeBtn = document.getElementById(`nav-${sectionId}`);
-    if (activeBtn) activeBtn.classList.add('nav-active');
-
+// Sincroniza subcategorias si vienen desde el backend o localStorage
+(function syncSubcategoriasIniciales() {
+  const usuarioActual = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase();
+  const savedState = localStorage.getItem(`financiero_state_${usuarioActual}`);
+  if (savedState) {
     try {
-        // 2. Fetch del HTML de la sección
-        const response = await fetch(`${sectionId}.html`);
-        if (!response.ok) throw new Error("Error de carga");
-        const html = await response.text();
+      const parsed = JSON.parse(savedState);
+      if (Array.isArray(parsed.subcategorias)) {
+        window.AppState.subcategorias = parsed.subcategorias;
+      }
+    } catch (e) {}
+  }
+})();
 
-        // 3. Control de concurrencia
-        if (loadId !== currentLoadId) return;
+// Cambio entre pestañas Categorías / Subcategorías en config.html
+window.cambiarTabConfig = function (tab) {
+  const esCat = tab === 'categorias';
+  const panelCat = document.getElementById('panel-tab-categorias');
+  const panelSub = document.getElementById('panel-tab-subcategorias');
+  const btnCat = document.getElementById('tab-btn-categorias');
+  const btnSub = document.getElementById('tab-btn-subcategorias');
+  const titulo = document.getElementById('titulo-tab-config');
 
-        container.innerHTML = html;
+  if (!panelCat || !panelSub) return;
 
-        // 4. Renderizado final y repoblación de datos de forma local e instantánea
-        requestAnimationFrame(() => {
-            const userDisplayEl = document.getElementById('user-display');
-            if (userDisplayEl) userDisplayEl.innerText = localStorage.getItem('usuarioLogueado') || localStorage.getItem('session_user') || 'Soporte';
+  panelCat.classList.toggle('hidden', !esCat);
+  panelSub.classList.toggle('hidden', esCat);
 
-            if (typeof inicializarFiltros === 'function') inicializarFiltros();
-            if (typeof configurarEventosFiltros === 'function') configurarEventosFiltros();
+  const claseActiva = ['bg-white', 'text-stone-800', 'shadow-sm'];
+  const claseInactiva = ['text-stone-500', 'hover:text-stone-800'];
 
-            if (sectionId === 'home') {
-                const mesGuardado = sessionStorage.getItem(`${usuarioActual}_filtro_home_mes`);
-                const anioGuardado = sessionStorage.getItem(`${usuarioActual}_filtro_home_anio`);
-
-                const mesHomeEl = document.getElementById('ex-mes') || document.getElementById('res-mes');
-                const anioHomeEl = document.getElementById('ex-año') || document.getElementById('res-año');
-
-                if (mesHomeEl && mesGuardado !== null) {
-                    mesHomeEl.value = mesGuardado;
-                    window.AppState.filtrosActuales.mes = parseInt(mesGuardado);
-                }
-                if (anioHomeEl && anioGuardado !== null) {
-                    anioHomeEl.value = anioGuardado;
-                    window.AppState.filtrosActuales.año = parseInt(anioGuardado);
-                }
-
-                inicializarFuncionesPorSeccion(sectionId);
-                window.ultimaCarga = { i: -1, g: -1 };
-
-                setTimeout(() => {
-                    if (typeof actualizarGraficoDistribucion === 'function') {
-                        actualizarGraficoDistribucion();
-                    }
-                }, 200);
-            }
-            else if (sectionId === 'ingresos') {
-                const inicioGuardado = sessionStorage.getItem(`${usuarioActual}_filtro_ingresos_inicio`);
-                const finGuardado = sessionStorage.getItem(`${usuarioActual}_filtro_ingresos_fin`);
-                if (inicioGuardado) { document.getElementById('in-fecha-inicio').value = inicioGuardado; window.AppState.filtrosActuales.inicio = inicioGuardado; }
-                if (finGuardado) { document.getElementById('in-fecha-fin').value = finGuardado; window.AppState.filtrosActuales.fin = finGuardado; }
-
-                inicializarFuncionesPorSeccion(sectionId);
-            }
-            else if (sectionId === 'gastos') {
-                const inicioGuardado = sessionStorage.getItem(`${usuarioActual}_filtro_gastos_inicio`);
-                const finGuardado = sessionStorage.getItem(`${usuarioActual}_filtro_gastos_fin`);
-                if (inicioGuardado) { document.getElementById('ex-fecha-inicio').value = inicioGuardado; window.AppState.filtrosActuales.inicio = inicioGuardado; }
-                if (finGuardado) { document.getElementById('ex-fecha-fin').value = finGuardado; window.AppState.filtrosActuales.fin = finGuardado; }
-
-                inicializarFuncionesPorSeccion(sectionId);
-            }
-            else if (sectionId === 'resumen' || sectionId === 'analisis') {
-                const inicioGuardado = sessionStorage.getItem(`${usuarioActual}_filtro_analisis_inicio`);
-                const finGuardado = sessionStorage.getItem(`${usuarioActual}_filtro_analisis_fin`);
-                if (inicioGuardado) { document.getElementById('an-fecha-inicio').value = inicioGuardado; window.AppState.filtrosActuales.inicio = inicioGuardado; }
-                if (finGuardado) { document.getElementById('an-fecha-fin').value = finGuardado; window.AppState.filtrosActuales.fin = finGuardado; }
-
-                inicializarFuncionesPorSeccion(sectionId);
-            }
-
-            const movs = AppState.movimientos || [];
-            const cats = AppState.categorias || [];
-
-            const faltanMovimientos = (movs.length === 0);
-            const faltanCategorias = (cats.length === 0);
-
-            setTimeout(() => {
-                if ((faltanMovimientos || faltanCategorias) && !AppState.cargado) {
-                    if (typeof toggleLoading === 'function') toggleLoading(true);
-                    inicializarSincronizacion().then(() => {
-                        AppState.cargado = true;
-                        inicializarFuncionesPorSeccion(sectionId);
-                        refrescarVistaActual();
-                        if (typeof toggleLoading === 'function') toggleLoading(false);
-                    });
-                } else {
-                    inicializarFuncionesPorSeccion(sectionId);
-                    refrescarVistaActual();
-                }
-            }, 150);
-        });
-
-    } catch (error) {
-        if (loadId === currentLoadId) {
-            console.error("Error al cargar la sección:", error);
-            if (typeof toggleLoading === 'function') toggleLoading(false);
-        }
+  if (btnCat && btnSub) {
+    if (esCat) {
+      btnCat.classList.add(...claseActiva);
+      btnCat.classList.remove(...claseInactiva);
+      btnSub.classList.remove(...claseActiva);
+      btnSub.classList.add(...claseInactiva);
+      if (titulo) titulo.textContent = 'NUEVAS CATEGORÍAS';
+    } else {
+      btnSub.classList.add(...claseActiva);
+      btnSub.classList.remove(...claseInactiva);
+      btnCat.classList.remove(...claseActiva);
+      btnCat.classList.add(...claseInactiva);
+      if (titulo) titulo.textContent = 'NUEVAS SUBCATEGORÍAS';
+      window.poblarSelectCategoriasParaSub();
+      window.renderizarSubcategoriasConfig();
     }
-}
+  }
+};
 
-// --- 3. LÓGICA DE VISTAS (EN APP.JS) ---
-function inicializarFuncionesPorSeccion(sectionId) {
-    const idLimpio = sectionId.replace('nav-', '');
+// Llena el <select> de Categoría en la pestaña Subcategorías
+window.poblarSelectCategoriasParaSub = function () {
+  const select = document.getElementById('nueva-subcat-categoria');
+  if (!select) return;
 
-    if (idLimpio === 'home') {
-        actualizarHome();
-        actualizarFechaHeader();
-        window.ultimaCarga = { i: -1, g: -1 };
-        actualizarGraficoDistribucion();
-    }
-    else if (idLimpio === 'ingresos') {
-        actualizarSelectsCategorias();
-        actualizarListadoIndividual('ingreso', 'lista-ingresos', 'count-in');
-    }
-    else if (idLimpio === 'gastos') {
-        actualizarSelectsCategorias();
-        actualizarListadoIndividual('gasto', 'lista-gastos', 'count-ex');
-    }
-    else if (idLimpio === 'analisis') {
-        actualizarResumen();
-    }
-    else if (idLimpio === 'config') {
-        abrirVistaAjustesInteligente();
-    }
-}
+  const cats = window.AppState?.categorias || [];
+  const valorPrevio = select.value;
 
-function refrescarVistaActual() {
-    const ahora = new Date();
-    const mesActual = ahora.getMonth();
-    const anioActual = ahora.getFullYear();
+  select.innerHTML = '<option value="">CATEGORÍA</option>';
+  cats.forEach(c => {
+    const opt = document.createElement('option');
+    opt.value = c.nombre;
+    opt.dataset.tipo = c.tipo || '';
+    opt.textContent = `${c.nombre} (${(c.tipo || '').toUpperCase()})`;
+    select.appendChild(opt);
+  });
 
-    ['res', 'ex', 'in', 'an'].forEach(pref => {
-        const m = document.getElementById(`${pref}-mes`);
-        const a = document.getElementById(`${pref}-año`);
+  if (valorPrevio) select.value = valorPrevio;
+  window.actualizarBadgeTipoSubcategoria();
+};
 
-        if (m && !m.value) m.value = mesActual;
-        if (a && !a.value) a.value = anioActual;
+// Muestra el 'tipo' heredado automáticamente de la categoría seleccionada
+window.actualizarBadgeTipoSubcategoria = function () {
+  const select = document.getElementById('nueva-subcat-categoria');
+  const badge = document.getElementById('badge-subcat-tipo');
+  if (!select || !badge) return;
+
+  const opcion = select.options[select.selectedIndex];
+  const tipo = opcion?.dataset?.tipo || '';
+
+  if (!tipo) {
+    badge.textContent = 'Tipo: —';
+    badge.className = 'px-3 py-1 rounded-full text-[11px] font-bold uppercase bg-stone-100 text-stone-500 border border-stone-200';
+    return;
+  }
+
+  badge.textContent = `Tipo: ${tipo.toUpperCase()}`;
+  badge.className = 'px-3 py-1 rounded-full text-[11px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200';
+};
+
+// Guarda nueva subcategoría jalando el 'tipo' de la categoría padre
+window.agregarSubCategoria = async function (event) {
+  if (event) event.preventDefault();
+
+  const selectCat = document.getElementById('nueva-subcat-categoria');
+  const inputNombre = document.getElementById('nueva-subcat-nombre');
+
+  const categoria = selectCat?.value?.trim() || '';
+  const subcategoria = inputNombre?.value?.trim() || '';
+  const tipo = selectCat?.options[selectCat.selectedIndex]?.dataset?.tipo || '';
+
+  if (!categoria || !subcategoria) {
+    alert('Selecciona una categoría y escribe el nombre de la subcategoría.');
+    return;
+  }
+
+  const nuevoItem = {
+    id: Date.now(),
+    categoria,
+    subcategoria,
+    tipo
+  };
+
+  try {
+    if (typeof toggleLoading === 'function') toggleLoading(true);
+
+    const resp = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'agregarSubCategoria',
+        id: nuevoItem.id,
+        categoria: nuevoItem.categoria,
+        subcategoria: nuevoItem.subcategoria,
+        tipo: nuevoItem.tipo
+      })
     });
-
-    try {
-        let contenedorFecha = document.getElementById('header-fecha') ||
-            document.getElementById('fecha-actual') ||
-            document.getElementById('txt-fecha') ||
-            document.getElementById('fecha-sistema');
-
-        if (!contenedorFecha) {
-            const todosLosElementos = document.querySelectorAll('p, span, div, small, h4');
-            const saludoUser = Array.from(todosLosElementos).find(el => el.innerText && el.innerText.toUpperCase().includes('HOLA,'));
-
-            if (saludoUser) {
-                if (saludoUser.nextElementSibling) {
-                    contenedorFecha = saludoUser.nextElementSibling;
-                } else {
-                    contenedorFecha = saludoUser.querySelector('span');
-                }
-            }
-        }
-
-        if (contenedorFecha) {
-            const opciones = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-            contenedorFecha.innerText = new Date()
-                .toLocaleDateString('es-MX', opciones)
-                .replace(',', '')
-                .toUpperCase();
-        }
-    } catch (error) {
-        console.warn("⚠️ No se pudo auto-detectar el contenedor de la fecha:", error);
+    const data = await resp.json();
+    if (data && data.subcategoria) {
+      nuevoItem.tipo = data.subcategoria.tipo || nuevoItem.tipo;
     }
 
-    if (typeof actualizarHome === 'function') {
-        actualizarHome();
+    window.AppState.subcategorias = window.AppState.subcategorias || [];
+    window.AppState.subcategorias.push(nuevoItem);
+
+    const usuarioActual = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase();
+    localStorage.setItem(`financiero_state_${usuarioActual}`, JSON.stringify(window.AppState));
+
+    if (inputNombre) inputNombre.value = '';
+    window.renderizarSubcategoriasConfig();
+  } catch (err) {
+    console.error('Error al guardar subcategoría:', err);
+    alert('No se pudo guardar la subcategoría.');
+  } finally {
+    if (typeof toggleLoading === 'function') toggleLoading(false);
+  }
+};
+
+// Renderiza listas de subcategorías en Ingresos y Gastos dentro de config.html
+window.renderizarSubcategoriasConfig = function () {
+  const contIngreso = document.getElementById('lista-subcats-ingreso');
+  const contGasto = document.getElementById('lista-subcats-gasto');
+  if (!contIngreso || !contGasto) return;
+
+  const subs = window.AppState?.subcategorias || [];
+  const ingresos = subs.filter(s => (s.tipo || '').toLowerCase() === 'ingreso');
+  const gastos = subs.filter(s => (s.tipo || '').toLowerCase() === 'gasto');
+
+  const pintar = (lista, contenedor) => {
+    if (lista.length === 0) {
+      contenedor.innerHTML = '<p class="text-xs text-stone-400 italic">Sin subcategorías</p>';
+      return;
     }
+    contenedor.innerHTML = lista.map(s => `
+      <div class="flex items-center justify-between bg-stone-50 border border-stone-200 px-3 py-2 rounded-lg text-xs">
+        <div>
+          <span class="font-bold text-stone-800">${s.subcategoria}</span>
+          <span class="text-[10px] text-stone-400 uppercase ml-1.5">(${s.categoria})</span>
+        </div>
+        <button type="button" onclick="eliminarSubCategoria(${s.id})"
+          class="text-stone-400 hover:text-red-600 font-bold px-1.5" title="Eliminar">✕</button>
+      </div>
+    `).join('');
+  };
 
-    const activeBtn = document.querySelector('.nav-active');
-    const seccionId = activeBtn ? activeBtn.id : '';
+  pintar(ingresos, contIngreso);
+  pintar(gastos, contGasto);
+};
 
-    const inputInicioAnálisis = document.getElementById('an-fecha-inicio');
-    const inputFinAnálisis = document.getElementById('an-fecha-fin');
-
-    if (inputInicioAnálisis && inputInicioAnálisis.value && inputFinAnálisis && inputFinAnálisis.value) {
-        if (window.AppState?.filtrosActuales) {
-            window.AppState.filtrosActuales.inicio = inputInicioAnálisis.value;
-            window.AppState.filtrosActuales.fin = inputFinAnálisis.value;
-        }
-
-        if (typeof actualizarAnalisisFinanciero === 'function') {
-            actualizarAnalisisFinanciero();
-        } else if (typeof actualizarResumen === 'function') {
-            actualizarResumen();
-        }
-    }
-    else if (seccionId === 'nav-ingresos') {
-        // 👇 Delegamos a actionsIngresos.js para pintar el historial agrupado estilo Excel
-        if (typeof window.refrescarVistaIngresos === 'function') {
-            window.refrescarVistaIngresos();
-        } else if (typeof actualizarListadoIndividual === 'function') {
-            actualizarListadoIndividual('ingreso', 'lista-ingresos', 'count-in');
-        }
-    }
-    else if (seccionId === 'nav-gastos') {
-        const m = document.getElementById('ex-mes');
-        const a = document.getElementById('ex-año');
-        if (m && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.mes = parseInt(m.value);
-        if (a && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.año = parseInt(a.value);
-
-        actualizarListadoIndividual('gasto', 'lista-gastos', 'count-ex');
-    }
-    else if (seccionId === 'nav-resumen') {
-        const m = document.getElementById('res-mes');
-        const a = document.getElementById('res-año');
-        if (m && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.mes = parseInt(m.value);
-        if (a && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.año = parseInt(a.value);
-
-        if (typeof actualizarResumen === 'function') {
-            actualizarResumen();
-        }
-    }
-
-    requestAnimationFrame(() => {
-        if (typeof window.actualizarGraficoDistribucion === 'function') {
-            window.actualizarGraficoDistribucion();
-        }
-
-        if (seccionId === 'resumen' || seccionId === 'analisis' || seccionId === 'nav-resumen') {
-            if (typeof window.actualizarResumen === 'function') {
-                window.actualizarResumen();
-            }
-        }
+window.eliminarSubCategoria = async function (id) {
+  try {
+    if (typeof toggleLoading === 'function') toggleLoading(true);
+    await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'eliminarSubCategoria', id })
     });
-}
-
-window.obtenerMovimientosFiltrados = function () {
-    const movimientos = window.AppState?.movimientos || [];
-    const { inicio, fin } = window.AppState?.filtrosActuales || {};
-
-    if (inicio && fin) {
-        const inicioTime = new Date(inicio + 'T00:00:00').getTime();
-        const finTime = new Date(fin + 'T23:59:59').getTime();
-
-        return movimientos.filter(m => {
-            if (!m.fecha) return false;
-
-            let movTime = NaN;
-            let fechaStr = String(m.fecha).trim();
-
-            if (fechaStr.includes('-')) {
-                const soloFecha = fechaStr.split('T')[0];
-                movTime = new Date(soloFecha + 'T00:00:00').getTime();
-            } else if (fechaStr.includes('/')) {
-                const partes = fechaStr.split('/');
-                if (partes.length === 3) {
-                    movTime = new Date(`${partes[2]}-${partes[1]}-${partes[0]}T00:00:00`).getTime();
-                }
-            } else {
-                movTime = new Date(m.fecha).getTime();
-            }
-
-            if (isNaN(movTime)) return false;
-
-            return movTime >= inicioTime && movTime <= finTime;
-        });
-    }
-
-    return movimientos;
-}
-
-function fMXN(monto) {
-    const valor = parseFloat(monto);
-
-    if (isNaN(valor)) {
-        console.warn("Valor inválido detectado para formato:", monto);
-        return "$0.00";
-    }
-
-    return valor.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
-}
-
-window.formatearFechaMX = function (fechaString) {
-    if (!fechaString) return "";
-    const fecha = new Date(fechaString.includes('T') ? fechaString : `${fechaString}T00:00:00`);
-    return fecha.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    window.AppState.subcategorias = (window.AppState.subcategorias || []).filter(s => Number(s.id) !== Number(id));
+    const usuarioActual = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase();
+    localStorage.setItem(`financiero_state_${usuarioActual}`, JSON.stringify(window.AppState));
+    window.renderizarSubcategoriasConfig();
+  } catch (err) {
+    console.error('Error al eliminar subcategoría:', err);
+  } finally {
+    if (typeof toggleLoading === 'function') toggleLoading(false);
+  }
 };
 
-window.guardarFiltrosHome = function() {
-    const usuarioActual = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase();
-    const mes = document.getElementById('ex-mes')?.value;
-    const anio = document.getElementById('ex-año')?.value;
+// Filtra las subcategorías en gastos.html / ingresos.html según la Categoría elegida
+window.poblarSubcategoriasSelect = function (idSelectCat, idSelectSub, tipoEsperado) {
+  const selCat = document.getElementById(idSelectCat);
+  const selSub = document.getElementById(idSelectSub);
+  if (!selCat || !selSub) return;
 
-    if (mes !== undefined) sessionStorage.setItem(`${usuarioActual}_filtro_home_mes`, mes);
-    if (anio !== undefined) sessionStorage.setItem(`${usuarioActual}_filtro_home_anio`, anio);
+  const catElegida = (selCat.value || '').trim().toLowerCase();
+  const subs = (window.AppState?.subcategorias || []).filter(s => {
+    const coincideCat = (s.categoria || '').trim().toLowerCase() === catElegida;
+    const coincideTipo = !tipoEsperado || !(s.tipo) || (s.tipo || '').toLowerCase() === tipoEsperado.toLowerCase();
+    return coincideCat && coincideTipo;
+  });
+
+  selSub.innerHTML = '<option value="">SELECCIONAR SUBCATEGORÍA</option>';
+  subs.forEach(s => {
+    const opt = document.createElement('option');
+    opt.value = s.subcategoria;
+    opt.textContent = s.subcategoria;
+    selSub.appendChild(opt);
+  });
 };
 
-window.guardarFiltrosIngresos = function() {
-    const usuarioActual = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase();
-    const inicio = document.getElementById('in-fecha-inicio')?.value;
-    const fin = document.getElementById('in-fecha-fin')?.value;
-    if (inicio) sessionStorage.setItem(`${usuarioActual}_filtro_ingresos_inicio`, inicio);
-    if (fin) sessionStorage.setItem(`${usuarioActual}_filtro_ingresos_fin`, fin);
+// Encabezado de Evento en Gastos (Lugar + Fecha compartidos)
+window.sincronizarLugarEvento = function (val) {
+  const exLugar = document.getElementById('ex-lugar');
+  if (exLugar) exLugar.value = val;
 };
 
-window.guardarFiltrosGastos = function() {
-    const usuarioActual = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase();
-    const inicio = document.getElementById('ex-fecha-inicio')?.value;
-    const fin = document.getElementById('ex-fecha-fin')?.value;
-    if (inicio) sessionStorage.setItem(`${usuarioActual}_filtro_gastos_inicio`, inicio);
-    if (fin) sessionStorage.setItem(`${usuarioActual}_filtro_gastos_fin`, fin);
+window.sincronizarFechaEvento = function (val) {
+  const exFecha = document.getElementById('ex-fecha');
+  if (exFecha) exFecha.value = val;
 };
 
-window.guardarFiltrosAnalisis = function() {
+window.limpiarEncabezadoEvento = function () {
+  ['ex-evento-lugar', 'ex-evento-fecha', 'ex-lugar', 'ex-fecha'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  window.partidasEventoTemp = [];
+  window.renderizarPartidasEvento();
+};
+
+window.agregarPartidaEvento = function () {
+  const lugar = (document.getElementById('ex-evento-lugar')?.value || document.getElementById('ex-lugar')?.value || '').trim().toUpperCase();
+  const fecha = document.getElementById('ex-evento-fecha')?.value || document.getElementById('ex-fecha')?.value || '';
+  const cat = document.getElementById('ex-categoria')?.value || '';
+  const subcat = document.getElementById('ex-subcategoria')?.value || '';
+  const desc = (document.getElementById('ex-desc')?.value || '').trim().toUpperCase();
+  const monto = parseFloat(document.getElementById('ex-monto-hidden')?.value || '0') || 0;
+
+  if (!lugar || !fecha) {
+    alert('Captura primero el Lugar y la Fecha del evento.');
+    return;
+  }
+  if (!cat || monto <= 0) {
+    alert('Selecciona una categoría y un monto mayor a 0 para agregar la partida.');
+    return;
+  }
+
+  window.partidasEventoTemp.push({
+    id: Date.now() + window.partidasEventoTemp.length,
+    tipo: 'Gasto',
+    fecha,
+    lugar,
+    cat,
+    subcat,
+    desc,
+    monto
+  });
+
+  // Limpia solo los campos de partida, conservando Lugar y Fecha del evento
+  if (document.getElementById('ex-subcategoria')) document.getElementById('ex-subcategoria').value = '';
+  if (document.getElementById('ex-desc')) document.getElementById('ex-desc').value = '';
+  if (document.getElementById('ex-monto-mask')) document.getElementById('ex-monto-mask').value = '';
+  if (document.getElementById('ex-monto-hidden')) document.getElementById('ex-monto-hidden').value = '0';
+
+  window.renderizarPartidasEvento();
+};
+
+window.quitarPartidaEvento = function (id) {
+  window.partidasEventoTemp = (window.partidasEventoTemp || []).filter(p => p.id !== id);
+  window.renderizarPartidasEvento();
+};
+
+window.renderizarPartidasEvento = function () {
+  const cont = document.getElementById('contenedor-partidas-evento');
+  const lista = document.getElementById('lista-partidas-evento');
+  const totalEl = document.getElementById('total-partidas-evento');
+  const btnEvento = document.getElementById('btn-guardar-evento-gastos');
+  if (!cont || !lista) return;
+
+  const partidas = window.partidasEventoTemp || [];
+  if (partidas.length === 0) {
+    cont.style.display = 'none';
+    if (btnEvento) btnEvento.style.display = 'none';
+    return;
+  }
+
+  cont.style.display = 'block';
+  if (btnEvento) btnEvento.style.display = 'inline-block';
+
+  const suma = partidas.reduce((acc, p) => acc + (Number(p.monto) || 0), 0);
+  if (totalEl) totalEl.textContent = typeof fMXN === 'function' ? fMXN(suma) : `$${suma.toFixed(2)}`;
+
+  lista.innerHTML = partidas.map(p => `
+    <div class="py-2 flex items-center justify-between gap-2">
+      <div>
+        <span class="font-bold text-stone-800">${p.cat}</span>
+        ${p.subcat ? `<span class="text-stone-500"> · ${p.subcat}</span>` : ''}
+        ${p.desc ? `<span class="text-stone-400"> — ${p.desc}</span>` : ''}
+      </div>
+      <div class="flex items-center gap-3">
+        <span class="font-bold text-stone-800">${typeof fMXN === 'function' ? fMXN(p.monto) : p.monto}</span>
+        <button type="button" onclick="quitarPartidaEvento(${p.id})" class="text-red-500 font-bold">✕</button>
+      </div>
+    </div>
+  `).join('');
+};
+
+window.guardarEventoGastos = async function () {
+  const partidas = window.partidasEventoTemp || [];
+  const lugar = (document.getElementById('ex-evento-lugar')?.value || document.getElementById('ex-lugar')?.value || '').trim().toUpperCase();
+  const fecha = document.getElementById('ex-evento-fecha')?.value || document.getElementById('ex-fecha')?.value || '';
+
+  if (!lugar || !fecha || partidas.length === 0) {
+    alert('Agrega al menos una partida al evento antes de guardar.');
+    return;
+  }
+
+  try {
+    if (typeof toggleLoading === 'function') toggleLoading(true);
+    const resp = await fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({
+        action: 'guardarMovimientosEvento',
+        data: { lugar, fecha, partidas }
+      })
+    });
+    const res = await resp.json();
+    if (!res.success) throw new Error(res.message || 'Error al guardar evento');
+
+    window.AppState.movimientos = [...(window.AppState.movimientos || []), ...partidas];
     const usuarioActual = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase();
-    const inicio = document.getElementById('an-fecha-inicio')?.value;
-    const fin = document.getElementById('an-fecha-fin')?.value;
-    if (inicio) sessionStorage.setItem(`${usuarioActual}_filtro_analisis_inicio`, inicio);
-    if (fin) sessionStorage.setItem(`${usuarioActual}_filtro_analisis_fin`, fin);
+    localStorage.setItem(`financiero_state_${usuarioActual}`, JSON.stringify(window.AppState));
+
+    window.limpiarEncabezadoEvento();
+    if (typeof refrescarVistaActual === 'function') refrescarVistaActual();
+    alert(`Se guardaron ${partidas.length} gastos del evento en ${lugar}.`);
+  } catch (err) {
+    console.error('Error al guardar evento:', err);
+    alert('Error al guardar los gastos del evento.');
+  } finally {
+    if (typeof toggleLoading === 'function') toggleLoading(false);
+  }
 };
