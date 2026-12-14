@@ -15,7 +15,7 @@
         <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
             <h2 class="text-lg font-semibold mb-5 italic text-stone-700">DATOS DEL MOVIMIENTO</h2>
 
-            <!-- FILA 1 HORIZONTAL: Fecha, Categoría, Monto -->
+            <!-- FILA 1 HORIZONTAL: Fecha, Categoría, Subcategoría -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                     <label
@@ -28,21 +28,22 @@
                     <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Categoría</label>
                     <select id="in-categoria"
+                        onchange="if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('in-categoria', 'in-subcategoria', 'Ingreso')"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors"></select>
                 </div>
 
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Monto</label>
-                    <input type="text" id="in-monto-mask" oninput="formatCurrency(this, 'in-monto-hidden')"
-                        placeholder="$ 0.00 MXN"
-                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-base font-semibold input-mxn border border-stone-200 focus:border-stone-400 transition-colors">
-                    <input type="hidden" id="in-monto-hidden" value="0">
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Subcategoría</label>
+                    <select id="in-subcategoria"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors">
+                        <option value="">SELECCIONAR SUBCATEGORÍA</option>
+                    </select>
                 </div>
             </div>
 
-            <!-- FILA 2 HORIZONTAL (DEBAJO): Lugar y Detalle -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-5">
+            <!-- FILA 2 HORIZONTAL: Lugar, Detalle, Monto -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
                 <div>
                     <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Lugar</label>
@@ -55,6 +56,15 @@
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Detalle</label>
                     <input type="text" id="in-desc" placeholder="DETALLE"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                </div>
+
+                <div>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Monto</label>
+                    <input type="text" id="in-monto-mask" oninput="formatCurrency(this, 'in-monto-hidden')"
+                        placeholder="$ 0.00 MXN"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-base font-semibold input-mxn border border-stone-200 focus:border-stone-400 transition-colors">
+                    <input type="hidden" id="in-monto-hidden" value="0">
                 </div>
             </div>
 
