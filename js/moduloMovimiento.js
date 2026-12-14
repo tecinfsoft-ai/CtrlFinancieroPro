@@ -382,7 +382,7 @@
         };
     };
 
-    // 3. RENDERIZADO TABULAR AGRUPADO SEGÚN EL MODO (GENERAL | LUGAR | EVENTO)
+    // 3. RENDERIZADO TABULAR AGRUPADO: FLECHITA SOLA Y TOTAL DE CATEGORÍA EN SU MISMO RENGLÓN
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
@@ -416,16 +416,16 @@
 
         let html = `
             <div class="w-full overflow-x-auto rounded-lg border border-stone-200 uppercase">
-                <table data-tabla-agrupada="${tipo}" class="w-full min-w-[780px] border-collapse text-xs">
+                <table data-tabla-agrupada="${tipo}" class="w-full min-w-[700px] border-collapse text-xs">
                     <thead class="sticky top-0 z-10 shadow-sm">
                         <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
-                            <th class="py-2.5 px-3 text-center font-bold whitespace-nowrap">FECHA</th>
-                            <th class="py-2.5 px-3 text-left font-bold whitespace-nowrap">LUGAR</th>
-                            <th class="py-2.5 px-3 text-left font-bold whitespace-nowrap">EVENTO</th>
-                            <th class="py-2.5 px-3 text-left font-bold whitespace-nowrap">SUBCATEGORÍA</th>
-                            <th class="py-2.5 px-4 text-left font-bold min-w-[260px]">DETALLE</th>
-                            <th class="py-2.5 px-3 text-right font-bold whitespace-nowrap">MONTO</th>
-                            <th class="py-2.5 px-3 text-center font-bold whitespace-nowrap">ACCIONES</th>
+                            <th class="py-2.5 px-2.5 text-center font-bold whitespace-nowrap">FECHA</th>
+                            <th class="py-2.5 px-2.5 text-left font-bold whitespace-nowrap">LUGAR</th>
+                            <th class="py-2.5 px-2.5 text-left font-bold whitespace-nowrap">EVENTO</th>
+                            <th class="py-2.5 px-2.5 text-left font-bold whitespace-nowrap">SUBCATEGORÍA</th>
+                            <th class="py-2.5 px-3 text-left font-bold min-w-[210px]">DETALLE</th>
+                            <th class="py-2.5 px-2.5 text-right font-bold whitespace-nowrap">MONTO</th>
+                            <th class="py-2.5 px-2.5 text-center font-bold whitespace-nowrap">ACCIONES</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -439,20 +439,20 @@
             if (modo !== 'GENERAL') {
                 html += `
                     <tr class="bg-[#CFC3B2] text-[#45423E] font-extrabold uppercase">
-                        <td colspan="4" class="py-2.5 px-4 text-left font-extrabold border-t border-white">
+                        <td colspan="4" class="py-2.5 px-3 text-left font-extrabold border-t border-white">
                             <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveSec}')"
                                 class="inline-flex items-center gap-2 font-extrabold uppercase text-[#45423E] hover:opacity-80 cursor-pointer">
                                 <span class="text-sm leading-none">${iconoSec}</span>
                                 <strong>${secObj.titulo}</strong>
                             </button>
                         </td>
-                        <td class="py-2.5 px-4 text-right font-extrabold uppercase text-[10px] text-[#45423E] border-t border-white">
+                        <td class="py-2.5 px-3 text-right font-extrabold uppercase text-[10px] text-[#45423E] border-t border-white">
                             <strong>TOTAL ${secObj.titulo}:</strong>
                         </td>
-                        <td class="py-2.5 px-3 text-right font-extrabold whitespace-nowrap border-t border-white">
+                        <td class="py-2.5 px-2.5 text-right font-extrabold whitespace-nowrap border-t border-white">
                             <strong>${fmtMXN(secObj.totalSeccion)}</strong>
                         </td>
-                        <td class="py-2.5 px-3 border-t border-white"></td>
+                        <td class="py-2.5 px-2.5 border-t border-white"></td>
                     </tr>
                 `;
             }
@@ -462,7 +462,7 @@
                     const claveCat = `CAT::${modo}::${secObj.clave}::${catObj.categoria}`;
                     const catContraida = !!ESTADO_COLAPSADO.get(`${tipo}::${claveCat}`);
                     const iconoCat = catContraida ? '▸' : '▾';
-                    const padCat = modo !== 'GENERAL' ? 'px-6' : 'px-4';
+                    const padCat = modo !== 'GENERAL' ? 'px-5' : 'px-3';
 
                     html += `
                         <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase">
@@ -473,13 +473,13 @@
                                     <strong>${catObj.categoria}</strong>
                                 </button>
                             </td>
-                            <td class="py-2 px-4 text-right font-bold uppercase text-[10px] text-stone-600 border-t border-white">
+                            <td class="py-2 px-3 text-right font-bold uppercase text-[10px] text-stone-600 border-t border-white">
                                 <strong>TOTAL ${catObj.categoria}:</strong>
                             </td>
-                            <td class="py-2 px-3 text-right font-extrabold whitespace-nowrap border-t border-white">
+                            <td class="py-2 px-2.5 text-right font-extrabold whitespace-nowrap border-t border-white">
                                 <strong>${fmtMXN(catObj.totalCategoria)}</strong>
                             </td>
-                            <td class="py-2 px-3 border-t border-white"></td>
+                            <td class="py-2 px-2.5 border-t border-white"></td>
                         </tr>
                     `;
 
@@ -488,7 +488,7 @@
                             const claveSub = `SUB::${modo}::${secObj.clave}::${catObj.categoria}::${subObj.subcategoria}`;
                             const subContraida = !!ESTADO_COLAPSADO.get(`${tipo}::${claveSub}`);
                             const iconoSub = subContraida ? '▸' : '▾';
-                            const padSub = modo !== 'GENERAL' ? 'px-8' : 'px-6';
+                            const padSub = modo !== 'GENERAL' ? 'px-7' : 'px-5';
 
                             html += `
                                 <tr class="bg-[#E6DDD0] text-[#45423E] font-bold uppercase">
@@ -499,13 +499,13 @@
                                             <strong>${subObj.subcategoria}</strong>
                                         </button>
                                     </td>
-                                    <td class="py-2 px-4 text-right font-bold uppercase text-[10px] text-stone-600 border-t border-white/80">
+                                    <td class="py-2 px-3 text-right font-bold uppercase text-[10px] text-stone-600 border-t border-white/80">
                                         SUBTOTAL ${subObj.subcategoria}:
                                     </td>
-                                    <td class="py-2 px-3 text-right font-bold whitespace-nowrap border-t border-white/80">
+                                    <td class="py-2 px-2.5 text-right font-bold whitespace-nowrap border-t border-white/80">
                                         <strong>${fmtMXN(subObj.subtotalSubcategoria)}</strong>
                                     </td>
-                                    <td class="py-2 px-3 border-t border-white/80"></td>
+                                    <td class="py-2 px-2.5 border-t border-white/80"></td>
                                 </tr>
                             `;
 
@@ -524,15 +524,15 @@
 
                                     html += `
                                         <tr class="${bgClase} text-[#45423E] hover:brightness-95 transition-all">
-                                            <td class="py-2.5 px-3 text-center font-medium whitespace-nowrap border-t border-white">${mov.fechaFormateada}</td>
-                                            <td class="py-2.5 px-3 text-left font-medium uppercase whitespace-nowrap border-t border-white">${lugarMostrar}</td>
-                                            <td class="py-2.5 px-3 text-left font-medium uppercase whitespace-nowrap border-t border-white">${eventoMostrar}</td>
-                                            <td class="py-2.5 px-3 text-left font-medium uppercase whitespace-nowrap border-t border-white">${subcatMostrar}</td>
-                                            <td class="py-2.5 px-4 text-left font-medium uppercase whitespace-normal border-t border-white">
+                                            <td class="py-2.5 px-2.5 text-center font-medium whitespace-nowrap border-t border-white">${mov.fechaFormateada}</td>
+                                            <td class="py-2.5 px-2.5 text-left font-medium uppercase whitespace-nowrap border-t border-white">${lugarMostrar}</td>
+                                            <td class="py-2.5 px-2.5 text-left font-medium uppercase whitespace-nowrap border-t border-white">${eventoMostrar}</td>
+                                            <td class="py-2.5 px-2.5 text-left font-medium uppercase whitespace-nowrap border-t border-white">${subcatMostrar}</td>
+                                            <td class="py-2.5 px-3 text-left font-medium uppercase whitespace-normal border-t border-white">
                                                 ${mov.detalleTexto} ${linksComprobantes ? `<span class="ml-2 whitespace-nowrap">${linksComprobantes}</span>` : ''}
                                             </td>
-                                            <td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap border-t border-white">${fmtMXN(mov.montoNum)}</td>
-                                            <td class="py-2.5 px-3 text-center whitespace-nowrap border-t border-white">
+                                            <td class="py-2.5 px-2.5 text-right font-semibold whitespace-nowrap border-t border-white">${fmtMXN(mov.montoNum)}</td>
+                                            <td class="py-2.5 px-2.5 text-center whitespace-nowrap border-t border-white">
                                                 <button type="button" onclick="prepararEdicion('${mov.id}', '${tipo}')" title="EDITAR"
                                                     class="hover:scale-110 transition-transform mx-1">✏️</button>
                                                 <button type="button" onclick="eliminarMovimiento('${mov.id}')" title="ELIMINAR"
@@ -552,11 +552,11 @@
                     </tbody>
                     <tfoot class="sticky bottom-0 z-10">
                         <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm">
-                            <td colspan="5" class="py-3 px-4 text-right font-extrabold uppercase border-t-2 border-[#7E705B]">
+                            <td colspan="5" class="py-3 px-3 text-right font-extrabold uppercase border-t-2 border-[#7E705B]">
                                 <strong>TOTAL:</strong>
                             </td>
-                            <td class="py-3 px-3 text-right font-extrabold whitespace-nowrap border-t-2 border-[#7E705B]"><strong>${fmtMXN(granTotal)}</strong></td>
-                            <td class="py-3 px-3 border-t-2 border-[#7E705B]"></td>
+                            <td class="py-3 px-2.5 text-right font-extrabold whitespace-nowrap border-t-2 border-[#7E705B]"><strong>${fmtMXN(granTotal)}</strong></td>
+                            <td class="py-3 px-2.5 border-t-2 border-[#7E705B]"></td>
                         </tr>
                     </tfoot>
                 </table>
