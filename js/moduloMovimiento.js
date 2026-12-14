@@ -21,14 +21,14 @@
             contadorId: 'count-ex',
             btnGuardarId: 'btn-guardar-gasto',
             btnCancelarId: 'btn-cancelar-gasto',
-            textoGuardar: 'Registrar Egreso',
+            textoGuardar: 'Guardar Registro',
             requiereDetalle: true
         }
     };
 
     const ESTADO_FILTROS = {
-        ingreso: { lugar: '', inicio: '', fin: '' },
-        gasto: { lugar: '', inicio: '', fin: '' }
+        ingreso: { lugar: '', evento: '', inicio: '', fin: '' },
+        gasto: { lugar: '', evento: '', inicio: '', fin: '' }
     };
 
     function normalizarOrigen(origen) {
@@ -98,12 +98,14 @@
         const p = cfg.prefijo;
 
         const lugarEl = document.getElementById(`${p}-filtro-lugar`);
+        const eventoEl = document.getElementById(`${p}-filtro-evento`);
         const inicioEl = document.getElementById(`${p}-fecha-inicio`);
         const finEl = document.getElementById(`${p}-fecha-fin`);
 
-        const previo = ESTADO_FILTROS[cfg.tipo] || { lugar: '', inicio: '', fin: '' };
+        const previo = ESTADO_FILTROS[cfg.tipo] || { lugar: '', evento: '', inicio: '', fin: '' };
         const actual = {
             lugar: lugarEl ? lugarEl.value : previo.lugar,
+            evento: eventoEl ? eventoEl.value : previo.evento,
             inicio: inicioEl ? inicioEl.value : previo.inicio,
             fin: finEl ? finEl.value : previo.fin
         };
@@ -118,7 +120,8 @@
                 ...(window.AppState.filtrosActuales || {}),
                 inicio: actual.inicio,
                 fin: actual.fin,
-                lugar: actual.lugar
+                lugar: actual.lugar,
+                evento: actual.evento
             };
         }
     }
@@ -128,7 +131,7 @@
         const p = cfg.prefijo;
 
         let guardado = ESTADO_FILTROS[cfg.tipo];
-        if (!guardado || (!guardado.lugar && !guardado.inicio && !guardado.fin)) {
+        if (!guardado || (!guardado.lugar && !guardado.evento && !guardado.inicio && !guardado.fin)) {
             try {
                 const raw = localStorage.getItem(`ctrl_filtros_${cfg.tipo}`);
                 if (raw) guardado = JSON.parse(raw);
@@ -213,22 +216,22 @@
         return { categorias, granTotal };
     };
 
-    // 2. RENDERIZADO TABULAR AGRUPADO CON CABECERA/TOTAL FIJOS
+    // 2. RENDERIZADO TABULAR AGRUPADO CON COLUMNA EVENTO
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
         const listaSegura = Array.isArray(datos) ? datos : [];
 
         if (contador) {
-            contador.textContent = `${listaSegura.length} ${listaSegura.length === 1 ? 'Movimiento' : 'Movimientos'}`;
+            contador.textContent = `${listaSegura.length} ${listaSegura.length === 1 ? 'MOVIMIENTO' : 'MOVIMIENTOS'}`;
         }
 
         if (!contenedor) return;
 
         if (listaSegura.length === 0) {
             contenedor.innerHTML = `
-                <div class="text-center py-8 text-stone-400 text-sm italic">
-                    Sin registros en el periodo seleccionado.
+                <div class="text-center py-8 text-stone-400 text-sm italic uppercase">
+                    SIN REGISTROS EN EL PERIODO SELECCIONADO.
                 </div>
             `;
             return;
@@ -240,12 +243,13 @@
         const { categorias, granTotal } = window.construirEstructuraAgrupadaDetalle(listaSegura);
 
         let html = `
-            <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
+            <div class="w-full overflow-x-auto rounded-lg border border-stone-200 uppercase">
                 <table data-tabla-agrupada="${tipo}" class="w-full border-collapse text-xs">
                     <thead class="sticky top-0 z-10 shadow-sm">
                         <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
-                            <th class="py-2.5 px-4 text-center font-bold w-32">FECHA</th>
-                            <th class="py-2.5 px-4 text-left font-bold w-40">LUGAR</th>
+                            <th class="py-2.5 px-4 text-center font-bold w-28">FECHA</th>
+                            <th class="py-2.5 px-4 text-left font-bold w-36">LUGAR</th>
+                            <th class="py-2.5 px-4 text-left font-bold w-40">EVENTO</th>
                             <th class="py-2.5 px-4 text-left font-bold">DETALLE</th>
                             <th class="py-2.5 px-4 text-right font-bold w-36">MONTO</th>
                             <th class="py-2.5 px-4 text-center font-bold w-24">ACCIONES</th>
@@ -257,7 +261,7 @@
         categorias.forEach(catObj => {
             html += `
                 <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase">
-                    <td colspan="5" class="py-2 px-4 text-left border-t border-white">
+                    <td colspan="6" class="py-2 px-4 text-left border-t border-white">
                         ${catObj.categoria}
                     </td>
                 </tr>
@@ -271,6 +275,7 @@
                         <tr class="bg-[#E2D9CC] text-[#45423E] font-bold">
                             <td class="py-2 px-4 border-t border-white/70"></td>
                             <td class="py-2 px-4 border-t border-white/70"></td>
+                            <td class="py-2 px-4 border-t border-white/70"></td>
                             <td class="py-2 px-4 text-left uppercase border-t border-white/70">${bloque.desc}</td>
                             <td class="py-2 px-4 text-right font-mono border-t border-white/70">${fmtMXN(bloque.subtotalConcepto)}</td>
                             <td class="py-2 px-4 text-center text-[10px] uppercase text-stone-600 border-t border-white/70">ACUMULADO</td>
@@ -282,10 +287,12 @@
                     const bgClase = filaVisual % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
                     filaVisual++;
 
-                    const lugarMostrar = mov.lugar || '-';
+                    const lugarMostrar = String(mov.lugar || '').trim().toUpperCase() || '-';
+                    const eventoMostrar = String(mov.evento || '').trim().toUpperCase() || '-';
+                    const subcatTag = mov.subcat ? ` <span class="text-[10px] text-stone-500">[${String(mov.subcat).toUpperCase()}]</span>` : '';
 
                     const linksComprobantes = [
-                        mov.ticket?.url ? `<a href="${mov.ticket.url}" target="_blank" title="Ticket">🎫</a>` : '',
+                        mov.ticket?.url ? `<a href="${mov.ticket.url}" target="_blank" title="TICKET">🎫</a>` : '',
                         mov.facturaPdf?.url ? `<a href="${mov.facturaPdf.url}" target="_blank" title="PDF">📄</a>` : '',
                         mov.facturaXml?.url ? `<a href="${mov.facturaXml.url}" target="_blank" title="XML">📦</a>` : ''
                     ].filter(Boolean).join(' ');
@@ -294,14 +301,15 @@
                         <tr class="${bgClase} text-[#45423E] hover:brightness-95 transition-all">
                             <td class="py-2.5 px-4 text-center font-medium border-t border-white">${mov.fechaFormateada}</td>
                             <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">${lugarMostrar}</td>
+                            <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">${eventoMostrar}</td>
                             <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">
-                                ${bloque.desc} ${linksComprobantes ? `<span class="ml-2">${linksComprobantes}</span>` : ''}
+                                ${bloque.desc}${subcatTag} ${linksComprobantes ? `<span class="ml-2">${linksComprobantes}</span>` : ''}
                             </td>
                             <td class="py-2.5 px-4 text-right font-semibold border-t border-white">${fmtMXN(mov.montoNum)}</td>
                             <td class="py-2.5 px-4 text-center border-t border-white">
-                                <button type="button" onclick="prepararEdicion('${mov.id}', '${tipo}')" title="Editar"
+                                <button type="button" onclick="prepararEdicion('${mov.id}', '${tipo}')" title="EDITAR"
                                     class="hover:scale-110 transition-transform mx-1">✏️</button>
-                                <button type="button" onclick="eliminarMovimiento('${mov.id}')" title="Eliminar"
+                                <button type="button" onclick="eliminarMovimiento('${mov.id}')" title="ELIMINAR"
                                     class="hover:scale-110 transition-transform mx-1">🗑️</button>
                             </td>
                         </tr>
@@ -311,7 +319,7 @@
 
             html += `
                 <tr class="bg-[#D2C6B6] text-[#45423E] font-bold">
-                    <td colspan="3" class="py-2 px-4 text-right uppercase border-t border-[#7E705B]/40">
+                    <td colspan="4" class="py-2 px-4 text-right uppercase border-t border-[#7E705B]/40">
                         TOTAL ${catObj.categoria}:
                     </td>
                     <td class="py-2 px-4 text-right border-t border-[#7E705B]/40">${fmtMXN(catObj.totalCategoria)}</td>
@@ -324,7 +332,7 @@
                     </tbody>
                     <tfoot class="sticky bottom-0 z-10">
                         <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm">
-                            <td colspan="3" class="py-3 px-4 text-right uppercase border-t-2 border-[#7E705B]">
+                            <td colspan="4" class="py-3 px-4 text-right uppercase border-t-2 border-[#7E705B]">
                                 TOTAL:
                             </td>
                             <td class="py-3 px-4 text-right border-t-2 border-[#7E705B]">${fmtMXN(granTotal)}</td>
@@ -338,7 +346,7 @@
         contenedor.innerHTML = html;
     };
 
-    // 3. REFRESCO CON FILTRO POR LUGAR Y RANGO DEL / AL
+    // 3. REFRESCO CON FILTRO POR LUGAR, EVENTO Y RANGO DEL / AL
     window.refrescarVistaPorOrigen = function (origen) {
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
@@ -370,9 +378,30 @@
             }
         }
 
+        const eventoGuardado = String(ESTADO_FILTROS[cfg.tipo]?.evento || '').trim().toUpperCase();
+        const selectEvento = document.getElementById(`${p}-filtro-evento`);
+        if (selectEvento) {
+            const seleccionEvento = String(selectEvento.value || eventoGuardado || '').trim().toUpperCase();
+            const eventosUnicos = Array.from(
+                new Set(
+                    movimientosTipo
+                        .map(m => String(m.evento || '').trim().toUpperCase())
+                        .filter(Boolean)
+                )
+            ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+            selectEvento.innerHTML = `<option value="">TODOS</option>` +
+                eventosUnicos.map(ev => `<option value="${ev}">${ev}</option>`).join('');
+
+            if (seleccionEvento && eventosUnicos.includes(seleccionEvento)) {
+                selectEvento.value = seleccionEvento;
+            }
+        }
+
         guardarFiltrosPorOrigen(cfg.tipo);
 
         const lugarSeleccionado = String(selectLugar?.value || '').trim().toUpperCase();
+        const eventoSeleccionado = String(selectEvento?.value || '').trim().toUpperCase();
         const fechaInicioISO = normalizarAFechaISO(document.getElementById(`${p}-fecha-inicio`)?.value);
         const fechaFinISO = normalizarAFechaISO(document.getElementById(`${p}-fecha-fin`)?.value);
 
@@ -380,6 +409,11 @@
             if (lugarSeleccionado) {
                 const lugarMov = String(m.lugar || '').trim().toUpperCase();
                 if (lugarMov !== lugarSeleccionado) return false;
+            }
+
+            if (eventoSeleccionado) {
+                const eventoMov = String(m.evento || '').trim().toUpperCase();
+                if (eventoMov !== eventoSeleccionado) return false;
             }
 
             const fechaMovISO = normalizarAFechaISO(m.fecha);
@@ -522,10 +556,15 @@
         }
     };
 
-    // 5. LIMPIAR FORMULARIO POR ORIGEN
+    // 5. LIMPIAR FORMULARIO POR ORIGEN (COMO AL INICIO DE CARGA)
     window.limpiarFormularioPorOrigen = function (origen) {
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
+
+        // Borrar la cookie de contexto del usuario para esta pestaña
+        const usuario = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase().trim();
+        const claveCookie = `ctrlfin_${usuario}_${p}_contexto`;
+        document.cookie = `${encodeURIComponent(claveCookie)}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;SameSite=Lax`;
 
         const campos = [`${p}-categoria`, `${p}-subcategoria`, `${p}-lugar`, `${p}-evento`, `${p}-desc`, `${p}-monto-mask`, `${p}-monto-hidden`];
         campos.forEach(id => {
@@ -537,11 +576,20 @@
             }
         });
 
+        const elFecha = document.getElementById(`${p}-fecha`);
+        if (elFecha) {
+            elFecha.value = cfg.tipo === 'ingreso' ? new Date().toISOString().split('T')[0] : '';
+        }
+
+        if (typeof window.poblarSubcategoriasSelect === 'function') {
+            window.poblarSubcategoriasSelect(`${p}-categoria`, `${p}-subcategoria`, cfg.tipo.toUpperCase());
+        }
+
         window.editandoId = null;
 
         ['textoTicketActual', 'textoPdfActual', 'textoXmlActual'].forEach(id => {
             const span = document.getElementById(id);
-            if (span) span.innerHTML = `<span style="color: #6b7280; font-style: italic;">No hay archivo</span>`;
+            if (span) span.innerHTML = `<span style="color: #6b7280; font-style: italic;">NO HAY ARCHIVO</span>`;
         });
 
         ['file-ticket', 'file-pdf', 'file-xml'].forEach(id => {
@@ -559,6 +607,10 @@
 
         const btnCancelar = document.getElementById(cfg.btnCancelarId);
         if (btnCancelar) btnCancelar.style.display = 'none';
+    };
+
+    window.reiniciarCaptura = function (origen) {
+        window.limpiarFormularioPorOrigen(origen);
     };
 
     // 6. PREPARAR EDICIÓN POR ORIGEN
@@ -630,7 +682,7 @@
                 const nombreArchivo = typeof item.url === 'object' ? item.url?.nombre : '';
                 span.innerHTML = (urlArchivo && urlArchivo.trim() !== "")
                     ? `<a href="${urlArchivo}" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 500;">${nombreArchivo || 'Ver archivo cargado'}</a>`
-                    : `<span style="color: #6b7280; font-style: italic;">No hay archivo</span>`;
+                    : `<span style="color: #6b7280; font-style: italic;">NO HAY ARCHIVO</span>`;
             }
         });
     };
@@ -719,7 +771,7 @@
     let enEjecucion = false;
     const STORAGE_KEY_AN = 'ctrl_filtros_analisis';
 
-    let filtroAnEstado = { lugar: '', inicio: '', fin: '' };
+    let filtroAnEstado = { lugar: '', evento: '', inicio: '', fin: '' };
     try {
         const raw = localStorage.getItem(STORAGE_KEY_AN);
         if (raw) filtroAnEstado = { ...filtroAnEstado, ...JSON.parse(raw) };
@@ -749,11 +801,13 @@
 
     window.guardarFiltrosAnalisis = function () {
         const lugarEl = document.getElementById('an-filtro-lugar');
+        const eventoEl = document.getElementById('an-filtro-evento');
         const iniEl = document.getElementById('an-fecha-inicio');
         const finEl = document.getElementById('an-fecha-fin');
 
         filtroAnEstado = {
             lugar: lugarEl ? lugarEl.value : filtroAnEstado.lugar,
+            evento: eventoEl ? eventoEl.value : filtroAnEstado.evento,
             inicio: iniEl ? iniEl.value : filtroAnEstado.inicio,
             fin: finEl ? finEl.value : filtroAnEstado.fin
         };
@@ -766,6 +820,7 @@
             window.AppState.filtrosActuales = {
                 ...(window.AppState.filtrosActuales || {}),
                 lugar: filtroAnEstado.lugar,
+                evento: filtroAnEstado.evento,
                 inicio: filtroAnEstado.inicio,
                 fin: filtroAnEstado.fin
             };
@@ -814,7 +869,7 @@
         });
 
         const theadTr = tabla.querySelector('thead tr');
-        if (theadTr && theadTr.children.length === 5) {
+        if (theadTr && theadTr.children.length === 6) {
             const thTipo = document.createElement('th');
             thTipo.className = 'py-2.5 px-3 text-center font-bold w-28';
             thTipo.textContent = 'TIPO';
@@ -827,11 +882,11 @@
             if (!celdas.length) return;
 
             if (celdas.length === 1 && celdas[0].hasAttribute('colspan')) {
-                celdas[0].setAttribute('colspan', '5');
+                celdas[0].setAttribute('colspan', '6');
                 return;
             }
 
-            const tdLabelSubtotal = tr.querySelector('td[colspan="3"]');
+            const tdLabelSubtotal = tr.querySelector('td[colspan="4"]');
             if (tdLabelSubtotal && celdas.length >= 3) {
                 const tdTipoVac = document.createElement('td');
                 tdTipoVac.className = tdLabelSubtotal.className;
@@ -841,9 +896,9 @@
                 return;
             }
 
-            if (celdas.length === 5) {
+            if (celdas.length === 6) {
                 let esGasto = false;
-                const btnEditar = celdas[4].querySelector('button[onclick*="prepararEdicion"]');
+                const btnEditar = celdas[5].querySelector('button[onclick*="prepararEdicion"]');
                 if (btnEditar) {
                     const matchId = String(btnEditar.getAttribute('onclick') || '').match(/prepararEdicion\(['"]?([^'"),]+)['"]?/);
                     if (matchId && mapaTipos.has(matchId[1])) {
@@ -856,8 +911,8 @@
                 tdTipo.innerHTML = badgeTipo(esGasto);
                 tr.insertBefore(tdTipo, celdas[0]);
 
-                celdas[4].style.display = 'none';
-                celdas[3].classList.add('font-bold', esGasto ? 'text-rose-800' : 'text-emerald-900');
+                celdas[5].style.display = 'none';
+                celdas[4].classList.add('font-bold', esGasto ? 'text-rose-800' : 'text-emerald-900');
             }
         });
 
