@@ -8,84 +8,105 @@
         <span class="text-[11px] font-bold uppercase tracking-widest text-white">PROCESANDO...</span>
     </div>
 </div>
+
 <section id="sec-config" class="-mt-20">
     <div class="max-w-2xl mx-auto space-y-6 mt-20">
-        <!-- TARJETA 1: NUEVAS CATEGORÍAS -->
         <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-8">
+
+            <!-- ENCABEZADO + PESTAÑITAS -->
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6 border-b border-stone-200 pb-4">
                 <div>
-                    <h2 class="text-2xl font-bold text-stone-800">NUEVA CATEGORÍAS</h2>
+                    <h2 id="titulo-tab-config" class="text-2xl font-bold text-stone-800 uppercase">NUEVAS CATEGORÍAS</h2>
+                </div>
+
+                <!-- BOTONES DE PESTAÑAS -->
+                <div class="inline-flex bg-stone-100 p-1 rounded-xl border border-stone-200">
+                    <button type="button" id="tab-btn-categorias" onclick="cambiarTabConfig('categorias')"
+                        class="px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all bg-white text-stone-800 shadow-sm">
+                        Categorías
+                    </button>
+                    <button type="button" id="tab-btn-subcategorias" onclick="cambiarTabConfig('subcategorias')"
+                        class="px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider transition-all text-stone-500 hover:text-stone-800">
+                        Subcategorías
+                    </button>
                 </div>
             </div>
-            <div class="flex flex-col md:flex-row gap-2 mb-8">
-                <input type="text" id="nueva-cat-nombre" placeholder="Nombre"
-                    class="flex-1 p-3 rounded-lg bg-gray-50 outline-none text-sm border">
-                <div class="flex gap-2">
-                    <select id="nueva-cat-tipo" class="flex-1 bg-gray-50 p-3 rounded-lg text-xs font-bold border">
-                        <option value="ingreso">Ingreso</option>
-                        <option value="gasto">Gasto</option>
+
+            <!-- ========================================== -->
+            <!-- PESTAÑA 1: CATEGORÍAS                      -->
+            <!-- ========================================== -->
+            <div id="panel-tab-categorias">
+                <div class="flex flex-col md:flex-row gap-2 mb-8">
+                    <input type="text" id="nueva-cat-nombre" placeholder="Nombre"
+                        class="flex-1 p-3 rounded-lg bg-gray-50 outline-none text-sm border">
+                    <div class="flex gap-2">
+                        <select id="nueva-cat-tipo" class="flex-1 bg-gray-50 p-3 rounded-lg text-xs font-bold border">
+                            <option value="ingreso">Ingreso</option>
+                            <option value="gasto">Gasto</option>
+                        </select>
+                        <button onclick="agregarCategoria(event)"
+                            class="btn-click-effect soft-shadow bg-[var(--brand-sand)] text-stone-900 px-6 py-3 rounded-xl-custom text-xs font-bold uppercase transition-all hover:brightness-110">
+                            +
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-[10px] uppercase tracking-widest font-bold text-stone-400 mb-4 border-b pb-2">
+                            Ingresos</h3>
+                        <div id="lista-cats-ingreso" class="space-y-2"></div>
+                    </div>
+                    <div>
+                        <h3 class="text-[10px] uppercase tracking-widest font-bold text-stone-400 mb-4 border-b pb-2">
+                            Gastos</h3>
+                        <div id="lista-cats-gasto" class="space-y-2"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================== -->
+            <!-- PESTAÑA 2: SUBCATEGORÍAS                   -->
+            <!-- ========================================== -->
+            <div id="panel-tab-subcategorias" class="hidden">
+                <div class="flex items-center justify-between mb-4">
+                    <p class="text-xs text-stone-400">El tipo se asigna automáticamente según la categoría elegida</p>
+                    <span id="badge-subcat-tipo"
+                        class="px-3 py-1 rounded-full text-[11px] font-bold uppercase bg-stone-100 text-stone-500 border border-stone-200">
+                        Tipo: —
+                    </span>
+                </div>
+
+                <div class="flex flex-col md:flex-row gap-2 mb-8">
+                    <select id="nueva-subcat-categoria"
+                        onchange="if (typeof actualizarBadgeTipoSubcategoria === 'function') actualizarBadgeTipoSubcategoria()"
+                        class="md:w-2/5 bg-gray-50 p-3 rounded-lg text-xs font-bold uppercase border outline-none">
+                        <option value="">CATEGORÍA</option>
                     </select>
-                    <button onclick="agregarCategoria(event)"
+
+                    <input type="text" id="nueva-subcat-nombre" placeholder="Subcategoría (ej. Músicos, Staff)"
+                        class="flex-1 p-3 rounded-lg bg-gray-50 outline-none text-sm border">
+
+                    <button onclick="agregarSubCategoria(event)"
                         class="btn-click-effect soft-shadow bg-[var(--brand-sand)] text-stone-900 px-6 py-3 rounded-xl-custom text-xs font-bold uppercase transition-all hover:brightness-110">
                         +
                     </button>
                 </div>
-            </div>
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div>
-                    <h3 class="text-[10px] uppercase tracking-widest font-bold text-stone-400 mb-4 border-b pb-2">
-                        Ingresos</h3>
-                    <div id="lista-cats-ingreso" class="space-y-2"></div>
-                </div>
-                <div>
-                    <h3 class="text-[10px] uppercase tracking-widest font-bold text-stone-400 mb-4 border-b pb-2">
-                        Gastos</h3>
-                    <div id="lista-cats-gasto" class="space-y-2"></div>
-                </div>
-            </div>
-        </div>
 
-        <!-- TARJETA 2: NUEVAS SUBCATEGORÍAS -->
-        <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
-            <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 mb-6">
-                <div>
-                    <h2 class="text-xl font-bold text-stone-800 uppercase">SUBCATEGORÍAS</h2>
-                    <p class="text-xs text-stone-400 mt-0.5">El tipo se toma automáticamente de la categoría seleccionada</p>
-                </div>
-                <span id="badge-subcat-tipo"
-                    class="px-3 py-1 rounded-full text-[11px] font-bold uppercase bg-stone-100 text-stone-500 border border-stone-200">
-                    Tipo: —
-                </span>
-            </div>
-
-            <div class="flex flex-col md:flex-row gap-2 mb-8">
-                <select id="nueva-subcat-categoria"
-                    onchange="if (typeof actualizarBadgeTipoSubcategoria === 'function') actualizarBadgeTipoSubcategoria()"
-                    class="md:w-1/3 bg-gray-50 p-3 rounded-lg text-xs font-bold uppercase border outline-none">
-                    <option value="">CATEGORÍA</option>
-                </select>
-
-                <input type="text" id="nueva-subcat-nombre" placeholder="Nombre de subcategoría (ej. Músicos, Staff)"
-                    class="flex-1 p-3 rounded-lg bg-gray-50 outline-none text-sm border">
-
-                <button onclick="agregarSubCategoria(event)"
-                    class="btn-click-effect soft-shadow bg-[var(--brand-sand)] text-stone-900 px-6 py-3 rounded-xl-custom text-xs font-bold uppercase transition-all hover:brightness-110">
-                    +
-                </button>
-            </div>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
-                <div>
-                    <h3 class="text-[10px] uppercase tracking-widest font-bold text-stone-400 mb-4 border-b pb-2">
-                        Subcategorías de Ingresos</h3>
-                    <div id="lista-subcats-ingreso" class="space-y-2"></div>
-                </div>
-                <div>
-                    <h3 class="text-[10px] uppercase tracking-widest font-bold text-stone-400 mb-4 border-b pb-2">
-                        Subcategorías de Gastos</h3>
-                    <div id="lista-subcats-gasto" class="space-y-2"></div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                    <div>
+                        <h3 class="text-[10px] uppercase tracking-widest font-bold text-stone-400 mb-4 border-b pb-2">
+                            Ingresos</h3>
+                        <div id="lista-subcats-ingreso" class="space-y-2"></div>
+                    </div>
+                    <div>
+                        <h3 class="text-[10px] uppercase tracking-widest font-bold text-stone-400 mb-4 border-b pb-2">
+                            Gastos</h3>
+                        <div id="lista-subcats-gasto" class="space-y-2"></div>
+                    </div>
                 </div>
             </div>
+
         </div>
     </div>
 </section>
