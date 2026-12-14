@@ -192,6 +192,7 @@
                     movimientos: movs.map(m => ({
                         ...m,
                         lugar: String(m?.lugar ?? '').trim().toUpperCase(),
+                        evento: String(m?.evento ?? '').trim().toUpperCase(),
                         fechaFormateada: formatearFechaCorta(m?.fecha),
                         montoNum: obtenerMonto(m)
                     }))
@@ -415,6 +416,9 @@
             return;
         }
 
+        const selectSubCat = document.getElementById(`${p}-subcategoria`);
+        const textoSubCat = selectSubCat ? selectSubCat.value.trim().toUpperCase() : "";
+
         const inputDesc = document.getElementById(`${p}-desc`);
         const textoDescLimpio = inputDesc ? inputDesc.value.trim().toUpperCase() : "";
 
@@ -435,6 +439,11 @@
             ? inputLugar.value.trim().toUpperCase()
             : String(registroPrevio?.lugar || '').trim().toUpperCase();
 
+        const inputEvento = document.getElementById(`${p}-evento`);
+        const textoEvento = inputEvento
+            ? inputEvento.value.trim().toUpperCase()
+            : String(registroPrevio?.evento || '').trim().toUpperCase();
+
         const fileTicket = document.getElementById('file-ticket')?.files[0] || null;
         const filePdf = document.getElementById('file-pdf')?.files[0] || null;
         const fileXml = document.getElementById('file-xml')?.files[0] || null;
@@ -453,8 +462,10 @@
             fecha: document.getElementById(`${p}-fecha`)?.value,
             cat: selectCat.value.trim().toUpperCase(),
             lugar: textoLugar,
+            evento: textoEvento,
             desc: textoDescLimpio || (cfg.tipo === 'ingreso' ? 'SIN DETALLE' : ''),
             monto: montoPuro,
+            subcat: textoSubCat || String(registroPrevio?.subcat || '').trim().toUpperCase(),
             ticket: comprobanteTicket || registroPrevio?.ticket || null,
             facturaPdf: comprobantePdf || registroPrevio?.facturaPdf || null,
             facturaXml: comprobanteXml || registroPrevio?.facturaXml || null
@@ -483,7 +494,21 @@
 
             if (typeof inicializarSincronizacion === 'function') await inicializarSincronizacion();
             window.refrescarVistaPorOrigen(cfg.tipo);
-            window.limpiarFormularioPorOrigen(cfg.tipo);
+
+            if (typeof window.limpiarSoloMontoYDetalle === 'function') {
+                window.limpiarSoloMontoYDetalle(cfg.tipo);
+                window.editandoId = null;
+                ['file-ticket', 'file-pdf', 'file-xml'].forEach(id => {
+                    const input = document.getElementById(id);
+                    if (input) input.value = '';
+                });
+                const btnCancelar = document.getElementById(cfg.btnCancelarId);
+                if (btnCancelar) btnCancelar.style.display = 'none';
+                btn.innerText = cfg.textoGuardar;
+                btn.classList.remove('ring-4', 'ring-amber-100', 'bg-amber-600');
+            } else {
+                window.limpiarFormularioPorOrigen(cfg.tipo);
+            }
         } catch (error) {
             console.error(`Error al guardar ${cfg.tipo}:`, error);
             AppState.movimientos = JSON.parse(estadoAnterior);
@@ -502,12 +527,12 @@
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
 
-        const campos = [`${p}-categoria`, `${p}-lugar`, `${p}-desc`, `${p}-monto-mask`, `${p}-monto-hidden`];
+        const campos = [`${p}-categoria`, `${p}-subcategoria`, `${p}-lugar`, `${p}-evento`, `${p}-desc`, `${p}-monto-mask`, `${p}-monto-hidden`];
         campos.forEach(id => {
             const el = document.getElementById(id);
             if (el) {
                 if (id.endsWith('-hidden')) el.value = 0;
-                else if (id.endsWith('-categoria')) el.selectedIndex = 0;
+                else if (id.endsWith('-categoria') || id.endsWith('-subcategoria')) el.selectedIndex = 0;
                 else el.value = "";
             }
         });
@@ -552,14 +577,24 @@
 
         const selectCat = document.getElementById(`${p}-categoria`);
         setTimeout(() => {
-            if (selectCat) selectCat.value = mov.cat;
+            if (selectCat) {
+                selectCat.value = mov.cat;
+                if (typeof window.poblarSubcategoriasSelect === 'function') {
+                    window.poblarSubcategoriasSelect(`${p}-categoria`, `${p}-subcategoria`, cfg.tipo.toUpperCase());
+                }
+                const selectSub = document.getElementById(`${p}-subcategoria`);
+                if (selectSub && mov.subcat) selectSub.value = String(mov.subcat).toUpperCase();
+            }
         }, 150);
 
         const inputLugar = document.getElementById(`${p}-lugar`);
-        if (inputLugar) inputLugar.value = mov.lugar || '';
+        if (inputLugar) inputLugar.value = String(mov.lugar || '').toUpperCase();
+
+        const inputEvento = document.getElementById(`${p}-evento`);
+        if (inputEvento) inputEvento.value = String(mov.evento || '').toUpperCase();
 
         const inputDesc = document.getElementById(`${p}-desc`);
-        if (inputDesc) inputDesc.value = mov.desc || '';
+        if (inputDesc) inputDesc.value = String(mov.desc || '').toUpperCase();
 
         const mask = document.getElementById(`${p}-monto-mask`);
         const hidden = document.getElementById(`${p}-monto-hidden`);
