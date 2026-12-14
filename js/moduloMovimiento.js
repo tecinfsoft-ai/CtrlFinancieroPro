@@ -426,7 +426,7 @@
 
         const renderizarTablaNormal = (categorias, claveSeccion, totalPie, textoTotalPie) => {
             let tablaHtml = `
-                <div class="w-full overflow-x-auto rounded-lg border border-stone-200 uppercase">
+                <div class="w-full max-h-[520px] overflow-auto rounded-lg border border-stone-200 uppercase">
                     <table data-tabla-agrupada="${tipo}" class="w-full min-w-[700px] border-collapse text-xs">
                         <thead class="sticky top-0 z-10 shadow-sm">
                             <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
@@ -1221,6 +1221,9 @@
         ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">▼ GASTO</span>'
         : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">▲ INGRESO</span>';
 
+    const badgeTipoMixto = () =>
+        '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-stone-200 text-stone-700 border border-stone-300">▲▼ MIXTO</span>';
+
     const insertarIndicadorAntesDeFecha = (contenedor, filtrados) => {
         if (!contenedor) return;
         const tabla = contenedor.querySelector('table[data-tabla-agrupada]');
@@ -1231,10 +1234,18 @@
         if (thYaExiste) return;
 
         const mapaTipos = new Map();
+        const mapaTiposCategoria = new Map();
+
         (filtrados || []).forEach(m => {
+            const esGasto = String(m?.tipo || '').trim().toLowerCase() === 'gasto';
             if (m?.id !== undefined && m?.id !== null) {
-                mapaTipos.set(String(m.id), String(m?.tipo || '').trim().toLowerCase() === 'gasto');
+                mapaTipos.set(String(m.id), esGasto);
             }
+            const catKey = String(m?.cat || m?.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
+            if (!mapaTiposCategoria.has(catKey)) {
+                mapaTiposCategoria.set(catKey, new Set());
+            }
+            mapaTiposCategoria.get(catKey).add(esGasto ? 'gasto' : 'ingreso');
         });
 
         const theadTr = tabla.querySelector('thead tr');
@@ -1255,12 +1266,27 @@
                 return;
             }
 
-            const tdLabelSubtotal = tr.querySelector('td[colspan="4"]');
-            if (tdLabelSubtotal && celdas.length >= 3) {
-                const tdTipoVac = document.createElement('td');
-                tdTipoVac.className = tdLabelSubtotal.className;
-                tdTipoVac.innerHTML = '&nbsp;';
-                tr.insertBefore(tdTipoVac, celdas[0]);
+            const tdCat = tr.querySelector('td[colspan="4"]');
+            if (tdCat && celdas.length >= 3) {
+                const btnCat = tdCat.querySelector('button[onclick*="toggleColapsoGrupo"]');
+                const onclickTxt = String(btnCat?.getAttribute('onclick') || '');
+                const esFilaCategoria = onclickTxt.includes('CAT::');
+
+                let htmlTipoCat = '&nbsp;';
+                if (esFilaCategoria && btnCat) {
+                    const textoBtn = btnCat.textContent.replace(/^[▸▾]\s*/, '').trim().toUpperCase();
+                    const tiposSet = mapaTiposCategoria.get(textoBtn);
+                    if (tiposSet && tiposSet.size === 1) {
+                        htmlTipoCat = badgeTipo(tiposSet.has('gasto'));
+                    } else if (tiposSet && tiposSet.size > 1) {
+                        htmlTipoCat = badgeTipoMixto();
+                    }
+                }
+
+                const tdTipoCat = document.createElement('td');
+                tdTipoCat.className = `${tdCat.className} text-center whitespace-nowrap`;
+                tdTipoCat.innerHTML = htmlTipoCat;
+                tr.insertBefore(tdTipoCat, celdas[0]);
                 celdas[celdas.length - 1].style.display = 'none';
                 return;
             }
