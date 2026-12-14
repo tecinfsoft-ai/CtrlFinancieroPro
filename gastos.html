@@ -15,7 +15,7 @@
         <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
             <h2 class="text-lg font-semibold mb-5 italic text-stone-700">DATOS DEL MOVIMIENTO</h2>
 
-            <!-- FILA 1: LUGAR, EVENTO FECHA, CATEGORÍA -->
+            <!-- FILA 1: LUGAR, EVENTO, EVENTO FECHA -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                     <label
@@ -27,11 +27,22 @@
 
                 <div>
                     <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">EVENTO</label>
+                    <input type="text" id="ex-evento" placeholder="EVENTO"
+                        oninput="this.value = this.value.toUpperCase()"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                </div>
+
+                <div>
+                    <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">EVENTO FECHA</label>
                     <input type="date" id="ex-fecha"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
+            </div>
 
+            <!-- FILA 2: CATEGORÍA, SUBCATEGORÍA, DETALLE (MÁS LARGO) Y MONTO -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
                 <div>
                     <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">CATEGORÍA</label>
@@ -41,10 +52,7 @@
                         <option value="">SELECCIONAR CATEGORÍA</option>
                     </select>
                 </div>
-            </div>
 
-            <!-- FILA 2: SUBCATEGORÍA, DETALLE, MONTO -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
                 <div>
                     <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">SUBCATEGORÍA</label>
@@ -56,19 +64,19 @@
 
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">DETALLE</label>
-                    <input type="text" id="ex-desc" placeholder="DETALLE"
-                        oninput="this.value = this.value.toUpperCase()"
-                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
-                </div>
-
-                <div>
-                    <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">MONTO</label>
                     <input type="text" id="ex-monto-mask" oninput="formatCurrency(this, 'ex-monto-hidden')"
                         placeholder="$ 0.00 MXN"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-base font-semibold input-mxn border border-stone-200 focus:border-stone-400 transition-colors">
                     <input type="hidden" id="ex-monto-hidden" value="0">
+                </div>
+
+                <div class="md:col-span-3">
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">DETALLE</label>
+                    <input type="text" id="ex-desc" placeholder="DETALLE"
+                        oninput="this.value = this.value.toUpperCase()"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
             </div>
 
@@ -109,7 +117,7 @@
             </div>
 
             <!-- FILA 4: Botones de Acción -->
-            <div class="border-t border-stone-200 pt-4 mt-5 flex justify-end gap-3">
+            <div class="border-t border-stone-200 pt-4 mt-5 flex flex-wrap justify-end gap-3">
                 <button id="btn-cancelar-gasto" onclick="cancelarEdicion('gasto')" style="display: none;"
                     class="px-6 bg-gray-300 text-gray-700 py-3.5 rounded-xl font-bold uppercase text-xs tracking-widest transition-all hover:bg-gray-400">
                     CANCELAR
