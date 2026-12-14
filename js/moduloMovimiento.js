@@ -1083,6 +1083,45 @@
         return valores.includes(12) && !valores.includes(0);
     };
 
+    const asegurarControlPeriodoHome = () => {
+        const secHome = document.getElementById('sec-home');
+        if (!secHome) return null;
+
+        let selPeriodo = document.getElementById('home-filtro-periodo');
+        if (!selPeriodo) {
+            const barra = document.createElement('div');
+            barra.id = 'home-barra-periodo-auto';
+            barra.className = 'flex flex-wrap items-center justify-end gap-3 w-full mb-2';
+            barra.innerHTML = `
+                <div class="flex items-center bg-white border border-stone-300 rounded-full px-3.5 py-1.5 text-xs shadow-sm">
+                    <span class="text-stone-400 font-medium mr-2">PERIODO:</span>
+                    <select id="home-filtro-periodo"
+                        class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
+                        <option value="2026-12">DICIEMBRE DE 2026</option>
+                    </select>
+                </div>
+            `;
+            const primerBloque = secHome.firstElementChild;
+            if (primerBloque) {
+                primerBloque.appendChild(barra);
+            } else {
+                secHome.prepend(barra);
+            }
+            selPeriodo = document.getElementById('home-filtro-periodo');
+        }
+
+        if (selPeriodo && selPeriodo.dataset.listenerBound !== '1') {
+            selPeriodo.dataset.listenerBound = '1';
+            selPeriodo.addEventListener('change', (e) => {
+                if (typeof window.cambiarPeriodoHome === 'function') {
+                    window.cambiarPeriodoHome(e.target.value);
+                }
+            });
+        }
+
+        return selPeriodo;
+    };
+
     const obtenerPeriodoHomeActivo = () => {
         const ahora = new Date();
         let anio = ahora.getFullYear();
@@ -1114,7 +1153,7 @@
     };
 
     const poblarPeriodosHome = (todos, anioActivo, mesIdxActivo) => {
-        const selPeriodo = document.getElementById('home-filtro-periodo');
+        const selPeriodo = asegurarControlPeriodoHome();
         if (!selPeriodo) return;
 
         const mapaPeriodos = new Map();
@@ -1255,6 +1294,7 @@
     };
 
     window.renderizarCronologiaHome = function () {
+        asegurarControlPeriodoHome();
         const contHome = document.getElementById('home-cronologia-periodo');
         if (!contHome || typeof window.renderizarHistorialAgrupado !== 'function') return;
 
@@ -1422,7 +1462,7 @@
     };
 
     window.renderizarPestanasAnalisis = function () {
-        if (document.getElementById('home-cronologia-periodo')) {
+        if (document.getElementById('sec-home')) {
             window.renderizarCronologiaHome();
         }
 
@@ -1636,6 +1676,8 @@
     };
 
     const conectarVistaAnalisis = () => {
+        asegurarControlPeriodoHome();
+
         if (typeof window.refrescarVistaActual === 'function' && !window.refrescarVistaActual._analisisHook) {
             const origRefrescar = window.refrescarVistaActual;
             const wrapped = function () {
