@@ -278,7 +278,7 @@
     // Compatibilidad con llamadas previas
     window.construirEstructuraAgrupadaDetalle = window.construirEstructuraAgrupadaCategoriaSubcategoria;
 
-    // 2. RENDERIZADO TABULAR AGRUPADO CON CONTRAER / EXPANDIR POR CATEGORÍA Y SUBCATEGORÍA
+    // 2. RENDERIZADO TABULAR AGRUPADO: FLECHITA SOLA Y TOTAL DE CATEGORÍA EN SU MISMO RENGLÓN
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
@@ -328,19 +328,20 @@
 
             html += `
                 <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase">
-                    <td colspan="6" class="py-2 px-4 text-left font-extrabold border-t border-white">
+                    <td colspan="4" class="py-2 px-4 text-left font-extrabold border-t border-white">
                         <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveCat}')"
                             class="inline-flex items-center gap-2 font-extrabold uppercase text-[#45423E] hover:opacity-80 cursor-pointer">
                             <span class="text-sm leading-none">${iconoCat}</span>
                             <strong>${catObj.categoria}</strong>
                         </button>
                     </td>
-                    <td class="py-2 px-3 text-right font-extrabold whitespace-nowrap border-t border-white">
-                        <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveCat}')"
-                            class="text-[10px] font-bold uppercase underline text-[#45423E] hover:opacity-75 cursor-pointer">
-                            ${catContraida ? 'EXTRAER' : 'CONTRAER'}
-                        </button>
+                    <td class="py-2 px-4 text-right font-bold uppercase text-[10px] text-stone-600 border-t border-white">
+                        TOTAL ${catObj.categoria}:
                     </td>
+                    <td class="py-2 px-3 text-right font-extrabold whitespace-nowrap border-t border-white">
+                        <strong>${fmtMXN(catObj.totalCategoria)}</strong>
+                    </td>
+                    <td class="py-2 px-3 border-t border-white"></td>
                 </tr>
             `;
 
@@ -352,7 +353,7 @@
 
                     html += `
                         <tr class="bg-[#E6DDD0] text-[#45423E] font-bold uppercase">
-                            <td colspan="4" class="py-2 px-5 text-left font-bold border-t border-white/80">
+                            <td colspan="4" class="py-2 px-6 text-left font-bold border-t border-white/80">
                                 <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveSub}')"
                                     class="inline-flex items-center gap-2 font-bold uppercase text-[#45423E] hover:opacity-80 cursor-pointer">
                                     <span class="text-xs leading-none">${iconoSub}</span>
@@ -365,12 +366,7 @@
                             <td class="py-2 px-3 text-right font-bold whitespace-nowrap border-t border-white/80">
                                 <strong>${fmtMXN(subObj.subtotalSubcategoria)}</strong>
                             </td>
-                            <td class="py-2 px-3 text-center whitespace-nowrap border-t border-white/80">
-                                <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveSub}')"
-                                    class="text-[10px] font-bold uppercase underline text-[#45423E] hover:opacity-75 cursor-pointer">
-                                    ${subContraida ? 'EXTRAER' : 'CONTRAER'}
-                                </button>
-                            </td>
+                            <td class="py-2 px-3 border-t border-white/80"></td>
                         </tr>
                     `;
 
@@ -409,16 +405,6 @@
                     }
                 });
             }
-
-            html += `
-                <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold">
-                    <td colspan="5" class="py-2 px-4 text-right font-extrabold uppercase border-t border-[#7E705B]/40">
-                        <strong>TOTAL ${catObj.categoria}:</strong>
-                    </td>
-                    <td class="py-2 px-3 text-right font-extrabold whitespace-nowrap border-t border-[#7E705B]/40"><strong>${fmtMXN(catObj.totalCategoria)}</strong></td>
-                    <td class="py-2 px-3 border-t border-[#7E705B]/40"></td>
-                </tr>
-            `;
         });
 
         html += `
