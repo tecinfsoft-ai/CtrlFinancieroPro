@@ -67,6 +67,9 @@ async function guardarRegistro(tipo) {
         return;
     }
 
+    const selectSubCat = document.getElementById(`${pref}-subcategoria`);
+    const textoSubCat = selectSubCat ? selectSubCat.value.trim().toUpperCase() : "";
+
     // 🛑 2. VALIDACIÓN DE DETALLE EXCLUSIVA PARA GASTOS
     const inputDesc = document.getElementById(`${pref}-desc`);
     const textoDesc = inputDesc ? inputDesc.value.trim().toUpperCase() : "";
@@ -79,6 +82,9 @@ async function guardarRegistro(tipo) {
 
     const inputLugar = document.getElementById(`${pref}-lugar`);
     const textoLugar = inputLugar ? inputLugar.value.trim().toUpperCase() : "";
+
+    const inputEvento = document.getElementById(`${pref}-evento`);
+    const textoEvento = inputEvento ? inputEvento.value.trim().toUpperCase() : "";
 
     // 📎 3. CAPTURA DE COMPROBANTES (Ticket, PDF y XML)
     const fileTicket = document.getElementById('file-ticket') ? document.getElementById('file-ticket').files[0] : null;
@@ -102,8 +108,10 @@ async function guardarRegistro(tipo) {
         fecha: document.getElementById(`${pref}-fecha`).value,
         cat: selectCat.value.trim().toUpperCase(),
         lugar: textoLugar,
+        evento: textoEvento,
         desc: textoDesc || 'SIN DETALLE',
         monto: montoPuro,
+        subcat: textoSubCat,
         ticket: comprobanteTicket,
         facturaPdf: comprobantePdf,
         facturaXml: comprobanteXml
@@ -133,7 +141,13 @@ async function guardarRegistro(tipo) {
 
         await inicializarSincronizacion();
         if (typeof refrescarVistaActual === 'function') refrescarVistaActual();
-        limpiarFormulario(tipo);
+
+        if (typeof window.limpiarSoloMontoYDetalle === 'function') {
+            window.limpiarSoloMontoYDetalle(tipo);
+            window.editandoId = null;
+        } else {
+            limpiarFormulario(tipo);
+        }
 
         if (document.getElementById('file-ticket')) document.getElementById('file-ticket').value = '';
         if (document.getElementById('file-pdf')) document.getElementById('file-pdf').value = '';
@@ -158,14 +172,14 @@ function limpiarFormulario(tipo) {
     }
 
     const pref = tipo === 'ingreso' ? 'in' : 'ex';
-    const campos = [`${pref}-categoria`, `${pref}-lugar`, `${pref}-desc`, `${pref}-monto-mask`, `${pref}-monto-hidden`];
+    const campos = [`${pref}-categoria`, `${pref}-subcategoria`, `${pref}-lugar`, `${pref}-evento`, `${pref}-desc`, `${pref}-monto-mask`, `${pref}-monto-hidden`];
 
     campos.forEach(id => {
         const el = document.getElementById(id);
         if (el) {
             if (id.includes('hidden')) {
                 el.value = 0;
-            } else if (id.includes('categoria')) {
+            } else if (id.includes('categoria') || id.includes('subcategoria')) {
                 el.selectedIndex = 0;
             } else {
                 el.value = "";
@@ -179,9 +193,9 @@ function limpiarFormulario(tipo) {
     const textoPdf = document.getElementById('textoPdfActual');
     const textoXml = document.getElementById('textoXmlActual');
 
-    if (textoTicket) textoTicket.innerHTML = `<span style="color: #6b7280; font-style: italic;">No hay archivo</span>`;
-    if (textoPdf) textoPdf.innerHTML = `<span style="color: #6b7280; font-style: italic;">No hay archivo</span>`;
-    if (textoXml) textoXml.innerHTML = `<span style="color: #6b7280; font-style: italic;">No hay archivo</span>`;
+    if (textoTicket) textoTicket.innerHTML = `<span style="color: #6b7280; font-style: italic;">NO HAY ARCHIVO</span>`;
+    if (textoPdf) textoPdf.innerHTML = `<span style="color: #6b7280; font-style: italic;">NO HAY ARCHIVO</span>`;
+    if (textoXml) textoXml.innerHTML = `<span style="color: #6b7280; font-style: italic;">NO HAY ARCHIVO</span>`;
 
     if (document.getElementById('file-ticket')) document.getElementById('file-ticket').value = '';
     if (document.getElementById('file-pdf')) document.getElementById('file-pdf').value = '';
@@ -189,7 +203,7 @@ function limpiarFormulario(tipo) {
 
     const btn = document.querySelector(`#sec-${tipo}s button[onclick^="guardarRegistro"]`);
     if (btn) {
-        btn.innerText = tipo === 'ingreso' ? "REGISTRAR INGRESO" : "REGISTRAR EGRESO";
+        btn.innerText = "GUARDAR REGISTRO";
         btn.classList.remove('ring-4', 'ring-amber-100', 'bg-amber-600', 'opacity-70');
         btn.disabled = false;
     }
@@ -364,14 +378,24 @@ function prepararEdicion(id, tipo) {
 
     const selectCat = document.getElementById(`${pref}-categoria`);
     setTimeout(() => {
-        if (selectCat) selectCat.value = mov.cat;
+        if (selectCat) {
+            selectCat.value = mov.cat;
+            if (typeof window.poblarSubcategoriasSelect === 'function') {
+                window.poblarSubcategoriasSelect(`${pref}-categoria`, `${pref}-subcategoria`, tipo.toUpperCase());
+            }
+            const selectSub = document.getElementById(`${pref}-subcategoria`);
+            if (selectSub && mov.subcat) selectSub.value = String(mov.subcat).toUpperCase();
+        }
     }, 200);
 
     if (document.getElementById(`${pref}-lugar`)) {
-        document.getElementById(`${pref}-lugar`).value = mov.lugar || '';
+        document.getElementById(`${pref}-lugar`).value = String(mov.lugar || '').toUpperCase();
+    }
+    if (document.getElementById(`${pref}-evento`)) {
+        document.getElementById(`${pref}-evento`).value = String(mov.evento || '').toUpperCase();
     }
     if (document.getElementById(`${pref}-desc`)) {
-        document.getElementById(`${pref}-desc`).value = mov.desc || '';
+        document.getElementById(`${pref}-desc`).value = String(mov.desc || '').toUpperCase();
     }
 
     const mask = document.getElementById(`${pref}-monto-mask`);
@@ -419,7 +443,7 @@ function prepararEdicion(id, tipo) {
                     </a>
                 `;
             } else {
-                span.innerHTML = `<span style="color: #6b7280; font-style: italic;">No hay archivo</span>`;
+                span.innerHTML = `<span style="color: #6b7280; font-style: italic;">NO HAY ARCHIVO</span>`;
             }
         }
     });
@@ -431,7 +455,7 @@ function cancelarEdicion(tipo) {
 
     const btn1 = document.querySelector(`#sec-${tipo}s button[onclick^="guardarRegistro"]`) || document.getElementById(`btn-guardar-${tipo}`);
     if (btn1) {
-        btn1.innerText = tipo === 'ingreso' ? "REGISTRAR INGRESO" : "REGISTRAR EGRESO";
+        btn1.innerText = "GUARDAR REGISTRO";
         btn1.classList.remove('ring-4', 'ring-amber-100', 'bg-amber-600');
     }
 
@@ -516,6 +540,9 @@ function cerrarSesion() {
     localStorage.removeItem('session_userName');
     localStorage.removeItem('ultima_seccion');
     localStorage.removeItem('financiero_state');
+    localStorage.removeItem('ctrl_filtros_ingreso');
+    localStorage.removeItem('ctrl_filtros_gasto');
+    localStorage.removeItem('ctrl_filtros_analisis');
 
     sessionStorage.clear();
 
@@ -571,7 +598,7 @@ function obtenerMovimientosFiltrados() {
 }
 
 // ========================================================
-// FUNCIÓN DE REPORTE FINANCIERO INTEGRADO (RESPETA LUGAR Y FECHAS)
+// FUNCIÓN DE REPORTE FINANCIERO INTEGRADO (RESPETA LUGAR, EVENTO Y FECHAS)
 // ========================================================
 async function exportarFiltradoXLSX(tipo) {
     mostrarSpinnerGlobal();
@@ -581,6 +608,7 @@ async function exportarFiltradoXLSX(tipo) {
         const fechaInicioStr = document.getElementById(`${pref}-fecha-inicio`)?.value || window.AppState?.filtrosActuales?.inicio;
         const fechaFinStr = document.getElementById(`${pref}-fecha-fin`)?.value || window.AppState?.filtrosActuales?.fin;
         const lugarSeleccionado = String(document.getElementById(`${pref}-filtro-lugar`)?.value || '').trim().toUpperCase();
+        const eventoSeleccionado = String(document.getElementById(`${pref}-filtro-evento`)?.value || '').trim().toUpperCase();
 
         const listaGeneral = window.AppState?.movimientos || window.movimientos || [];
 
@@ -591,6 +619,11 @@ async function exportarFiltradoXLSX(tipo) {
             if (lugarSeleccionado) {
                 const lugarMov = String(m.lugar || '').trim().toUpperCase();
                 if (lugarMov !== lugarSeleccionado) return false;
+            }
+
+            if (eventoSeleccionado) {
+                const eventoMov = String(m.evento || '').trim().toUpperCase();
+                if (eventoMov !== eventoSeleccionado) return false;
             }
 
             if (fechaInicioStr || fechaFinStr) {
@@ -604,7 +637,7 @@ async function exportarFiltradoXLSX(tipo) {
         });
 
         if (!filtrados.length) {
-            alert(`Sin movimientos de ${tipo} para el periodo/lugar seleccionado.`);
+            alert(`Sin movimientos de ${tipo} para el periodo/filtro seleccionado.`);
             return;
         }
 
@@ -617,15 +650,16 @@ async function exportarFiltradoXLSX(tipo) {
         let filaFil = 1;
 
         const subtituloLugar = lugarSeleccionado ? ` | LUGAR: ${lugarSeleccionado}` : '';
+        const subtituloEvento = eventoSeleccionado ? ` | EVENTO: ${eventoSeleccionado}` : '';
         const periodoTexto = `DEL ${fechaInicio.toLocaleDateString('es-MX', {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
         }).toUpperCase()} AL ${fechaFin.toLocaleDateString('es-MX', {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-        }).toUpperCase()}${subtituloLugar}`;
+        }).toUpperCase()}${subtituloLugar}${subtituloEvento}`;
 
-        filaFil = Encabezado(ws, "DETALLE DE " + tipo.toUpperCase(), filaFil);
-        filaFil = Encabezado(ws, periodoTexto, filaFil);
-        filaFil = Encabezado(ws, "GENERADO EL " + ahora.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }), filaFil);
+        filaFil = Encabezado(ws, "DETALLE DE " + tipo.toUpperCase(), filaFil, 5);
+        filaFil = Encabezado(ws, periodoTexto, filaFil, 5);
+        filaFil = Encabezado(ws, "GENERADO EL " + ahora.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }), filaFil, 5);
         filaFil++;
 
         if (typeof llenarTablaDetalle === 'function') {
@@ -696,9 +730,9 @@ window.generarLibroContable = async function () {
     // --- PESTAÑA 1: ESTADO DE RESULTADOS (ORDEN CONTABLE) ---
     const sheetER = workbook.addWorksheet('Estado de Resultados');
     let filaER = 1;
-    filaER = Encabezado(sheetER, "ESTADO DE RESULTADOS", filaER);
-    filaER = Encabezado(sheetER, "PERIODO " + periodoTexto, filaER);
-    filaER = Encabezado(sheetER, "GENERADO EL " + fechaReporteFormateada + " | EXPRESADO EN MXN", filaER);
+    filaER = Encabezado(sheetER, "ESTADO DE RESULTADOS", filaER, 2);
+    filaER = Encabezado(sheetER, "PERIODO " + periodoTexto, filaER, 2);
+    filaER = Encabezado(sheetER, "GENERADO EL " + fechaReporteFormateada + " | EXPRESADO EN MXN", filaER, 2);
     filaER++;
 
     const resumirPorCategoria = (lista) => {
@@ -767,9 +801,9 @@ window.generarLibroContable = async function () {
     // --- PESTAÑA 2: BALANCE GENERAL (ORDEN CONTABLE) ---
     const sheetBG = workbook.addWorksheet('Balance General');
     let filaBG = 1;
-    filaBG = Encabezado(sheetBG, "BALANCE GENERAL", filaBG);
-    filaBG = Encabezado(sheetBG, "CORTE AL " + formatearFechaLarga(fechaFin), filaBG);
-    filaBG = Encabezado(sheetBG, "GENERADO EL " + fechaReporteFormateada + " | EXPRESADO EN MXN", filaBG);
+    filaBG = Encabezado(sheetBG, "BALANCE GENERAL", filaBG, 2);
+    filaBG = Encabezado(sheetBG, "CORTE AL " + formatearFechaLarga(fechaFin), filaBG, 2);
+    filaBG = Encabezado(sheetBG, "GENERADO EL " + fechaReporteFormateada + " | EXPRESADO EN MXN", filaBG, 2);
     filaBG++;
 
     let ingHist = 0, gasHist = 0;
@@ -827,9 +861,9 @@ window.generarLibroContable = async function () {
     // --- PESTAÑA 3: INGRESOS ---
     const wsIng = workbook.addWorksheet('Ingresos');
     let filaIng = 1;
-    filaIng = Encabezado(wsIng, "DETALLE DE INGRESOS", filaIng);
-    filaIng = Encabezado(wsIng, "PERIODO " + periodoTexto, filaIng);
-    filaIng = Encabezado(wsIng, "GENERADO EL " + fechaReporteFormateada, filaIng);
+    filaIng = Encabezado(wsIng, "DETALLE DE INGRESOS", filaIng, 5);
+    filaIng = Encabezado(wsIng, "PERIODO " + periodoTexto, filaIng, 5);
+    filaIng = Encabezado(wsIng, "GENERADO EL " + fechaReporteFormateada, filaIng, 5);
     filaIng++;
     if (typeof llenarTablaDetalle === 'function') {
         llenarTablaDetalle(wsIng, filtrados.filter(m => m.tipo === 'ingreso'), filaIng);
@@ -838,9 +872,9 @@ window.generarLibroContable = async function () {
     // --- PESTAÑA 4: GASTOS ---
     const wsGas = workbook.addWorksheet('Gastos');
     let filaGas = 1;
-    filaGas = Encabezado(wsGas, "DETALLE DE GASTOS", filaGas);
-    filaGas = Encabezado(wsGas, "PERIODO " + periodoTexto, filaGas);
-    filaGas = Encabezado(wsGas, "GENERADO EL " + fechaReporteFormateada, filaGas);
+    filaGas = Encabezado(wsGas, "DETALLE DE GASTOS", filaGas, 5);
+    filaGas = Encabezado(wsGas, "PERIODO " + periodoTexto, filaGas, 5);
+    filaGas = Encabezado(wsGas, "GENERADO EL " + fechaReporteFormateada, filaGas, 5);
     filaGas++;
     if (typeof llenarTablaDetalle === 'function') {
         llenarTablaDetalle(wsGas, filtrados.filter(m => m.tipo === 'gasto'), filaGas);
@@ -856,12 +890,12 @@ window.generarLibroContable = async function () {
 window.exportarFiltradoXLSX = exportarFiltradoXLSX;
 
 // ========================================================
-// TABLA DETALLE EN EXCEL (FECHA | LUGAR | DETALLE | MONTO)
+// TABLA DETALLE EN EXCEL (FECHA | LUGAR | EVENTO | DETALLE | MONTO)
 // ========================================================
 function llenarTablaDetalle(ws, datos, filaLle) {
     ws.views = [{ showGridLines: false }];
     const head = ws.getRow(filaLle);
-    head.values = ['FECHA', 'LUGAR', 'DETALLE', 'MONTO'];
+    head.values = ['FECHA', 'LUGAR', 'EVENTO', 'DETALLE', 'MONTO'];
 
     head.eachCell(c => {
         c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -910,13 +944,13 @@ function llenarTablaDetalle(ws, datos, filaLle) {
         const items = grupos.get(categoria);
 
         const filaCat = ws.getRow(filaLle);
-        filaCat.values = [categoria, '', '', ''];
+        filaCat.values = [categoria, '', '', '', ''];
         filaCat.eachCell({ includeEmpty: true }, (cell, colNumber) => {
             cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9CFC1' } };
             cell.alignment = {
                 vertical: 'middle',
-                horizontal: colNumber === 4 ? 'right' : 'left'
+                horizontal: colNumber === 5 ? 'right' : 'left'
             };
         });
         filaCat.commit();
@@ -954,7 +988,7 @@ function llenarTablaDetalle(ws, datos, filaLle) {
 
             if (movs.length > 1) {
                 const filaAcum = ws.getRow(filaLle);
-                filaAcum.values = ['', '', desc, subtotalDesc];
+                filaAcum.values = ['', '', '', desc, subtotalDesc];
 
                 filaAcum.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                     cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
@@ -964,8 +998,8 @@ function llenarTablaDetalle(ws, datos, filaLle) {
                         bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } }
                     };
 
-                    if (colNumber === 3) cell.alignment = { horizontal: 'left', vertical: 'middle' };
-                    if (colNumber === 4) {
+                    if (colNumber === 4) cell.alignment = { horizontal: 'left', vertical: 'middle' };
+                    if (colNumber === 5) {
                         cell.numFmt = '"$"#,##0.00';
                         cell.alignment = { horizontal: 'right', vertical: 'middle' };
                     }
@@ -980,8 +1014,10 @@ function llenarTablaDetalle(ws, datos, filaLle) {
                 const montoNum = Number(d.monto) || 0;
                 const fechaFormateada = formatearFechaCorta(d.fecha);
                 const lugarTexto = String(d.lugar || '').trim().toUpperCase() || '-';
+                const eventoTexto = String(d.evento || '').trim().toUpperCase() || '-';
+                const subcatTexto = d.subcat ? ` [${String(d.subcat).trim().toUpperCase()}]` : '';
 
-                r.values = [fechaFormateada, lugarTexto, desc, montoNum];
+                r.values = [fechaFormateada, lugarTexto, eventoTexto, `${desc}${subcatTexto}`, montoNum];
 
                 const colorFila = (contadorFilaVisual % 2 === 0) ? 'FFF2ECE5' : 'FFB9AB97';
                 contadorFilaVisual++;
@@ -992,9 +1028,8 @@ function llenarTablaDetalle(ws, datos, filaLle) {
                     cell.border = { bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } } };
 
                     if (colNumber === 1) cell.alignment = { horizontal: 'center', vertical: 'middle' };
-                    if (colNumber === 2) cell.alignment = { horizontal: 'left', vertical: 'middle' };
-                    if (colNumber === 3) cell.alignment = { horizontal: 'left', vertical: 'middle' };
-                    if (colNumber === 4) {
+                    if (colNumber === 2 || colNumber === 3 || colNumber === 4) cell.alignment = { horizontal: 'left', vertical: 'middle' };
+                    if (colNumber === 5) {
                         cell.numFmt = '"$"#,##0.00';
                         cell.alignment = { horizontal: 'right', vertical: 'middle' };
                     }
@@ -1008,7 +1043,7 @@ function llenarTablaDetalle(ws, datos, filaLle) {
         sumatoriaTotalesCategorias += totalCategoria;
 
         const filaSubtotal = ws.getRow(filaLle);
-        filaSubtotal.values = ['', '', `TOTAL ${categoria}:`, totalCategoria];
+        filaSubtotal.values = ['', '', '', `TOTAL ${categoria}:`, totalCategoria];
         filaSubtotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
             cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD2C6B6' } };
@@ -1017,8 +1052,8 @@ function llenarTablaDetalle(ws, datos, filaLle) {
                 bottom: { style: 'thin', color: { argb: 'FF7E705B' } }
             };
 
-            if (colNumber === 3) cell.alignment = { horizontal: 'right', vertical: 'middle' };
-            if (colNumber === 4) {
+            if (colNumber === 4) cell.alignment = { horizontal: 'right', vertical: 'middle' };
+            if (colNumber === 5) {
                 cell.numFmt = '"$"#,##0.00';
                 cell.alignment = { horizontal: 'right', vertical: 'middle' };
             }
@@ -1029,7 +1064,7 @@ function llenarTablaDetalle(ws, datos, filaLle) {
     });
 
     const filaTotal = ws.getRow(filaLle);
-    filaTotal.values = ['', '', 'TOTAL:', sumatoriaTotalesCategorias];
+    filaTotal.values = ['', '', '', 'TOTAL:', sumatoriaTotalesCategorias];
 
     filaTotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
         cell.font = { bold: true, size: 12, color: { argb: 'FF45423E' } };
@@ -1039,8 +1074,8 @@ function llenarTablaDetalle(ws, datos, filaLle) {
             bottom: { style: 'double', color: { argb: 'FF7E705B' } }
         };
 
-        if (colNumber === 3) cell.alignment = { horizontal: 'right', vertical: 'middle' };
-        if (colNumber === 4) {
+        if (colNumber === 4) cell.alignment = { horizontal: 'right', vertical: 'middle' };
+        if (colNumber === 5) {
             cell.numFmt = '"$"#,##0.00';
             cell.alignment = { horizontal: 'right', vertical: 'middle' };
         }
@@ -1050,9 +1085,10 @@ function llenarTablaDetalle(ws, datos, filaLle) {
     filaLle++;
 
     ws.getColumn(1).width = 18;
-    ws.getColumn(2).width = 24;
-    ws.getColumn(3).width = 38;
-    ws.getColumn(4).width = 20;
+    ws.getColumn(2).width = 22;
+    ws.getColumn(3).width = 24;
+    ws.getColumn(4).width = 38;
+    ws.getColumn(5).width = 20;
 }
 
 window.llenarTablaDetalle = llenarTablaDetalle;
@@ -1060,8 +1096,9 @@ window.llenarTablaDetalle = llenarTablaDetalle;
 // ==========================================
 // --- FUNCIONES AUXILIARES PARA EXCEL ---
 // ==========================================
-function Encabezado(ws, texto, fila) {
-    ws.mergeCells(`A${fila}:D${fila}`);
+function Encabezado(ws, texto, fila, numCols = 5) {
+    const colFin = String.fromCharCode(64 + Math.max(2, numCols));
+    ws.mergeCells(`A${fila}:${colFin}${fila}`);
     const cell = ws.getCell(`A${fila}`);
     cell.value = texto.toUpperCase();
     cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF45423E' } };
@@ -1070,11 +1107,6 @@ function Encabezado(ws, texto, fila) {
 
     ws.views = [{ showGridLines: true }];
     ws.getRow(fila).height = 25;
-
-    ws.getColumn('A').width = 35;
-    ws.getColumn('B').width = 22;
-    ws.getColumn('C').width = 15;
-    ws.getColumn('D').width = 15;
 
     return fila + 1;
 }
