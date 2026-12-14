@@ -1,4 +1,4 @@
-<section id="sec-gastos" class="-mt-20 space-y-8">
+<section id="sec-gastos" class="-mt-20 space-y-8 uppercase">
     <!-- TÍTULO PRINCIPAL CENTRADO -->
     <div class="text-center">
         <h2 class="text-2xl font-bold text-stone-800 uppercase tracking-wide">GASTOS</h2>
@@ -8,38 +8,38 @@
     <!-- SECCIÓN 1: CAPTURA HORIZONTAL (ARRIBA)     -->
     <!-- ========================================== -->
     <div>
-        <div class="flex items-center justify-between mb-3 px-1">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3 px-1">
             <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500">
                 CAPTURA
             </h3>
             <span class="text-[11px] text-stone-400">
-                Tip: Usa <strong class="text-stone-600">Lugar y Fecha del Evento</strong> para cargar varias partidas sin repetir datos
+                USA <strong class="text-stone-600">LUGAR Y FECHA DEL EVENTO</strong> PARA CARGAR VARIAS PARTIDAS SIN REPETIR DATOS
             </span>
         </div>
 
         <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
             <h2 class="text-lg font-semibold mb-5 italic text-stone-700">DATOS DEL MOVIMIENTO</h2>
 
-            <!-- ENCABEZADO DE EVENTO (OPCIONAL PARA AGRUPAR MÚLTIPLES GASTOS) -->
+            <!-- ENCABEZADO DEL EVENTO (LUGAR + EVENTO FECHA) -->
             <div class="bg-stone-50/90 p-4 rounded-xl border border-stone-200 mb-5">
                 <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
                     <span class="text-[11px] font-bold uppercase tracking-wider text-stone-600">
-                        Encabezado del Evento (Agrupar múltiples gastos)
+                        ENCABEZADO DEL EVENTO (AGRUPAR MÚLTIPLES GASTOS)
                     </span>
                     <button type="button" onclick="limpiarEncabezadoEvento()"
-                        class="text-[11px] font-semibold text-stone-500 hover:text-stone-800 underline">
-                        Limpiar evento
+                        class="text-[11px] font-bold uppercase text-stone-500 hover:text-stone-800 underline">
+                        LIMPIAR EVENTO
                     </button>
                 </div>
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
                     <div>
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Lugar del Evento</label>
-                        <input type="text" id="ex-evento-lugar" placeholder="EJ. OBREGÓN / HERMOSILLO"
-                            oninput="sincronizarLugarEvento(this.value)"
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">LUGAR DEL EVENTO</label>
+                        <input type="text" id="ex-evento-lugar" placeholder="LUGAR DEL EVENTO"
+                            oninput="this.value = this.value.toUpperCase(); sincronizarLugarEvento(this.value)"
                             class="w-full p-3 rounded-xl bg-white outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
                     </div>
                     <div>
-                        <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Fecha del Evento</label>
+                        <label class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">EVENTO FECHA</label>
                         <input type="date" id="ex-evento-fecha"
                             onchange="sincronizarFechaEvento(this.value)"
                             class="w-full p-3 rounded-xl bg-white outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors">
@@ -47,60 +47,62 @@
                     <div>
                         <button type="button" onclick="agregarPartidaEvento()"
                             class="w-full bg-stone-800 hover:bg-stone-700 text-white py-3 px-4 rounded-xl font-bold uppercase text-xs tracking-wider transition-all">
-                            + Agregar Partida al Evento
+                            + AGREGAR PARTIDA AL EVENTO
                         </button>
                     </div>
                 </div>
             </div>
 
-            <!-- FILA 1 HORIZONTAL: Fecha, Categoría, Subcategoría -->
+            <!-- FILA 1: LUGAR, EVENTO FECHA, CATEGORÍA -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Fecha</label>
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">LUGAR</label>
+                    <input type="text" id="ex-lugar" placeholder="LUGAR"
+                        oninput="this.value = this.value.toUpperCase()"
+                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
+                </div>
+
+                <div>
+                    <label
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">EVENTO FECHA</label>
                     <input type="date" id="ex-fecha"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
 
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Categoría</label>
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">CATEGORÍA</label>
                     <select id="ex-categoria"
-                        onchange="if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('ex-categoria', 'ex-subcategoria', 'Gasto')"
+                        onchange="if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('ex-categoria', 'ex-subcategoria', 'GASTO')"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
                         <option value="">SELECCIONAR CATEGORÍA</option>
                     </select>
                 </div>
+            </div>
 
+            <!-- FILA 2: SUBCATEGORÍA, DETALLE, MONTO -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Subcategoría</label>
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">SUBCATEGORÍA</label>
                     <select id="ex-subcategoria"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
                         <option value="">SELECCIONAR SUBCATEGORÍA</option>
                     </select>
                 </div>
-            </div>
-
-            <!-- FILA 2 HORIZONTAL: Lugar, Detalle, Monto -->
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
-                <div>
-                    <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Lugar</label>
-                    <input type="text" id="ex-lugar" placeholder="LUGAR"
-                        class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
-                </div>
 
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Detalle</label>
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">DETALLE</label>
                     <input type="text" id="ex-desc" placeholder="DETALLE"
+                        oninput="this.value = this.value.toUpperCase()"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
 
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">Monto</label>
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">MONTO</label>
                     <input type="text" id="ex-monto-mask" oninput="formatCurrency(this, 'ex-monto-hidden')"
                         placeholder="$ 0.00 MXN"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-base font-semibold input-mxn border border-stone-200 focus:border-stone-400 transition-colors">
@@ -113,7 +115,7 @@
                 class="mb-5 bg-stone-50 border border-stone-200 rounded-xl p-4">
                 <div class="flex items-center justify-between mb-2">
                     <span class="text-xs font-bold uppercase tracking-wider text-stone-600">
-                        Partidas listas para guardar en el evento
+                        PARTIDAS LISTAS PARA GUARDAR EN EL EVENTO
                     </span>
                     <span id="total-partidas-evento" class="text-xs font-bold text-stone-700">$ 0.00 MXN</span>
                 </div>
@@ -123,34 +125,33 @@
             <!-- FILA 3 HORIZONTAL: Comprobantes y Facturación en 3 columnas -->
             <div class="border-t border-stone-200 pt-4">
                 <label class="block text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
-                    Comprobantes y/o Facturación
+                    COMPROBANTES Y/O FACTURACIÓN
                 </label>
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
                     <!-- CAMPO TICKET -->
                     <div class="bg-stone-50/70 p-3 rounded-xl border border-stone-200/80">
-                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">Ticket 🎫</label>
+                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">TICKET 🎫</label>
                         <div class="mb-1.5 text-xs">
-                            <span style="color: #6b7280; font-style: italic;" id="textoTicketActual">No hay
-                                archivo</span>
+                            <span style="color: #6b7280; font-style: italic;" id="textoTicketActual">NO HAY ARCHIVO</span>
                         </div>
                         <input type="file" id="file-ticket" class="form-control w-full text-xs">
                     </div>
 
                     <!-- CAMPO FACTURA PDF -->
                     <div class="bg-stone-50/70 p-3 rounded-xl border border-stone-200/80">
-                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">Factura PDF 📄</label>
+                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">FACTURA PDF 📄</label>
                         <div class="mb-1.5 text-xs">
-                            <span style="color: #6b7280; font-style: italic;" id="textoPdfActual">No hay archivo</span>
+                            <span style="color: #6b7280; font-style: italic;" id="textoPdfActual">NO HAY ARCHIVO</span>
                         </div>
                         <input type="file" id="file-pdf" class="form-control w-full text-xs">
                     </div>
 
                     <!-- CAMPO FACTURA XML -->
                     <div class="bg-stone-50/70 p-3 rounded-xl border border-stone-200/80">
-                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">Factura XML 📦</label>
+                        <label class="form-label text-xs font-bold text-stone-700 block mb-1">FACTURA XML 📦</label>
                         <div class="mb-1.5 text-xs">
-                            <span style="color: #6b7280; font-style: italic;" id="textoXmlActual">No hay archivo</span>
+                            <span style="color: #6b7280; font-style: italic;" id="textoXmlActual">NO HAY ARCHIVO</span>
                         </div>
                         <input type="file" id="file-xml" class="form-control w-full text-xs">
                     </div>
@@ -161,17 +162,17 @@
             <div class="border-t border-stone-200 pt-4 mt-5 flex flex-wrap justify-end gap-3">
                 <button id="btn-cancelar-gasto" onclick="cancelarEdicion('gasto')" style="display: none;"
                     class="px-6 bg-gray-300 text-gray-700 py-3.5 rounded-xl font-bold uppercase text-xs tracking-widest transition-all hover:bg-gray-400">
-                    Cancelar
+                    CANCELAR
                 </button>
 
                 <button id="btn-guardar-evento-gastos" onclick="guardarEventoGastos()" style="display: none;"
                     class="w-full md:w-auto bg-stone-800 hover:bg-stone-700 text-white py-3.5 px-6 rounded-xl font-bold uppercase text-xs tracking-widest transition-all shadow-sm">
-                    Guardar Evento Completo
+                    GUARDAR EVENTO COMPLETO
                 </button>
 
                 <button id="btn-guardar-gasto" onclick="guardarRegistro('gasto')"
                     class="w-full md:w-auto md:min-w-[260px] bg-[#D6C7B3] hover:bg-[#c8b69e] text-white py-3.5 px-8 rounded-xl font-bold uppercase text-xs tracking-widest transition-all shadow-sm">
-                    Guardar Registro
+                    GUARDAR REGISTRO
                 </button>
             </div>
         </div>
@@ -185,7 +186,7 @@
             <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500">
                 HISTORIAL DE GASTOS
             </h3>
-            <span id="count-ex" class="text-xs font-bold uppercase text-stone-400">0 Movimientos</span>
+            <span id="count-ex" class="text-xs font-bold uppercase text-stone-400">0 MOVIMIENTOS</span>
         </div>
 
         <!-- Barra de Filtros horizontal -->
@@ -228,7 +229,7 @@
                     <!-- Botón Exportar -->
                     <button id="btn-exportar-gasto" onclick="exportarFiltradoXLSX('gasto')"
                         class="flex items-center gap-1.5 bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 px-4 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm transition-all">
-                        <span>📊</span> Exportar
+                        <span>📊</span> EXPORTAR
                     </button>
                 </div>
             </div>
