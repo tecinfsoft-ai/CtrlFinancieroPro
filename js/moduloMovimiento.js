@@ -1,5 +1,5 @@
 // ========================================================
-// MÓDULO UNIFICADO DE MOVIMIENTOS (moduloMovimientos.js)
+// MÓDULO UNIFICADO DE MOVIMIENTOS (moduloMovimiento.js)
 // Soporta 'ingreso' y 'gasto' recibiendo el origen
 // ========================================================
 (function () {
@@ -216,7 +216,7 @@
         return { categorias, granTotal };
     };
 
-    // 2. RENDERIZADO TABULAR AGRUPADO CON COLUMNA EVENTO
+    // 2. RENDERIZADO TABULAR AGRUPADO CON FILAS UNIFORMES COLOR CLARITO (#F2ECE5)
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
@@ -267,8 +267,6 @@
                 </tr>
             `;
 
-            let filaVisual = 0;
-
             catObj.bloquesConcepto.forEach(bloque => {
                 if (bloque.esRepetido) {
                     html += `
@@ -284,9 +282,7 @@
                 }
 
                 bloque.movimientos.forEach(mov => {
-                    const bgClase = filaVisual % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
-                    filaVisual++;
-
+                    const bgClase = 'bg-[#F2ECE5]';
                     const lugarMostrar = String(mov.lugar || '').trim().toUpperCase() || '-';
                     const eventoMostrar = String(mov.evento || '').trim().toUpperCase() || '-';
                     const subcatTag = mov.subcat ? ` <span class="text-[10px] text-stone-500">[${String(mov.subcat).toUpperCase()}]</span>` : '';
@@ -361,7 +357,7 @@
         const fechaInicioISO = normalizarAFechaISO(document.getElementById(`${p}-fecha-inicio`)?.value);
         const fechaFinISO = normalizarAFechaISO(document.getElementById(`${p}-fecha-fin`)?.value);
 
-        // 1. Filtrar primero por el rango de fechas indicado (DEL / AL)
+        // 1. Filtrar primero por rango DEL / AL
         const movimientosEnPeriodo = movimientosTipo.filter(m => {
             const fechaMovISO = normalizarAFechaISO(m.fecha);
             if (!fechaMovISO) return false;
@@ -396,7 +392,7 @@
             }
         }
 
-        // 3. Poblar EVENTO solo con los eventos presentes en el periodo (y lugar si aplica)
+        // 3. Poblar EVENTO solo con los eventos presentes en el periodo
         const eventoGuardado = String(ESTADO_FILTROS[cfg.tipo]?.evento || '').trim().toUpperCase();
         const selectEvento = document.getElementById(`${p}-filtro-evento`);
         let eventoSeleccionado = '';
@@ -428,7 +424,7 @@
 
         guardarFiltrosPorOrigen(cfg.tipo);
 
-        // 4. Aplicar lugar y evento ya validados contra el periodo
+        // 4. Aplicar lugar y evento validados contra el periodo
         const filtrados = movimientosEnPeriodo.filter(m => {
             if (lugarSeleccionado) {
                 const lugarMov = String(m.lugar || '').trim().toUpperCase();
@@ -579,7 +575,6 @@
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
 
-        // Borrar la cookie de contexto del usuario para esta pestaña
         const usuario = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase().trim();
         const claveCookie = `ctrlfin_${usuario}_${p}_contexto`;
         document.cookie = `${encodeURIComponent(claveCookie)}=;expires=Thu, 01 Jan 1970 00:00:00 GMT;path=/;SameSite=Lax`;
@@ -845,14 +840,14 @@
         }
     };
 
-    const poblarLugaresAnalisis = (todos) => {
+    const poblarLugaresAnalisis = (movimientosPeriodo) => {
         const sel = document.getElementById('an-filtro-lugar');
         if (!sel) return;
 
         const prev = String(sel.value || filtroAnEstado.lugar || '').trim().toUpperCase();
         const lugares = Array.from(
             new Set(
-                (todos || [])
+                (movimientosPeriodo || [])
                     .map(m => String(m?.lugar || '').trim().toUpperCase())
                     .filter(Boolean)
             )
@@ -981,14 +976,24 @@
         if (iniEl && !iniEl.value && filtroAnEstado.inicio) iniEl.value = filtroAnEstado.inicio;
         if (finEl && !finEl.value && filtroAnEstado.fin) finEl.value = filtroAnEstado.fin;
 
-        poblarLugaresAnalisis(todos);
-        window.guardarFiltrosAnalisis();
-
-        const lugarSel = String(document.getElementById('an-filtro-lugar')?.value || filtroAnEstado.lugar || '').trim().toUpperCase();
         const iniStr = iniEl?.value || window.AppState?.filtrosActuales?.inicio || '';
         const finStr = finEl?.value || window.AppState?.filtrosActuales?.fin || '';
         const fIni = aFecha(iniStr, false);
         const fFin = aFecha(finStr, true);
+
+        const enPeriodo = todos.filter(m => {
+            if (!m || !m.fecha) return false;
+            const fm = aFecha(m.fecha, false);
+            if (!fm) return false;
+            if (fIni && fm < fIni) return false;
+            if (fFin && fm > fFin) return false;
+            return true;
+        });
+
+        poblarLugaresAnalisis(enPeriodo);
+        window.guardarFiltrosAnalisis();
+
+        const lugarSel = String(document.getElementById('an-filtro-lugar')?.value || filtroAnEstado.lugar || '').trim().toUpperCase();
 
         const lblPeriodo = document.getElementById('an-tab-periodo');
         if (lblPeriodo) {
@@ -996,16 +1001,11 @@
             lblPeriodo.textContent = lugarSel ? `${textoRango} · ${lugarSel}` : textoRango;
         }
 
-        const filtrados = todos.filter(m => {
-            if (!m || !m.fecha) return false;
+        const filtrados = enPeriodo.filter(m => {
             if (lugarSel) {
                 const lugarMov = String(m.lugar || '').trim().toUpperCase();
                 if (lugarMov !== lugarSel) return false;
             }
-            const fm = aFecha(m.fecha, false);
-            if (!fm) return false;
-            if (fIni && fm < fIni) return false;
-            if (fFin && fm > fFin) return false;
             return true;
         });
 
@@ -1021,7 +1021,7 @@
             insertarIndicadorAntesDeFecha(contCrono, filtrados);
         }
 
-        // 2. ESTADO DE RESULTADOS
+        // 2. ESTADO DE RESULTADOS (FILAS CLARITAS UNIFORMES #F2ECE5)
         const panelER = document.getElementById('panel-an-er');
         if (panelER) {
             const resumir = (lista) => {
@@ -1042,10 +1042,9 @@
                 </tr>
             `;
             if (rIng.length) {
-                rIng.forEach(([cat, val], i) => {
-                    const bg = i % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
+                rIng.forEach(([cat, val]) => {
                     rows += `
-                        <tr class="${bg} text-[#45423E] hover:brightness-95 transition-all border-t border-white">
+                        <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white">
                             <td class="py-2.5 px-4 text-left font-medium uppercase">${cat}</td>
                             <td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(val)}</td>
                         </tr>
@@ -1069,10 +1068,9 @@
                 </tr>
             `;
             if (rGas.length) {
-                rGas.forEach(([cat, val], i) => {
-                    const bg = i % 2 === 0 ? 'bg-[#F2ECE5]' : 'bg-[#E6DDD0]';
+                rGas.forEach(([cat, val]) => {
                     rows += `
-                        <tr class="${bg} text-[#45423E] hover:brightness-95 transition-all border-t border-white">
+                        <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white">
                             <td class="py-2.5 px-4 text-left font-medium uppercase">${cat}</td>
                             <td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(val)}</td>
                         </tr>
@@ -1112,7 +1110,7 @@
             `;
         }
 
-        // 3. BALANCE GENERAL
+        // 3. BALANCE GENERAL (FILAS CLARITAS UNIFORMES #F2ECE5)
         const panelBG = document.getElementById('panel-an-bg');
         if (panelBG) {
             const ingHist = todos.filter(m => String(m.tipo || '').toLowerCase() === 'ingreso').reduce((s, m) => s + (Number(m.monto) || 0), 0);
@@ -1141,7 +1139,7 @@
 
                             <tr class="bg-[#D9CFC1] text-[#45423E] font-bold uppercase border-t border-white"><td colspan="2" class="py-2 px-4 text-left">CAPITAL CONTABLE</td></tr>
                             <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">Ingresos Acumulados</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(ingHist)}</td></tr>
-                            <tr class="bg-[#E6DDD0] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">(-) Gastos Acumulados</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(-1 * gasHist)}</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">(-) Gastos Acumulados</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(-1 * gasHist)}</td></tr>
                             <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all font-bold border-t border-white"><td class="py-2.5 px-4 text-left uppercase">${resAcum >= 0 ? 'UTILIDAD NETA ACUMULADA' : 'PÉRDIDA NETA ACUMULADA'}</td><td class="py-2.5 px-4 text-right">${fmtMXN(resAcum)}</td></tr>
                             <tr class="bg-[#D2C6B6] text-[#45423E] font-bold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right">TOTAL CAPITAL CONTABLE:</td><td class="py-2 px-4 text-right">${fmtMXN(resAcum)}</td></tr>
 
