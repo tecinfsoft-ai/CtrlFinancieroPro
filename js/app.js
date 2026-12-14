@@ -43,8 +43,8 @@ document.addEventListener('DOMContentLoaded', async () => {
             if (parsed.categorias) window.AppState.categorias = parsed.categorias;
             if (parsed.subcategorias) window.AppState.subcategorias = parsed.subcategorias;
             if (parsed.filtrosActuales) window.AppState.filtrosActuales = parsed.filtrosActuales;
-        } catch (e) {
-            console.error("Error al recuperar estado:", e);
+        } catch (_err) {
+            // Estado local no válido; se continuará con valores por defecto
         }
     }
 
@@ -167,11 +167,11 @@ async function showSection(sectionId) {
 
                 if (mesHomeEl && mesGuardado !== null) {
                     mesHomeEl.value = mesGuardado;
-                    window.AppState.filtrosActuales.mes = parseInt(mesGuardado);
+                    window.AppState.filtrosActuales.mes = parseInt(mesGuardado, 10);
                 }
                 if (anioHomeEl && anioGuardado !== null) {
                     anioHomeEl.value = anioGuardado;
-                    window.AppState.filtrosActuales.año = parseInt(anioGuardado);
+                    window.AppState.filtrosActuales.año = parseInt(anioGuardado, 10);
                 }
 
                 inicializarFuncionesPorSeccion(sectionId);
@@ -180,6 +180,9 @@ async function showSection(sectionId) {
                 setTimeout(() => {
                     if (typeof actualizarGraficoDistribucion === 'function') {
                         actualizarGraficoDistribucion();
+                    }
+                    if (typeof window.renderizarCronologiaHome === 'function') {
+                        window.renderizarCronologiaHome();
                     }
                 }, 200);
             }
@@ -251,10 +254,9 @@ async function showSection(sectionId) {
             }, 150);
         });
 
-    } catch (error) {
-        if (loadId === currentLoadId) {
-            console.error("Error al cargar la sección:", error);
-            if (typeof toggleLoading === 'function') toggleLoading(false);
+    } catch (_err) {
+        if (loadId === currentLoadId && typeof toggleLoading === 'function') {
+            toggleLoading(false);
         }
     }
 }
@@ -344,6 +346,7 @@ function inicializarFuncionesPorSeccion(sectionId) {
         if (typeof actualizarFechaHeader === 'function') actualizarFechaHeader();
         window.ultimaCarga = { i: -1, g: -1 };
         if (typeof actualizarGraficoDistribucion === 'function') actualizarGraficoDistribucion();
+        if (typeof window.renderizarCronologiaHome === 'function') window.renderizarCronologiaHome();
     }
     else if (idLimpio === 'ingresos') {
         if (typeof actualizarSelectsCategorias === 'function') actualizarSelectsCategorias();
@@ -360,6 +363,7 @@ function inicializarFuncionesPorSeccion(sectionId) {
     }
     else if (idLimpio === 'analisis') {
         if (typeof actualizarResumen === 'function') actualizarResumen();
+        if (typeof window.renderizarPestanasAnalisis === 'function') window.renderizarPestanasAnalisis();
     }
     else if (idLimpio === 'config') {
         if (typeof abrirVistaAjustesInteligente === 'function') abrirVistaAjustesInteligente();
@@ -370,15 +374,15 @@ function inicializarFuncionesPorSeccion(sectionId) {
 
 function refrescarVistaActual() {
     const ahora = new Date();
-    const mesActual = ahora.getMonth();
-    const anioActual = ahora.getFullYear();
+    const mesActual = window.AppState?.filtrosActuales?.mes ?? ahora.getMonth();
+    const anioActual = window.AppState?.filtrosActuales?.año ?? ahora.getFullYear();
 
     ['res', 'ex', 'in', 'an'].forEach(pref => {
         const m = document.getElementById(`${pref}-mes`);
         const a = document.getElementById(`${pref}-año`);
 
-        if (m && !m.value) m.value = mesActual;
-        if (a && !a.value) a.value = anioActual;
+        if (m && m.value === '') m.value = mesActual;
+        if (a && a.value === '') a.value = anioActual;
     });
 
     try {
@@ -392,11 +396,7 @@ function refrescarVistaActual() {
             const saludoUser = Array.from(todosLosElementos).find(el => el.innerText && el.innerText.toUpperCase().includes('HOLA,'));
 
             if (saludoUser) {
-                if (saludoUser.nextElementSibling) {
-                    contenedorFecha = saludoUser.nextElementSibling;
-                } else {
-                    contenedorFecha = saludoUser.querySelector('span');
-                }
+                contenedorFecha = saludoUser.nextElementSibling || saludoUser.querySelector('span');
             }
         }
 
@@ -407,12 +407,16 @@ function refrescarVistaActual() {
                 .replace(',', '')
                 .toUpperCase();
         }
-    } catch (error) {
-        console.warn("⚠️ No se pudo auto-detectar el contenedor de la fecha:", error);
+    } catch (_err) {
+        // Contenedor de fecha opcional
     }
 
     if (typeof actualizarHome === 'function') {
         actualizarHome();
+    }
+
+    if (typeof window.renderizarCronologiaHome === 'function' && document.getElementById('home-cronologia-periodo')) {
+        window.renderizarCronologiaHome();
     }
 
     const activeBtn = document.querySelector('.nav-active');
@@ -446,8 +450,8 @@ function refrescarVistaActual() {
         }
         const m = document.getElementById('ex-mes');
         const a = document.getElementById('ex-año');
-        if (m && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.mes = parseInt(m.value);
-        if (a && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.año = parseInt(a.value);
+        if (m && window.AppState?.filtrosActuales && m.value !== '') window.AppState.filtrosActuales.mes = parseInt(m.value, 10);
+        if (a && window.AppState?.filtrosActuales && a.value !== '') window.AppState.filtrosActuales.año = parseInt(a.value, 10);
 
         if (typeof actualizarListadoIndividual === 'function') {
             actualizarListadoIndividual('gasto', 'lista-gastos', 'count-ex');
@@ -456,8 +460,8 @@ function refrescarVistaActual() {
     else if (seccionId === 'nav-resumen') {
         const m = document.getElementById('res-mes');
         const a = document.getElementById('res-año');
-        if (m && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.mes = parseInt(m.value);
-        if (a && window.AppState?.filtrosActuales) window.AppState.filtrosActuales.año = parseInt(a.value);
+        if (m && window.AppState?.filtrosActuales && m.value !== '') window.AppState.filtrosActuales.mes = parseInt(m.value, 10);
+        if (a && window.AppState?.filtrosActuales && a.value !== '') window.AppState.filtrosActuales.año = parseInt(a.value, 10);
 
         if (typeof actualizarResumen === 'function') {
             actualizarResumen();
@@ -489,7 +493,7 @@ window.obtenerMovimientosFiltrados = function () {
             if (!m.fecha) return false;
 
             let movTime = NaN;
-            let fechaStr = String(m.fecha).trim();
+            const fechaStr = String(m.fecha).trim();
 
             if (fechaStr.includes('-')) {
                 const soloFecha = fechaStr.split('T')[0];
@@ -514,12 +518,7 @@ window.obtenerMovimientosFiltrados = function () {
 
 function fMXN(monto) {
     const valor = parseFloat(monto);
-
-    if (isNaN(valor)) {
-        console.warn("Valor inválido detectado para formato:", monto);
-        return "$0.00";
-    }
-
+    if (isNaN(valor)) return "$0.00";
     return valor.toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 }
 
@@ -534,8 +533,8 @@ window.guardarFiltrosHome = function () {
     const mes = document.getElementById('ex-mes')?.value;
     const anio = document.getElementById('ex-año')?.value;
 
-    if (mes !== undefined) sessionStorage.setItem(`${usuarioActual}_filtro_home_mes`, mes);
-    if (anio !== undefined) sessionStorage.setItem(`${usuarioActual}_filtro_home_anio`, anio);
+    if (mes !== undefined && mes !== '') sessionStorage.setItem(`${usuarioActual}_filtro_home_mes`, mes);
+    if (anio !== undefined && anio !== '') sessionStorage.setItem(`${usuarioActual}_filtro_home_anio`, anio);
 };
 
 window.guardarFiltrosIngresos = function () {
@@ -576,7 +575,7 @@ window.getCookieContexto = function (nombre) {
     const buscado = encodeURIComponent(nombre) + "=";
     const partes = document.cookie.split(";");
     for (let i = 0; i < partes.length; i++) {
-        let c = partes[i].trim();
+        const c = partes[i].trim();
         if (c.indexOf(buscado) === 0) {
             return decodeURIComponent(c.substring(buscado.length));
         }
@@ -634,8 +633,8 @@ window.aplicarCookieCaptura = function (tipo) {
         if (elSub && ctx.subcategoria) {
             elSub.value = ctx.subcategoria;
         }
-    } catch (e) {
-        console.warn("No se pudo leer cookie de captura:", e);
+    } catch (_err) {
+        // Cookie no válida
     }
 };
 
@@ -802,8 +801,7 @@ window.agregarSubCategoria = async function (event) {
 
         if (inputNombre) inputNombre.value = '';
         window.renderizarSubcategoriasConfig();
-    } catch (err) {
-        console.error('Error al guardar subcategoría:', err);
+    } catch (_err) {
         alert('NO SE PUDO GUARDAR LA SUBCATEGORÍA.');
     } finally {
         if (typeof toggleLoading === 'function') toggleLoading(false);
@@ -851,8 +849,7 @@ window.editarSubCategoria = async function (id) {
         localStorage.setItem(`financiero_state_${usuarioActual}`, JSON.stringify(window.AppState));
 
         window.renderizarSubcategoriasConfig();
-    } catch (err) {
-        console.error('Error al editar subcategoría:', err);
+    } catch (_err) {
         alert('NO SE PUDO ACTUALIZAR LA SUBCATEGORÍA.');
     } finally {
         if (typeof toggleLoading === 'function') toggleLoading(false);
@@ -912,8 +909,8 @@ window.eliminarSubCategoria = async function (id) {
         const usuarioActual = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase();
         localStorage.setItem(`financiero_state_${usuarioActual}`, JSON.stringify(window.AppState));
         window.renderizarSubcategoriasConfig();
-    } catch (err) {
-        console.error('Error al eliminar subcategoría:', err);
+    } catch (_err) {
+        // Error al eliminar subcategoría
     } finally {
         if (typeof toggleLoading === 'function') toggleLoading(false);
     }
@@ -1090,11 +1087,9 @@ window.guardarEventoGastos = async function () {
         window.renderizarPartidasEvento();
         if (typeof refrescarVistaActual === 'function') refrescarVistaActual();
         alert(`SE GUARDARON ${partidas.length} GASTOS DEL EVENTO EN ${lugar}.`);
-    } catch (err) {
-        console.error('Error al guardar evento:', err);
+    } catch (_err) {
         alert('ERROR AL GUARDAR LOS GASTOS DEL EVENTO.');
     } finally {
         if (typeof toggleLoading === 'function') toggleLoading(false);
     }
 };
-
