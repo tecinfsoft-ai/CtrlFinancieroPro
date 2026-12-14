@@ -1044,7 +1044,7 @@
 // INICIO (CRONOLOGÍA DEL PERIODO) Y PESTAÑAS DE ANÁLISIS
 // ========================================================
 (function () {
-    let tabActual = 'crono';
+    let tabActual = 'ingresos';
     let enEjecucion = false;
     const STORAGE_KEY_AN = 'ctrl_filtros_analisis';
 
@@ -1266,17 +1266,36 @@
         }
     };
 
+    const actualizarTituloPestana = (ingCount, gasCount) => {
+        const elTit = document.getElementById('an-titulo-pestana');
+        const elCnt = document.getElementById('count-an-pestana');
+        const titulos = {
+            ingresos: 'INGRESOS DEL PERIODO',
+            gastos: 'GASTOS DEL PERIODO',
+            er: 'ESTADO DE RESULTADOS',
+            bg: 'BALANCE GENERAL'
+        };
+        if (elTit) elTit.textContent = titulos[tabActual] || 'DETALLE CONTABLE';
+        if (elCnt) {
+            if (tabActual === 'ingresos') {
+                elCnt.textContent = `${ingCount} ${ingCount === 1 ? 'MOVIMIENTO' : 'MOVIMIENTOS'}`;
+            } else if (tabActual === 'gastos') {
+                elCnt.textContent = `${gasCount} ${gasCount === 1 ? 'MOVIMIENTO' : 'MOVIMIENTOS'}`;
+            } else {
+                elCnt.textContent = '';
+            }
+        }
+    };
+
     window.cambiarTabAnalisis = function (tab) {
-        tabActual = tab || 'crono';
+        tabActual = ['ingresos', 'gastos', 'er', 'bg'].includes(tab) ? tab : 'ingresos';
         const mapa = {
-            crono: 'panel-an-crono',
             ingresos: 'panel-an-ingresos',
             gastos: 'panel-an-gastos',
             er: 'panel-an-er',
             bg: 'panel-an-bg'
         };
         const botones = {
-            crono: 'tab-an-crono',
             ingresos: 'tab-an-ingresos',
             gastos: 'tab-an-gastos',
             er: 'tab-an-er',
@@ -1307,8 +1326,8 @@
             window.renderizarCronologiaHome();
         }
 
-        const contCrono = document.getElementById('tabla-cronologia-periodo') || document.getElementById('lista-resumen-periodo');
-        if (!contCrono) return;
+        const panelER = document.getElementById('panel-an-er');
+        if (!panelER) return;
 
         const todos = Array.isArray(window.AppState?.movimientos)
             ? window.AppState.movimientos
@@ -1338,6 +1357,7 @@
 
         const lugarSel = String(document.getElementById('an-filtro-lugar')?.value || filtroAnEstado.lugar || '').trim().toUpperCase();
         const eventoSel = String(document.getElementById('an-filtro-evento')?.value || filtroAnEstado.evento || '').trim().toUpperCase();
+        const modoSel = String(document.getElementById('an-modo-reporte')?.value || 'GENERAL').trim().toUpperCase();
 
         const lblPeriodo = document.getElementById('an-tab-periodo');
         if (lblPeriodo) {
@@ -1361,120 +1381,107 @@
         const elUtilidad = document.getElementById('resumen-balance-total');
         if (elUtilidad) elUtilidad.textContent = fmtMXN(utilidad);
 
-        // 1. CRONOLOGÍA DEL PERIODO
-        if (typeof window.renderizarHistorialAgrupado === 'function') {
-            window.renderizarHistorialAgrupado('analisis', filtrados, contCrono.id, null);
-            insertarIndicadorAntesDeFecha(contCrono, filtrados);
-        }
+        actualizarTituloPestana(ingFil.length, gasFil.length);
 
-        // 2. INGRESOS DEL PERIODO
         if (document.getElementById('tabla-an-ingresos') && typeof window.renderizarHistorialAgrupado === 'function') {
-            const modoAnIn = document.getElementById('an-in-modo-reporte')?.value || 'GENERAL';
             const prevModoIn = window.ESTADO_MODO_REPORTE.ingreso;
-            window.ESTADO_MODO_REPORTE.ingreso = modoAnIn;
-            window.renderizarHistorialAgrupado('ingreso', ingFil, 'tabla-an-ingresos', 'count-an-in');
+            window.ESTADO_MODO_REPORTE.ingreso = modoSel;
+            window.renderizarHistorialAgrupado('ingreso', ingFil, 'tabla-an-ingresos', null);
             window.ESTADO_MODO_REPORTE.ingreso = prevModoIn;
         }
 
-        // 3. GASTOS DEL PERIODO
         if (document.getElementById('tabla-an-gastos') && typeof window.renderizarHistorialAgrupado === 'function') {
-            const modoAnEx = document.getElementById('an-ex-modo-reporte')?.value || 'GENERAL';
             const prevModoEx = window.ESTADO_MODO_REPORTE.gasto;
-            window.ESTADO_MODO_REPORTE.gasto = modoAnEx;
-            window.renderizarHistorialAgrupado('gasto', gasFil, 'tabla-an-gastos', 'count-an-ex');
+            window.ESTADO_MODO_REPORTE.gasto = modoSel;
+            window.renderizarHistorialAgrupado('gasto', gasFil, 'tabla-an-gastos', null);
             window.ESTADO_MODO_REPORTE.gasto = prevModoEx;
         }
 
-        // 4. ESTADO DE RESULTADOS
-        const panelER = document.getElementById('panel-an-er');
-        if (panelER) {
-            const resumir = (lista) => {
-                const map = new Map();
-                lista.forEach(m => {
-                    const cat = String(m.cat || m.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
-                    map.set(cat, (map.get(cat) || 0) + (Number(m.monto) || 0));
-                });
-                return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0], 'es', { sensitivity: 'base' }));
-            };
+        const resumir = (lista) => {
+            const map = new Map();
+            lista.forEach(m => {
+                const cat = String(m.cat || m.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
+                map.set(cat, (map.get(cat) || 0) + (Number(m.monto) || 0));
+            });
+            return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0], 'es', { sensitivity: 'base' }));
+        };
 
-            const rIng = resumir(ingFil);
-            const rGas = resumir(gasFil);
+        const rIng = resumir(ingFil);
+        const rGas = resumir(gasFil);
 
-            let rows = `
-                <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase">
-                    <td colspan="2" class="py-2 px-4 text-left font-extrabold border-t border-white"><strong>INGRESOS DE OPERACIÓN</strong></td>
-                </tr>
-            `;
-            if (rIng.length) {
-                rIng.forEach(([cat, val]) => {
-                    rows += `
-                        <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white">
-                            <td class="py-2.5 px-4 text-left font-medium uppercase">${cat}</td>
-                            <td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(val)}</td>
-                        </tr>
-                    `;
-                });
-            } else {
+        let rows = `
+            <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase">
+                <td colspan="2" class="py-2 px-4 text-left font-extrabold border-t border-white"><strong>INGRESOS DE OPERACIÓN</strong></td>
+            </tr>
+        `;
+        if (rIng.length) {
+            rIng.forEach(([cat, val]) => {
                 rows += `
-                    <tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white">
-                        <td colspan="2" class="py-3 px-4 text-center">SIN INGRESOS REGISTRADOS EN EL PERIODO</td>
+                    <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white">
+                        <td class="py-2.5 px-4 text-left font-medium uppercase">${cat}</td>
+                        <td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(val)}</td>
                     </tr>
                 `;
-            }
-
+            });
+        } else {
             rows += `
-                <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40">
-                    <td class="py-2 px-4 text-right font-extrabold"><strong>(+) TOTAL INGRESOS NETOS:</strong></td>
-                    <td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(totalIng)}</strong></td>
+                <tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white">
+                    <td colspan="2" class="py-3 px-4 text-center">SIN INGRESOS REGISTRADOS EN EL PERIODO</td>
                 </tr>
-                <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase border-t border-white">
-                    <td colspan="2" class="py-2 px-4 text-left font-extrabold"><strong>GASTOS DE OPERACIÓN</strong></td>
-                </tr>
-            `;
-            if (rGas.length) {
-                rGas.forEach(([cat, val]) => {
-                    rows += `
-                        <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white">
-                            <td class="py-2.5 px-4 text-left font-medium uppercase">${cat}</td>
-                            <td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(val)}</td>
-                        </tr>
-                    `;
-                });
-            } else {
-                rows += `
-                    <tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white">
-                        <td colspan="2" class="py-3 px-4 text-center">SIN GASTOS REGISTRADOS EN EL PERIODO</td>
-                    </tr>
-                `;
-            }
-
-            rows += `
-                <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40">
-                    <td class="py-2 px-4 text-right font-extrabold"><strong>(-) TOTAL GASTOS DE OPERACIÓN:</strong></td>
-                    <td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(totalGas)}</strong></td>
-                </tr>
-                <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm uppercase border-t-2 border-[#7E705B]">
-                    <td class="py-3 px-4 text-right font-extrabold"><strong>${utilidad >= 0 ? 'UTILIDAD NETA DEL PERIODO:' : 'PÉRDIDA NETA DEL PERIODO:'}</strong></td>
-                    <td class="py-3 px-4 text-right font-extrabold"><strong>${fmtMXN(utilidad)}</strong></td>
-                </tr>
-            `;
-
-            panelER.innerHTML = `
-                <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
-                    <table class="w-full border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
-                                <th class="py-2.5 px-4 text-left font-bold">RUBRO / CATEGORÍA</th>
-                                <th class="py-2.5 px-4 text-right font-bold w-44">MONTO</th>
-                            </tr>
-                        </thead>
-                        <tbody>${rows}</tbody>
-                    </table>
-                </div>
             `;
         }
 
-        // 5. BALANCE GENERAL
+        rows += `
+            <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40">
+                <td class="py-2 px-4 text-right font-extrabold"><strong>(+) TOTAL INGRESOS NETOS:</strong></td>
+                <td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(totalIng)}</strong></td>
+            </tr>
+            <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase border-t border-white">
+                <td colspan="2" class="py-2 px-4 text-left font-extrabold"><strong>GASTOS DE OPERACIÓN</strong></td>
+            </tr>
+        `;
+        if (rGas.length) {
+            rGas.forEach(([cat, val]) => {
+                rows += `
+                    <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white">
+                        <td class="py-2.5 px-4 text-left font-medium uppercase">${cat}</td>
+                        <td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(val)}</td>
+                    </tr>
+                `;
+            });
+        } else {
+            rows += `
+                <tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white">
+                    <td colspan="2" class="py-3 px-4 text-center">SIN GASTOS REGISTRADOS EN EL PERIODO</td>
+                </tr>
+            `;
+        }
+
+        rows += `
+            <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40">
+                <td class="py-2 px-4 text-right font-extrabold"><strong>(-) TOTAL GASTOS DE OPERACIÓN:</strong></td>
+                <td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(totalGas)}</strong></td>
+            </tr>
+            <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm uppercase border-t-2 border-[#7E705B]">
+                <td class="py-3 px-4 text-right font-extrabold"><strong>${utilidad >= 0 ? 'UTILIDAD NETA DEL PERIODO:' : 'PÉRDIDA NETA DEL PERIODO:'}</strong></td>
+                <td class="py-3 px-4 text-right font-extrabold"><strong>${fmtMXN(utilidad)}</strong></td>
+            </tr>
+        `;
+
+        panelER.innerHTML = `
+            <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
+                <table class="w-full border-collapse text-xs">
+                    <thead>
+                        <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
+                            <th class="py-2.5 px-4 text-left font-bold">RUBRO / CATEGORÍA</th>
+                            <th class="py-2.5 px-4 text-right font-bold w-44">MONTO</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rows}</tbody>
+                </table>
+            </div>
+        `;
+
         const panelBG = document.getElementById('panel-an-bg');
         if (panelBG) {
             const ingHist = todos.filter(m => String(m.tipo || '').toLowerCase() === 'ingreso').reduce((s, m) => s + (Number(m.monto) || 0), 0);
@@ -1563,438 +1570,7 @@
             }
         });
 
-        if (document.getElementById('tabla-cronologia-periodo') || document.getElementById('home-cronologia-periodo')) {
-            ejecutarSeguro();
-        }
-    };
-
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => {
-            conectarVistaAnalisis();
-            setTimeout(conectarVistaAnalisis, 400);
-        });
-    } else {
-        conectarVistaAnalisis();
-        setTimeout(conectarVistaAnalisis, 400);
-    }
-})();
-
-// ========================================================
-// PESTAÑAS CONTABLES EN ANÁLISIS (INGRESOS, GASTOS, ER, BG)
-// ========================================================
-(function () {
-    let tabActual = 'ingresos';
-    let enEjecucion = false;
-    const STORAGE_KEY_AN = 'ctrl_filtros_analisis';
-
-    let filtroAnEstado = { lugar: '', evento: '', inicio: '', fin: '' };
-    try {
-        const raw = localStorage.getItem(STORAGE_KEY_AN);
-        if (raw) filtroAnEstado = { ...filtroAnEstado, ...JSON.parse(raw) };
-    } catch (e) {}
-
-    const aFecha = (val, fin = false) => {
-        if (!val) return null;
-        const m = String(val).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
-        if (m) {
-            return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), fin ? 23 : 0, fin ? 59 : 0, fin ? 59 : 0, fin ? 999 : 0);
-        }
-        const d = new Date(val);
-        return isNaN(d.getTime()) ? null : d;
-    };
-
-    const fmtMXN = (n) => (Number(n) || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
-
-    const fmtFecha = (val) => {
-        const d = aFecha(val, false);
-        if (!d) return val || '';
-        return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
-    };
-
-    window.guardarFiltrosAnalisis = function () {
-        const lugarEl = document.getElementById('an-filtro-lugar');
-        const eventoEl = document.getElementById('an-filtro-evento');
-        const iniEl = document.getElementById('an-fecha-inicio');
-        const finEl = document.getElementById('an-fecha-fin');
-
-        filtroAnEstado = {
-            lugar: lugarEl ? lugarEl.value : filtroAnEstado.lugar,
-            evento: eventoEl ? eventoEl.value : filtroAnEstado.evento,
-            inicio: iniEl ? iniEl.value : filtroAnEstado.inicio,
-            fin: finEl ? finEl.value : filtroAnEstado.fin
-        };
-
-        try {
-            localStorage.setItem(STORAGE_KEY_AN, JSON.stringify(filtroAnEstado));
-        } catch (e) {}
-
-        if (window.AppState) {
-            window.AppState.filtrosActuales = {
-                ...(window.AppState.filtrosActuales || {}),
-                lugar: filtroAnEstado.lugar,
-                evento: filtroAnEstado.evento,
-                inicio: filtroAnEstado.inicio,
-                fin: filtroAnEstado.fin
-            };
-        }
-    };
-
-    const poblarLugaresYEventosAnalisis = (movimientosPeriodo) => {
-        const selLugar = document.getElementById('an-filtro-lugar');
-        let lugarActivo = '';
-
-        if (selLugar) {
-            const prev = String(selLugar.value || filtroAnEstado.lugar || '').trim().toUpperCase();
-            const lugares = Array.from(
-                new Set(
-                    (movimientosPeriodo || [])
-                        .map(m => String(m?.lugar || '').trim().toUpperCase())
-                        .filter(Boolean)
-                )
-            ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
-
-            selLugar.innerHTML = `<option value="">TODOS</option>` +
-                lugares.map(lug => `<option value="${lug}">${lug}</option>`).join('');
-
-            if (prev && lugares.includes(prev)) {
-                selLugar.value = prev;
-                lugarActivo = prev;
-            } else {
-                selLugar.value = '';
-                lugarActivo = '';
-            }
-            filtroAnEstado.lugar = lugarActivo;
-        }
-
-        const selEvento = document.getElementById('an-filtro-evento');
-        if (selEvento) {
-            const prevEv = String(selEvento.value || filtroAnEstado.evento || '').trim().toUpperCase();
-            const baseEv = lugarActivo
-                ? (movimientosPeriodo || []).filter(m => String(m?.lugar || '').trim().toUpperCase() === lugarActivo)
-                : (movimientosPeriodo || []);
-
-            const eventos = Array.from(
-                new Set(
-                    baseEv
-                        .map(m => String(m?.evento || '').trim().toUpperCase())
-                        .filter(Boolean)
-                )
-            ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
-
-            selEvento.innerHTML = `<option value="">TODOS</option>` +
-                eventos.map(ev => `<option value="${ev}">${ev}</option>`).join('');
-
-            if (prevEv && eventos.includes(prevEv)) {
-                selEvento.value = prevEv;
-                filtroAnEstado.evento = prevEv;
-            } else {
-                selEvento.value = '';
-                filtroAnEstado.evento = '';
-            }
-        }
-    };
-
-    const actualizarTituloPestana = (ingCount, gasCount) => {
-        const elTit = document.getElementById('an-titulo-pestana');
-        const elCnt = document.getElementById('count-an-pestana');
-        const titulos = {
-            ingresos: 'INGRESOS DEL PERIODO',
-            gastos: 'GASTOS DEL PERIODO',
-            er: 'ESTADO DE RESULTADOS',
-            bg: 'BALANCE GENERAL'
-        };
-        if (elTit) elTit.textContent = titulos[tabActual] || 'DETALLE CONTABLE';
-        if (elCnt) {
-            if (tabActual === 'ingresos') {
-                elCnt.textContent = `${ingCount} ${ingCount === 1 ? 'MOVIMIENTO' : 'MOVIMIENTOS'}`;
-            } else if (tabActual === 'gastos') {
-                elCnt.textContent = `${gasCount} ${gasCount === 1 ? 'MOVIMIENTO' : 'MOVIMIENTOS'}`;
-            } else {
-                elCnt.textContent = '';
-            }
-        }
-    };
-
-    window.cambiarTabAnalisis = function (tab) {
-        tabActual = ['ingresos', 'gastos', 'er', 'bg'].includes(tab) ? tab : 'ingresos';
-        const mapa = {
-            ingresos: 'panel-an-ingresos',
-            gastos: 'panel-an-gastos',
-            er: 'panel-an-er',
-            bg: 'panel-an-bg'
-        };
-        const botones = {
-            ingresos: 'tab-an-ingresos',
-            gastos: 'tab-an-gastos',
-            er: 'tab-an-er',
-            bg: 'tab-an-bg'
-        };
-
-        Object.keys(mapa).forEach(k => {
-            const panel = document.getElementById(mapa[k]);
-            const btn = document.getElementById(botones[k]);
-            const activa = k === tabActual;
-
-            if (panel) {
-                panel.classList.toggle('hidden', !activa);
-                panel.style.display = activa ? '' : 'none';
-            }
-            if (btn) {
-                btn.className = activa
-                    ? 'px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#7E705B] text-white transition-all'
-                    : 'px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-stone-100 text-stone-600 hover:bg-stone-200 transition-all';
-            }
-        });
-
-        ejecutarSeguro();
-    };
-
-    window.renderizarPestanasAnalisis = function () {
-        const panelER = document.getElementById('panel-an-er');
-        if (!panelER) return;
-
-        const todos = Array.isArray(window.AppState?.movimientos)
-            ? window.AppState.movimientos
-            : (Array.isArray(window.movimientos) ? window.movimientos : []);
-
-        const iniEl = document.getElementById('an-fecha-inicio');
-        const finEl = document.getElementById('an-fecha-fin');
-        if (iniEl && !iniEl.value && filtroAnEstado.inicio) iniEl.value = filtroAnEstado.inicio;
-        if (finEl && !finEl.value && filtroAnEstado.fin) finEl.value = filtroAnEstado.fin;
-
-        const iniStr = iniEl?.value || window.AppState?.filtrosActuales?.inicio || '';
-        const finStr = finEl?.value || window.AppState?.filtrosActuales?.fin || '';
-        const fIni = aFecha(iniStr, false);
-        const fFin = aFecha(finStr, true);
-
-        const enPeriodo = todos.filter(m => {
-            if (!m || !m.fecha) return false;
-            const fm = aFecha(m.fecha, false);
-            if (!fm) return false;
-            if (fIni && fm < fIni) return false;
-            if (fFin && fm > fFin) return false;
-            return true;
-        });
-
-        poblarLugaresYEventosAnalisis(enPeriodo);
-        window.guardarFiltrosAnalisis();
-
-        const lugarSel = String(document.getElementById('an-filtro-lugar')?.value || filtroAnEstado.lugar || '').trim().toUpperCase();
-        const eventoSel = String(document.getElementById('an-filtro-evento')?.value || filtroAnEstado.evento || '').trim().toUpperCase();
-        const modoSel = String(document.getElementById('an-modo-reporte')?.value || 'GENERAL').trim().toUpperCase();
-
-        const lblPeriodo = document.getElementById('an-tab-periodo');
-        if (lblPeriodo) {
-            const textoRango = (iniStr && finStr) ? `DEL ${fmtFecha(iniStr)} AL ${fmtFecha(finStr)}` : 'TODOS LOS MOVIMIENTOS';
-            const extras = [lugarSel, eventoSel].filter(Boolean).join(' · ');
-            lblPeriodo.textContent = extras ? `${textoRango} · ${extras}` : textoRango;
-        }
-
-        const filtrados = enPeriodo.filter(m => {
-            if (lugarSel && String(m.lugar || '').trim().toUpperCase() !== lugarSel) return false;
-            if (eventoSel && String(m.evento || '').trim().toUpperCase() !== eventoSel) return false;
-            return true;
-        });
-
-        const ingFil = filtrados.filter(m => String(m.tipo || '').toLowerCase() === 'ingreso');
-        const gasFil = filtrados.filter(m => String(m.tipo || '').toLowerCase() === 'gasto');
-        const totalIng = ingFil.reduce((s, m) => s + (Number(m.monto) || 0), 0);
-        const totalGas = gasFil.reduce((s, m) => s + (Number(m.monto) || 0), 0);
-        const utilidad = totalIng - totalGas;
-
-        const elUtilidad = document.getElementById('resumen-balance-total');
-        if (elUtilidad) elUtilidad.textContent = fmtMXN(utilidad);
-
-        actualizarTituloPestana(ingFil.length, gasFil.length);
-
-        // 1. INGRESOS DEL PERIODO
-        if (document.getElementById('tabla-an-ingresos') && typeof window.renderizarHistorialAgrupado === 'function') {
-            const prevModoIn = window.ESTADO_MODO_REPORTE.ingreso;
-            window.ESTADO_MODO_REPORTE.ingreso = modoSel;
-            window.renderizarHistorialAgrupado('ingreso', ingFil, 'tabla-an-ingresos', null);
-            window.ESTADO_MODO_REPORTE.ingreso = prevModoIn;
-        }
-
-        // 2. GASTOS DEL PERIODO
-        if (document.getElementById('tabla-an-gastos') && typeof window.renderizarHistorialAgrupado === 'function') {
-            const prevModoEx = window.ESTADO_MODO_REPORTE.gasto;
-            window.ESTADO_MODO_REPORTE.gasto = modoSel;
-            window.renderizarHistorialAgrupado('gasto', gasFil, 'tabla-an-gastos', null);
-            window.ESTADO_MODO_REPORTE.gasto = prevModoEx;
-        }
-
-        // 3. ESTADO DE RESULTADOS
-        const resumir = (lista) => {
-            const map = new Map();
-            lista.forEach(m => {
-                const cat = String(m.cat || m.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
-                map.set(cat, (map.get(cat) || 0) + (Number(m.monto) || 0));
-            });
-            return Array.from(map.entries()).sort((a, b) => a[0].localeCompare(b[0], 'es', { sensitivity: 'base' }));
-        };
-
-        const rIng = resumir(ingFil);
-        const rGas = resumir(gasFil);
-
-        let rows = `
-            <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase">
-                <td colspan="2" class="py-2 px-4 text-left font-extrabold border-t border-white"><strong>INGRESOS DE OPERACIÓN</strong></td>
-            </tr>
-        `;
-        if (rIng.length) {
-            rIng.forEach(([cat, val]) => {
-                rows += `
-                    <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white">
-                        <td class="py-2.5 px-4 text-left font-medium uppercase">${cat}</td>
-                        <td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(val)}</td>
-                    </tr>
-                `;
-            });
-        } else {
-            rows += `
-                <tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white">
-                    <td colspan="2" class="py-3 px-4 text-center">SIN INGRESOS REGISTRADOS EN EL PERIODO</td>
-                </tr>
-            `;
-        }
-
-        rows += `
-            <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40">
-                <td class="py-2 px-4 text-right font-extrabold"><strong>(+) TOTAL INGRESOS NETOS:</strong></td>
-                <td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(totalIng)}</strong></td>
-            </tr>
-            <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase border-t border-white">
-                <td colspan="2" class="py-2 px-4 text-left font-extrabold"><strong>GASTOS DE OPERACIÓN</strong></td>
-            </tr>
-        `;
-        if (rGas.length) {
-            rGas.forEach(([cat, val]) => {
-                rows += `
-                    <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white">
-                        <td class="py-2.5 px-4 text-left font-medium uppercase">${cat}</td>
-                        <td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(val)}</td>
-                    </tr>
-                `;
-            });
-        } else {
-            rows += `
-                <tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white">
-                    <td colspan="2" class="py-3 px-4 text-center">SIN GASTOS REGISTRADOS EN EL PERIODO</td>
-                </tr>
-            `;
-        }
-
-        rows += `
-            <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40">
-                <td class="py-2 px-4 text-right font-extrabold"><strong>(-) TOTAL GASTOS DE OPERACIÓN:</strong></td>
-                <td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(totalGas)}</strong></td>
-            </tr>
-            <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm uppercase border-t-2 border-[#7E705B]">
-                <td class="py-3 px-4 text-right font-extrabold"><strong>${utilidad >= 0 ? 'UTILIDAD NETA DEL PERIODO:' : 'PÉRDIDA NETA DEL PERIODO:'}</strong></td>
-                <td class="py-3 px-4 text-right font-extrabold"><strong>${fmtMXN(utilidad)}</strong></td>
-            </tr>
-        `;
-
-        panelER.innerHTML = `
-            <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
-                <table class="w-full border-collapse text-xs">
-                    <thead>
-                        <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
-                            <th class="py-2.5 px-4 text-left font-bold">RUBRO / CATEGORÍA</th>
-                            <th class="py-2.5 px-4 text-right font-bold w-44">MONTO</th>
-                        </tr>
-                    </thead>
-                    <tbody>${rows}</tbody>
-                </table>
-            </div>
-        `;
-
-        // 4. BALANCE GENERAL
-        const panelBG = document.getElementById('panel-an-bg');
-        if (panelBG) {
-            const ingHist = todos.filter(m => String(m.tipo || '').toLowerCase() === 'ingreso').reduce((s, m) => s + (Number(m.monto) || 0), 0);
-            const gasHist = todos.filter(m => String(m.tipo || '').toLowerCase() === 'gasto').reduce((s, m) => s + (Number(m.monto) || 0), 0);
-            const resAcum = ingHist - gasHist;
-            const activo = resAcum >= 0 ? resAcum : 0;
-            const pasivo = resAcum < 0 ? Math.abs(resAcum) : 0;
-
-            panelBG.innerHTML = `
-                <div class="w-full overflow-x-auto rounded-lg border border-stone-200">
-                    <table class="w-full border-collapse text-xs">
-                        <thead>
-                            <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
-                                <th class="py-2.5 px-4 text-left font-bold">CUENTA CONTABLE</th>
-                                <th class="py-2.5 px-4 text-right font-bold w-44">SALDO</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase"><td colspan="2" class="py-2 px-4 text-left font-extrabold border-t border-white"><strong>ACTIVO</strong></td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">EFECTIVO Y EQUIVALENTES DE EFECTIVO</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(activo)}</td></tr>
-                            <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right font-extrabold"><strong>TOTAL ACTIVO:</strong></td><td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(activo)}</strong></td></tr>
-
-                            <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase border-t border-white"><td colspan="2" class="py-2 px-4 text-left font-extrabold"><strong>PASIVO</strong></td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">CUENTAS Y OBLIGACIONES POR PAGAR</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(pasivo)}</td></tr>
-                            <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right font-extrabold"><strong>TOTAL PASIVO:</strong></td><td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(pasivo)}</strong></td></tr>
-
-                            <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase border-t border-white"><td colspan="2" class="py-2 px-4 text-left font-extrabold"><strong>CAPITAL CONTABLE</strong></td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">INGRESOS ACUMULADOS</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(ingHist)}</td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">(-) GASTOS ACUMULADOS</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(-1 * gasHist)}</td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all font-bold border-t border-white"><td class="py-2.5 px-4 text-left font-bold uppercase">${resAcum >= 0 ? 'UTILIDAD NETA ACUMULADA' : 'PÉRDIDA NETA ACUMULADA'}</td><td class="py-2.5 px-4 text-right font-bold">${fmtMXN(resAcum)}</td></tr>
-                            <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right font-extrabold"><strong>TOTAL CAPITAL CONTABLE:</strong></td><td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(resAcum)}</strong></td></tr>
-
-                            <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm uppercase border-t-2 border-[#7E705B]">
-                                <td class="py-3 px-4 text-right font-extrabold"><strong>TOTAL PASIVO Y CAPITAL CONTABLE:</strong></td>
-                                <td class="py-3 px-4 text-right font-extrabold"><strong>${fmtMXN(pasivo + resAcum)}</strong></td>
-                            </tr>
-                        </tbody>
-                    </table>
-                </div>
-            `;
-        }
-    };
-
-    const ejecutarSeguro = () => {
-        if (enEjecucion) return;
-        enEjecucion = true;
-        try {
-            window.renderizarPestanasAnalisis();
-        } finally {
-            setTimeout(() => { enEjecucion = false; }, 80);
-        }
-    };
-
-    const conectarVistaAnalisis = () => {
-        if (typeof window.refrescarVistaActual === 'function' && !window.refrescarVistaActual._analisisHook) {
-            const origRefrescar = window.refrescarVistaActual;
-            const wrapped = function () {
-                const res = origRefrescar.apply(this, arguments);
-                ejecutarSeguro();
-                return res;
-            };
-            wrapped._analisisHook = true;
-            window.refrescarVistaActual = wrapped;
-        }
-
-        const sec = document.getElementById('sec-analisis');
-        if (sec && sec.dataset.analisisListo !== '1') {
-            sec.dataset.analisisListo = '1';
-            const obsSec = new MutationObserver(() => {
-                const visible = !sec.classList.contains('hidden') && sec.style.display !== 'none';
-                if (visible) ejecutarSeguro();
-            });
-            obsSec.observe(sec, { attributes: true, attributeFilter: ['class', 'style'] });
-        }
-
-        const buzonViejo = document.getElementById('lista-resumen-periodo');
-        if (buzonViejo && buzonViejo.dataset.buzonSync !== '1') {
-            buzonViejo.dataset.buzonSync = '1';
-            const obsBuzon = new MutationObserver(() => {
-                ejecutarSeguro();
-            });
-            obsBuzon.observe(buzonViejo, { childList: true });
-        }
-
-        if (document.getElementById('panel-an-er')) {
+        if (document.getElementById('panel-an-er') || document.getElementById('home-cronologia-periodo')) {
             ejecutarSeguro();
         }
     };
