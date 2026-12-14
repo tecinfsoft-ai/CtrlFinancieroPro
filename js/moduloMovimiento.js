@@ -158,7 +158,7 @@
 
     window.cambiarModoReporte = function (origen, modo) {
         const cfg = normalizarOrigen(origen);
-        const modoNorm = ['GENERAL', 'LUGAR', 'EVENTO'].includes(String(modo || '').toUpperCase())
+        const modoNorm = ['GENERAL', 'CATEGORIA', 'LUGAR', 'EVENTO'].includes(String(modo || '').toUpperCase())
             ? String(modo || '').toUpperCase()
             : 'GENERAL';
 
@@ -205,7 +205,7 @@
         ESTADO_FILTROS[cfg.tipo] = actual;
         try {
             localStorage.setItem(`ctrl_filtros_${cfg.tipo}`, JSON.stringify(actual));
-        } catch (e) { }
+        } catch (e) {}
 
         if (window.AppState) {
             window.AppState.filtrosActuales = {
@@ -227,7 +227,7 @@
             try {
                 const raw = localStorage.getItem(`ctrl_filtros_${cfg.tipo}`);
                 if (raw) guardado = JSON.parse(raw);
-            } catch (e) { }
+            } catch (e) {}
         }
 
         if (!guardado) return;
@@ -324,9 +324,9 @@
 
     window.construirEstructuraAgrupadaDetalle = window.construirEstructuraAgrupadaCategoriaSubcategoria;
 
-    // 2. ESTRUCTURA UNIFICADA POR MODO DE REPORTE (GENERAL | LUGAR | EVENTO)
+    // 2. ESTRUCTURA UNIFICADA POR MODO DE REPORTE (GENERAL | CATEGORIA | LUGAR | EVENTO)
     window.construirEstructuraReporte = function (datos = [], modo = 'GENERAL') {
-        const modoNorm = ['GENERAL', 'LUGAR', 'EVENTO'].includes(String(modo || '').toUpperCase())
+        const modoNorm = ['GENERAL', 'CATEGORIA', 'LUGAR', 'EVENTO'].includes(String(modo || '').toUpperCase())
             ? String(modo || '').toUpperCase()
             : 'GENERAL';
 
@@ -343,6 +343,20 @@
                         categorias: res.categorias
                     }
                 ]
+            };
+        }
+
+        if (modoNorm === 'CATEGORIA') {
+            const res = window.construirEstructuraAgrupadaCategoriaSubcategoria(datos);
+            return {
+                modo: 'CATEGORIA',
+                granTotal: res.granTotal,
+                secciones: res.categorias.map(catObj => ({
+                    clave: catObj.categoria,
+                    titulo: `CATEGORÍA: ${catObj.categoria}`,
+                    totalSeccion: catObj.totalCategoria,
+                    categorias: [catObj]
+                }))
             };
         }
 
@@ -384,7 +398,7 @@
 
     // 3. RENDERIZADO TABULAR AGRUPADO:
     // GENERAL -> TABLA NORMAL (CATEGORÍA -> SUBCATEGORÍA -> DETALLE)
-    // POR LUGAR / POR EVENTO -> ENCABEZADO DEL LUGAR/EVENTO (A-Z) + TABLA NORMAL CON SU DETALLE
+    // POR CATEGORÍA / POR LUGAR / POR EVENTO -> ENCABEZADO DEL CORTE (A-Z) + TABLA NORMAL CON SU DETALLE
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
@@ -544,7 +558,7 @@
             return;
         }
 
-        // MODO POR LUGAR O POR EVENTO: BLOQUE POR CADA LUGAR/EVENTO (A-Z) + SU TABLA NORMAL DEBAJO
+        // MODO POR CATEGORÍA, POR LUGAR O POR EVENTO: BLOQUE POR CADA CORTE (A-Z) + SU TABLA NORMAL DEBAJO
         let bloquesHtml = `<div class="w-full space-y-6 uppercase">`;
 
         secciones.forEach(secObj => {
@@ -1036,7 +1050,7 @@
     try {
         const raw = localStorage.getItem(STORAGE_KEY_AN);
         if (raw) filtroAnEstado = { ...filtroAnEstado, ...JSON.parse(raw) };
-    } catch (e) { }
+    } catch (e) {}
 
     const aFecha = (val, fin = false) => {
         if (!val) return null;
@@ -1075,7 +1089,7 @@
 
         try {
             localStorage.setItem(STORAGE_KEY_AN, JSON.stringify(filtroAnEstado));
-        } catch (e) { }
+        } catch (e) {}
 
         if (window.AppState) {
             window.AppState.filtrosActuales = {
