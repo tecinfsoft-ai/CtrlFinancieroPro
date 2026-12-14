@@ -823,3 +823,90 @@ window.guardarEventoGastos = async function () {
         if (typeof toggleLoading === 'function') toggleLoading(false);
     }
 };
+
+window.editarSubCategoria = async function (id) {
+    const subs = window.AppState?.subcategorias || [];
+    const actual = subs.find(s => Number(s.id) === Number(id));
+    if (!actual) return;
+
+    const nuevoNombre = prompt(
+        'EDITAR NOMBRE DE SUBCATEGORÍA:',
+        String(actual.subcategoria || '').toUpperCase()
+    );
+    if (nuevoNombre === null) return;
+
+    const subcatLimpia = String(nuevoNombre).trim().toUpperCase();
+    if (!subcatLimpia) {
+        alert('EL NOMBRE DE LA SUBCATEGORÍA NO PUEDE ESTAR VACÍO.');
+        return;
+    }
+
+    try {
+        if (typeof toggleLoading === 'function') toggleLoading(true);
+
+        const resp = await fetch(API_URL, {
+            method: 'POST',
+            body: JSON.stringify({
+                action: 'actualizarSubCategoria',
+                id: actual.id,
+                categoria: String(actual.categoria || '').toUpperCase(),
+                subcategoria: subcatLimpia,
+                tipo: String(actual.tipo || '').toUpperCase()
+            })
+        });
+        const data = await resp.json();
+
+        actual.subcategoria = subcatLimpia;
+        if (data && data.tipo) {
+            actual.tipo = String(data.tipo).toUpperCase();
+        }
+
+        const usuarioActual = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase();
+        localStorage.setItem(`financiero_state_${usuarioActual}`, JSON.stringify(window.AppState));
+
+        window.renderizarSubcategoriasConfig();
+    } catch (err) {
+        console.error('Error al editar subcategoría:', err);
+        alert('NO SE PUDO ACTUALIZAR LA SUBCATEGORÍA.');
+    } finally {
+        if (typeof toggleLoading === 'function') toggleLoading(false);
+    }
+};
+
+window.renderizarSubcategoriasConfig = function () {
+    const contIngreso = document.getElementById('lista-subcats-ingreso');
+    const contGasto = document.getElementById('lista-subcats-gasto');
+    if (!contIngreso || !contGasto) return;
+
+    const subs = window.AppState?.subcategorias || [];
+    const ingresos = subs.filter(s => String(s.tipo || '').toUpperCase() === 'INGRESO');
+    const gastos = subs.filter(s => String(s.tipo || '').toUpperCase() === 'GASTO');
+
+    const pintar = (lista, contenedor) => {
+        if (lista.length === 0) {
+            contenedor.innerHTML = '<p class="text-xs text-stone-400 uppercase">SIN SUBCATEGORÍAS</p>';
+            return;
+        }
+        contenedor.innerHTML = lista.map(s => {
+            const subUpper = String(s.subcategoria || '').toUpperCase();
+            const catUpper = String(s.categoria || '').toUpperCase();
+            return `
+                <div class="flex items-center justify-between bg-stone-50/80 hover:bg-stone-100/80 border border-stone-200/80 px-4 py-2.5 rounded-xl text-xs font-bold uppercase text-stone-700 transition-all">
+                    <div class="truncate pr-2">
+                        <span>${subUpper}</span>
+                        <span class="text-[10px] font-semibold text-stone-400 ml-1.5">[${catUpper}]</span>
+                    </div>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="editarSubCategoria(${s.id})"
+                            class="text-stone-400 hover:text-stone-800 px-1.5 transition-colors" title="EDITAR">✎</button>
+                        <button type="button" onclick="eliminarSubCategoria(${s.id})"
+                            class="text-stone-400 hover:text-red-600 font-bold px-1.5 transition-colors" title="ELIMINAR">✕</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+    };
+
+    pintar(ingresos, contIngreso);
+    pintar(gastos, contGasto);
+};
