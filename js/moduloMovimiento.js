@@ -1,5 +1,5 @@
 // ========================================================
-// MÓDULO UNIFICADO DE MOVIMIENTOS (moduloMovimientos.js)
+// MÓDULO UNIFICADO DE MOVIMIENTOS (moduloMovimiento.js)
 // Soporta 'ingreso' y 'gasto' recibiendo el origen
 // ========================================================
 (function () {
@@ -101,33 +101,61 @@
         return isNaN(num) ? 0 : num;
     }
 
-    function escaparClave(texto) {
-        return encodeURIComponent(String(texto || ''));
-    }
+    // POBLAR SUBCATEGORÍAS ESTRICTAMENTE SEGÚN LA CATEGORÍA ELEGIDA
+    window.poblarSubcategoriasSelect = function (idSelectCat, idSelectSub, tipoEsperado) {
+        const selCat = document.getElementById(idSelectCat);
+        const selSub = document.getElementById(idSelectSub);
+        if (!selSub) return;
+
+        const catSeleccionada = selCat ? String(selCat.value || '').trim().toUpperCase() : '';
+        const tipoNorm = String(tipoEsperado || '').trim().toUpperCase();
+
+        if (!catSeleccionada || catSeleccionada === 'SELECCIONAR CATEGORIA' || catSeleccionada === 'SELECCIONAR CATEGORÍA') {
+            selSub.innerHTML = `<option value="">SELECCIONAR SUBCATEGORÍA</option>`;
+            selSub.value = '';
+            selSub.disabled = true;
+            return;
+        }
+
+        const listaSubcats = Array.isArray(window.AppState?.subcategorias)
+            ? window.AppState.subcategorias
+            : [];
+
+        const coincidencias = listaSubcats
+            .filter(s => {
+                if (!s) return false;
+                const catItem = String(s.categoria || '').trim().toUpperCase();
+                if (catItem !== catSeleccionada) return false;
+
+                if (tipoNorm && s.tipo) {
+                    const tipoItem = String(s.tipo || '').trim().toUpperCase();
+                    if (tipoItem && tipoItem !== tipoNorm) return false;
+                }
+                return true;
+            })
+            .map(s => String(s.subcategoria || '').trim().toUpperCase())
+            .filter(Boolean);
+
+        const unicas = Array.from(new Set(coincidencias)).sort((a, b) =>
+            a.localeCompare(b, 'es', { sensitivity: 'base' })
+        );
+
+        if (unicas.length === 0) {
+            selSub.innerHTML = `<option value="">SIN SUBCATEGORÍAS</option>`;
+            selSub.value = '';
+            selSub.disabled = true;
+        } else {
+            selSub.innerHTML = `<option value="">SELECCIONAR SUBCATEGORÍA</option>` +
+                unicas.map(sub => `<option value="${sub}">${sub}</option>`).join('');
+            selSub.disabled = false;
+        }
+    };
 
     window.toggleColapsoGrupo = function (tipo, claveGrupo) {
         const key = `${String(tipo || 'mov')}::${String(claveGrupo || '')}`;
         const actual = !!ESTADO_COLAPSADO.get(key);
         ESTADO_COLAPSADO.set(key, !actual);
 
-        const cfg = normalizarOrigen(tipo);
-        if (tipo === 'analisis' && typeof window.renderizarPestanasAnalisis === 'function') {
-            window.renderizarPestanasAnalisis();
-        } else if (cfg && document.getElementById(cfg.contenedorId)) {
-            window.refrescarVistaPorOrigen(cfg.tipo);
-        }
-    };
-
-    window.setColapsoTodos = function (tipo, contraer = true) {
-        const prefix = `${String(tipo || 'mov')}::`;
-        Array.from(ESTADO_COLAPSADO.keys()).forEach(k => {
-            if (k.startsWith(prefix)) {
-                ESTADO_COLAPSADO.set(k, !!contraer);
-            }
-        });
-        if (contraer) {
-            ESTADO_COLAPSADO.set(`${prefix}__MARCADOR__`, true);
-        }
         const cfg = normalizarOrigen(tipo);
         if (tipo === 'analisis' && typeof window.renderizarPestanasAnalisis === 'function') {
             window.renderizarPestanasAnalisis();
@@ -230,7 +258,6 @@
             const subcategorias = subcategoriasOrdenadas.map(subcategoria => {
                 const movs = gruposSub.get(subcategoria).slice();
 
-                // Ordenar por FECHA (cronológica) y luego ALFABÉTICAMENTE por DETALLE
                 movs.sort((a, b) => {
                     const fa = parseFecha(a?.fecha)?.getTime() || 0;
                     const fb = parseFecha(b?.fecha)?.getTime() || 0;
@@ -275,7 +302,6 @@
         return { categorias, granTotal };
     };
 
-    // Compatibilidad con llamadas previas
     window.construirEstructuraAgrupadaDetalle = window.construirEstructuraAgrupadaCategoriaSubcategoria;
 
     // 2. RENDERIZADO TABULAR AGRUPADO: FLECHITA SOLA Y TOTAL DE CATEGORÍA EN SU MISMO RENGLÓN
@@ -980,7 +1006,7 @@
                 return;
             }
 
-            const tdLabelSubtotal = tr.querySelector('td[colspan="5"]');
+            const tdLabelSubtotal = tr.querySelector('td[colspan="4"]');
             if (tdLabelSubtotal && celdas.length >= 3) {
                 const tdTipoVac = document.createElement('td');
                 tdTipoVac.className = tdLabelSubtotal.className;
