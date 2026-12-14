@@ -346,7 +346,7 @@
         contenedor.innerHTML = html;
     };
 
-    // 3. REFRESCO CON FILTRO POR LUGAR, EVENTO Y RANGO DEL / AL
+    // 3. REFRESCO CON FILTRO POR FECHAS PRIMERO, LUEGO LUGAR Y EVENTO DEL PERIODO
     window.refrescarVistaPorOrigen = function (origen) {
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
@@ -358,54 +358,78 @@
             m => m && String(m.tipo || '').trim().toLowerCase() === cfg.tipo
         );
 
+        const fechaInicioISO = normalizarAFechaISO(document.getElementById(`${p}-fecha-inicio`)?.value);
+        const fechaFinISO = normalizarAFechaISO(document.getElementById(`${p}-fecha-fin`)?.value);
+
+        // 1. Filtrar primero por el rango de fechas indicado (DEL / AL)
+        const movimientosEnPeriodo = movimientosTipo.filter(m => {
+            const fechaMovISO = normalizarAFechaISO(m.fecha);
+            if (!fechaMovISO) return false;
+            if (fechaInicioISO && fechaMovISO < fechaInicioISO) return false;
+            if (fechaFinISO && fechaMovISO > fechaFinISO) return false;
+            return true;
+        });
+
+        // 2. Poblar LUGAR solo con los lugares presentes en el periodo
         const lugarGuardado = String(ESTADO_FILTROS[cfg.tipo]?.lugar || '').trim().toUpperCase();
         const selectLugar = document.getElementById(`${p}-filtro-lugar`);
+        let lugarSeleccionado = '';
         if (selectLugar) {
-            const seleccionActual = String(selectLugar.value || lugarGuardado || '').trim().toUpperCase();
-            const lugaresUnicos = Array.from(
+            const prevLugar = String(selectLugar.value || lugarGuardado || '').trim().toUpperCase();
+            const lugaresDelPeriodo = Array.from(
                 new Set(
-                    movimientosTipo
+                    movimientosEnPeriodo
                         .map(m => String(m.lugar || '').trim().toUpperCase())
                         .filter(Boolean)
                 )
             ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 
             selectLugar.innerHTML = `<option value="">TODOS</option>` +
-                lugaresUnicos.map(lug => `<option value="${lug}">${lug}</option>`).join('');
+                lugaresDelPeriodo.map(lug => `<option value="${lug}">${lug}</option>`).join('');
 
-            if (seleccionActual && lugaresUnicos.includes(seleccionActual)) {
-                selectLugar.value = seleccionActual;
+            if (prevLugar && lugaresDelPeriodo.includes(prevLugar)) {
+                selectLugar.value = prevLugar;
+                lugarSeleccionado = prevLugar;
+            } else {
+                selectLugar.value = '';
+                lugarSeleccionado = '';
             }
         }
 
+        // 3. Poblar EVENTO solo con los eventos presentes en el periodo (y lugar si aplica)
         const eventoGuardado = String(ESTADO_FILTROS[cfg.tipo]?.evento || '').trim().toUpperCase();
         const selectEvento = document.getElementById(`${p}-filtro-evento`);
+        let eventoSeleccionado = '';
         if (selectEvento) {
-            const seleccionEvento = String(selectEvento.value || eventoGuardado || '').trim().toUpperCase();
-            const eventosUnicos = Array.from(
+            const prevEvento = String(selectEvento.value || eventoGuardado || '').trim().toUpperCase();
+            const baseEventos = lugarSeleccionado
+                ? movimientosEnPeriodo.filter(m => String(m.lugar || '').trim().toUpperCase() === lugarSeleccionado)
+                : movimientosEnPeriodo;
+
+            const eventosDelPeriodo = Array.from(
                 new Set(
-                    movimientosTipo
+                    baseEventos
                         .map(m => String(m.evento || '').trim().toUpperCase())
                         .filter(Boolean)
                 )
             ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 
             selectEvento.innerHTML = `<option value="">TODOS</option>` +
-                eventosUnicos.map(ev => `<option value="${ev}">${ev}</option>`).join('');
+                eventosDelPeriodo.map(ev => `<option value="${ev}">${ev}</option>`).join('');
 
-            if (seleccionEvento && eventosUnicos.includes(seleccionEvento)) {
-                selectEvento.value = seleccionEvento;
+            if (prevEvento && eventosDelPeriodo.includes(prevEvento)) {
+                selectEvento.value = prevEvento;
+                eventoSeleccionado = prevEvento;
+            } else {
+                selectEvento.value = '';
+                eventoSeleccionado = '';
             }
         }
 
         guardarFiltrosPorOrigen(cfg.tipo);
 
-        const lugarSeleccionado = String(selectLugar?.value || '').trim().toUpperCase();
-        const eventoSeleccionado = String(selectEvento?.value || '').trim().toUpperCase();
-        const fechaInicioISO = normalizarAFechaISO(document.getElementById(`${p}-fecha-inicio`)?.value);
-        const fechaFinISO = normalizarAFechaISO(document.getElementById(`${p}-fecha-fin`)?.value);
-
-        const filtrados = movimientosTipo.filter(m => {
+        // 4. Aplicar lugar y evento ya validados contra el periodo
+        const filtrados = movimientosEnPeriodo.filter(m => {
             if (lugarSeleccionado) {
                 const lugarMov = String(m.lugar || '').trim().toUpperCase();
                 if (lugarMov !== lugarSeleccionado) return false;
@@ -415,12 +439,6 @@
                 const eventoMov = String(m.evento || '').trim().toUpperCase();
                 if (eventoMov !== eventoSeleccionado) return false;
             }
-
-            const fechaMovISO = normalizarAFechaISO(m.fecha);
-            if (!fechaMovISO) return false;
-
-            if (fechaInicioISO && fechaMovISO < fechaInicioISO) return false;
-            if (fechaFinISO && fechaMovISO > fechaFinISO) return false;
 
             return true;
         });
