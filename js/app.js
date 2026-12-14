@@ -153,7 +153,7 @@ async function showSection(sectionId) {
 
         requestAnimationFrame(() => {
             const userDisplayEl = document.getElementById('user-display');
-            if (userDisplayEl) userDisplayEl.innerText = localStorage.getItem('usuarioLogueado') || localStorage.getItem('session_user') || 'Soporte';
+            if (userDisplayEl) userDisplayEl.innerText = (localStorage.getItem('usuarioLogueado') || localStorage.getItem('session_user') || 'Soporte').toUpperCase();
 
             if (typeof inicializarFiltros === 'function') inicializarFiltros();
             if (typeof configurarEventosFiltros === 'function') configurarEventosFiltros();
@@ -273,12 +273,12 @@ function inicializarFuncionesPorSeccion(sectionId) {
     }
     else if (idLimpio === 'ingresos') {
         if (typeof actualizarSelectsCategorias === 'function') actualizarSelectsCategorias();
-        if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('in-categoria', 'in-subcategoria', 'Ingreso');
+        if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('in-categoria', 'in-subcategoria', 'INGRESO');
         if (typeof actualizarListadoIndividual === 'function') actualizarListadoIndividual('ingreso', 'lista-ingresos', 'count-in');
     }
     else if (idLimpio === 'gastos') {
         if (typeof actualizarSelectsCategorias === 'function') actualizarSelectsCategorias();
-        if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('ex-categoria', 'ex-subcategoria', 'Gasto');
+        if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('ex-categoria', 'ex-subcategoria', 'GASTO');
         if (typeof actualizarListadoIndividual === 'function') actualizarListadoIndividual('gasto', 'lista-gastos', 'count-ex');
     }
     else if (idLimpio === 'analisis') {
@@ -531,14 +531,16 @@ window.poblarSelectCategoriasParaSub = function () {
 
     select.innerHTML = '<option value="">CATEGORÍA</option>';
     cats.forEach(c => {
+        const nombreUpper = String(c.nombre || '').toUpperCase();
+        const tipoUpper = String(c.tipo || '').toUpperCase();
         const opt = document.createElement('option');
-        opt.value = c.nombre;
-        opt.dataset.tipo = c.tipo || '';
-        opt.textContent = `${c.nombre} (${(c.tipo || '').toUpperCase()})`;
+        opt.value = nombreUpper;
+        opt.dataset.tipo = tipoUpper;
+        opt.textContent = `${nombreUpper} (${tipoUpper})`;
         select.appendChild(opt);
     });
 
-    if (valorPrevio) select.value = valorPrevio;
+    if (valorPrevio) select.value = valorPrevio.toUpperCase();
     window.actualizarBadgeTipoSubcategoria();
 };
 
@@ -548,15 +550,15 @@ window.actualizarBadgeTipoSubcategoria = function () {
     if (!select || !badge) return;
 
     const opcion = select.options[select.selectedIndex];
-    const tipo = opcion?.dataset?.tipo || '';
+    const tipo = String(opcion?.dataset?.tipo || '').toUpperCase();
 
     if (!tipo) {
-        badge.textContent = 'Tipo: —';
+        badge.textContent = 'TIPO: —';
         badge.className = 'px-3 py-1 rounded-full text-[11px] font-bold uppercase bg-stone-100 text-stone-500 border border-stone-200';
         return;
     }
 
-    badge.textContent = `Tipo: ${tipo.toUpperCase()}`;
+    badge.textContent = `TIPO: ${tipo}`;
     badge.className = 'px-3 py-1 rounded-full text-[11px] font-bold uppercase bg-amber-50 text-amber-800 border border-amber-200';
 };
 
@@ -566,12 +568,12 @@ window.agregarSubCategoria = async function (event) {
     const selectCat = document.getElementById('nueva-subcat-categoria');
     const inputNombre = document.getElementById('nueva-subcat-nombre');
 
-    const categoria = selectCat?.value?.trim() || '';
-    const subcategoria = inputNombre?.value?.trim() || '';
-    const tipo = selectCat?.options[selectCat.selectedIndex]?.dataset?.tipo || '';
+    const categoria = String(selectCat?.value || '').trim().toUpperCase();
+    const subcategoria = String(inputNombre?.value || '').trim().toUpperCase();
+    const tipo = String(selectCat?.options[selectCat.selectedIndex]?.dataset?.tipo || '').trim().toUpperCase();
 
     if (!categoria || !subcategoria) {
-        alert('Selecciona una categoría y escribe el nombre de la subcategoría.');
+        alert('SELECCIONA UNA CATEGORÍA Y ESCRIBE EL NOMBRE DE LA SUBCATEGORÍA.');
         return;
     }
 
@@ -597,7 +599,7 @@ window.agregarSubCategoria = async function (event) {
         });
         const data = await resp.json();
         if (data && data.subcategoria) {
-            nuevoItem.tipo = data.subcategoria.tipo || nuevoItem.tipo;
+            nuevoItem.tipo = String(data.subcategoria.tipo || nuevoItem.tipo).toUpperCase();
         }
 
         window.AppState.subcategorias = window.AppState.subcategorias || [];
@@ -610,7 +612,7 @@ window.agregarSubCategoria = async function (event) {
         window.renderizarSubcategoriasConfig();
     } catch (err) {
         console.error('Error al guardar subcategoría:', err);
-        alert('No se pudo guardar la subcategoría.');
+        alert('NO SE PUDO GUARDAR LA SUBCATEGORÍA.');
     } finally {
         if (typeof toggleLoading === 'function') toggleLoading(false);
     }
@@ -622,24 +624,28 @@ window.renderizarSubcategoriasConfig = function () {
     if (!contIngreso || !contGasto) return;
 
     const subs = window.AppState?.subcategorias || [];
-    const ingresos = subs.filter(s => (s.tipo || '').toLowerCase() === 'ingreso');
-    const gastos = subs.filter(s => (s.tipo || '').toLowerCase() === 'gasto');
+    const ingresos = subs.filter(s => String(s.tipo || '').toUpperCase() === 'INGRESO');
+    const gastos = subs.filter(s => String(s.tipo || '').toUpperCase() === 'GASTO');
 
     const pintar = (lista, contenedor) => {
         if (lista.length === 0) {
-            contenedor.innerHTML = '<p class="text-xs text-stone-400 italic">Sin subcategorías</p>';
+            contenedor.innerHTML = '<p class="text-xs text-stone-400 uppercase">SIN SUBCATEGORÍAS</p>';
             return;
         }
-        contenedor.innerHTML = lista.map(s => `
-            <div class="flex items-center justify-between bg-stone-50 border border-stone-200 px-3 py-2 rounded-lg text-xs">
-                <div>
-                    <span class="font-bold text-stone-800">${s.subcategoria}</span>
-                    <span class="text-[10px] text-stone-400 uppercase ml-1.5">(${s.categoria})</span>
+        contenedor.innerHTML = lista.map(s => {
+            const subUpper = String(s.subcategoria || '').toUpperCase();
+            const catUpper = String(s.categoria || '').toUpperCase();
+            return `
+                <div class="flex items-center justify-between bg-stone-50/80 hover:bg-stone-100/80 border border-stone-200/80 px-4 py-2.5 rounded-xl text-xs font-bold uppercase text-stone-700 transition-all">
+                    <div class="truncate pr-2">
+                        <span>${subUpper}</span>
+                        <span class="text-[10px] font-semibold text-stone-400 ml-1.5">[${catUpper}]</span>
+                    </div>
+                    <button type="button" onclick="eliminarSubCategoria(${s.id})"
+                        class="text-stone-400 hover:text-red-600 font-bold px-1.5 transition-colors" title="ELIMINAR">✕</button>
                 </div>
-                <button type="button" onclick="eliminarSubCategoria(${s.id})"
-                    class="text-stone-400 hover:text-red-600 font-bold px-1.5" title="Eliminar">✕</button>
-            </div>
-        `).join('');
+            `;
+        }).join('');
     };
 
     pintar(ingresos, contIngreso);
@@ -669,25 +675,26 @@ window.poblarSubcategoriasSelect = function (idSelectCat, idSelectSub, tipoEsper
     const selSub = document.getElementById(idSelectSub);
     if (!selCat || !selSub) return;
 
-    const catElegida = (selCat.value || '').trim().toLowerCase();
+    const catElegida = String(selCat.value || '').trim().toUpperCase();
     const subs = (window.AppState?.subcategorias || []).filter(s => {
-        const coincideCat = (s.categoria || '').trim().toLowerCase() === catElegida;
-        const coincideTipo = !tipoEsperado || !(s.tipo) || (s.tipo || '').toLowerCase() === tipoEsperado.toLowerCase();
+        const coincideCat = String(s.categoria || '').trim().toUpperCase() === catElegida;
+        const coincideTipo = !tipoEsperado || !s.tipo || String(s.tipo || '').toUpperCase() === String(tipoEsperado).toUpperCase();
         return coincideCat && coincideTipo;
     });
 
     selSub.innerHTML = '<option value="">SELECCIONAR SUBCATEGORÍA</option>';
     subs.forEach(s => {
+        const subUpper = String(s.subcategoria || '').toUpperCase();
         const opt = document.createElement('option');
-        opt.value = s.subcategoria;
-        opt.textContent = s.subcategoria;
+        opt.value = subUpper;
+        opt.textContent = subUpper;
         selSub.appendChild(opt);
     });
 };
 
 window.sincronizarLugarEvento = function (val) {
     const exLugar = document.getElementById('ex-lugar');
-    if (exLugar) exLugar.value = val;
+    if (exLugar) exLugar.value = String(val || '').toUpperCase();
 };
 
 window.sincronizarFechaEvento = function (val) {
@@ -707,23 +714,23 @@ window.limpiarEncabezadoEvento = function () {
 window.agregarPartidaEvento = function () {
     const lugar = (document.getElementById('ex-evento-lugar')?.value || document.getElementById('ex-lugar')?.value || '').trim().toUpperCase();
     const fecha = document.getElementById('ex-evento-fecha')?.value || document.getElementById('ex-fecha')?.value || '';
-    const cat = document.getElementById('ex-categoria')?.value || '';
-    const subcat = document.getElementById('ex-subcategoria')?.value || '';
+    const cat = String(document.getElementById('ex-categoria')?.value || '').toUpperCase();
+    const subcat = String(document.getElementById('ex-subcategoria')?.value || '').toUpperCase();
     const desc = (document.getElementById('ex-desc')?.value || '').trim().toUpperCase();
     const monto = parseFloat(document.getElementById('ex-monto-hidden')?.value || '0') || 0;
 
     if (!lugar || !fecha) {
-        alert('Captura primero el Lugar y la Fecha del evento.');
+        alert('CAPTURA PRIMERO EL LUGAR Y LA FECHA DEL EVENTO.');
         return;
     }
     if (!cat || monto <= 0) {
-        alert('Selecciona una categoría y un monto mayor a 0 para agregar la partida.');
+        alert('SELECCIONA UNA CATEGORÍA Y UN MONTO MAYOR A 0 PARA AGREGAR LA PARTIDA.');
         return;
     }
 
     window.partidasEventoTemp.push({
         id: Date.now() + window.partidasEventoTemp.length,
-        tipo: 'Gasto',
+        tipo: 'GASTO',
         fecha,
         lugar,
         cat,
@@ -766,7 +773,7 @@ window.renderizarPartidasEvento = function () {
     if (totalEl) totalEl.textContent = typeof fMXN === 'function' ? fMXN(suma) : `$${suma.toFixed(2)}`;
 
     lista.innerHTML = partidas.map(p => `
-        <div class="py-2 flex items-center justify-between gap-2">
+        <div class="py-2 flex items-center justify-between gap-2 uppercase">
             <div>
                 <span class="font-bold text-stone-800">${p.cat}</span>
                 ${p.subcat ? `<span class="text-stone-500"> · ${p.subcat}</span>` : ''}
@@ -786,7 +793,7 @@ window.guardarEventoGastos = async function () {
     const fecha = document.getElementById('ex-evento-fecha')?.value || document.getElementById('ex-fecha')?.value || '';
 
     if (!lugar || !fecha || partidas.length === 0) {
-        alert('Agrega al menos una partida al evento antes de guardar.');
+        alert('AGREGA AL MENOS UNA PARTIDA AL EVENTO ANTES DE GUARDAR.');
         return;
     }
 
@@ -808,11 +815,12 @@ window.guardarEventoGastos = async function () {
 
         window.limpiarEncabezadoEvento();
         if (typeof refrescarVistaActual === 'function') refrescarVistaActual();
-        alert(`Se guardaron ${partidas.length} gastos del evento en ${lugar}.`);
+        alert(`SE GUARDARON ${partidas.length} GASTOS DEL EVENTO EN ${lugar}.`);
     } catch (err) {
         console.error('Error al guardar evento:', err);
-        alert('Error al guardar los gastos del evento.');
+        alert('ERROR AL GUARDAR LOS GASTOS DEL EVENTO.');
     } finally {
         if (typeof toggleLoading === 'function') toggleLoading(false);
     }
 };
+```[cite: 5]
