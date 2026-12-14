@@ -305,7 +305,7 @@
         const { categorias, granTotal } = window.construirEstructuraAgrupadaCategoriaSubcategoria(listaSegura);
 
         let html = `
-            <div class="w-full max-h-[75vh] overflow-auto rounded-lg border border-stone-200 uppercase">
+            <div class="w-full overflow-x-auto rounded-lg border border-stone-200 uppercase">
                 <table data-tabla-agrupada="${tipo}" class="w-full min-w-[780px] border-collapse text-xs">
                     <thead class="sticky top-0 z-10 shadow-sm">
                         <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
