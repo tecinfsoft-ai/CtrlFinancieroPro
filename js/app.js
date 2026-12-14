@@ -839,23 +839,43 @@ window.eliminarSubCategoria = async function (id) {
 window.poblarSubcategoriasSelect = function (idSelectCat, idSelectSub, tipoEsperado) {
     const selCat = document.getElementById(idSelectCat);
     const selSub = document.getElementById(idSelectSub);
-    if (!selCat || !selSub) return;
+    if (!selSub) return;
 
-    const catElegida = String(selCat.value || '').trim().toUpperCase();
+    const catElegida = selCat ? String(selCat.value || '').trim().toUpperCase() : '';
+    const tipoNorm = String(tipoEsperado || '').trim().toUpperCase();
+
+    if (!catElegida || catElegida === 'SELECCIONAR CATEGORIA' || catElegida === 'SELECCIONAR CATEGORÍA') {
+        selSub.innerHTML = '<option value="">SELECCIONAR SUBCATEGORÍA</option>';
+        selSub.value = '';
+        selSub.disabled = true;
+        return;
+    }
+
     const subs = (window.AppState?.subcategorias || []).filter(s => {
+        if (!s) return false;
         const coincideCat = String(s.categoria || '').trim().toUpperCase() === catElegida;
-        const coincideTipo = !tipoEsperado || !s.tipo || String(s.tipo || '').toUpperCase() === String(tipoEsperado).toUpperCase();
-        return coincideCat && coincideTipo;
+        if (!coincideCat) return false;
+
+        if (tipoNorm && s.tipo) {
+            const tipoItem = String(s.tipo || '').trim().toUpperCase();
+            if (tipoItem && tipoItem !== tipoNorm) return false;
+        }
+        return true;
     });
 
-    selSub.innerHTML = '<option value="">SELECCIONAR SUBCATEGORÍA</option>';
-    subs.forEach(s => {
-        const subUpper = String(s.subcategoria || '').toUpperCase();
-        const opt = document.createElement('option');
-        opt.value = subUpper;
-        opt.textContent = subUpper;
-        selSub.appendChild(opt);
-    });
+    const unicas = Array.from(
+        new Set(subs.map(s => String(s.subcategoria || '').trim().toUpperCase()).filter(Boolean))
+    ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+    if (unicas.length === 0) {
+        selSub.innerHTML = '<option value="">SIN SUBCATEGORÍAS</option>';
+        selSub.value = '';
+        selSub.disabled = true;
+    } else {
+        selSub.innerHTML = '<option value="">SELECCIONAR SUBCATEGORÍA</option>' +
+            unicas.map(sub => `<option value="${sub}">${sub}</option>`).join('');
+        selSub.disabled = false;
+    }
 };
 
 window.sincronizarLugarEvento = function (val) {
