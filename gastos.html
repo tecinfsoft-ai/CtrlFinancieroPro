@@ -8,9 +8,15 @@
     <!-- SECCIÓN 1: CAPTURA HORIZONTAL (ARRIBA)     -->
     <!-- ========================================== -->
     <div>
-        <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3 px-1">
-            CAPTURA
-        </h3>
+        <div class="flex items-center justify-between mb-3 px-1">
+            <h3 class="text-xs font-bold uppercase tracking-wider text-stone-500">
+                CAPTURA
+            </h3>
+            <button type="button" onclick="reiniciarCaptura('gasto')"
+                class="flex items-center gap-1.5 bg-white border border-stone-300 hover:bg-stone-100 text-stone-600 px-3.5 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider shadow-sm transition-all">
+                <span>↺</span> LIMPIAR CAPTURA
+            </button>
+        </div>
 
         <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
             <h2 class="text-lg font-semibold mb-5 italic text-stone-700">DATOS DEL MOVIMIENTO</h2>
@@ -41,7 +47,7 @@
                 </div>
             </div>
 
-            <!-- FILA 2: CATEGORÍA, SUBCATEGORÍA, DETALLE (MÁS LARGO) Y MONTO -->
+            <!-- FILA 2: CATEGORÍA, SUBCATEGORÍA, MONTO Y DETALLE (MÁS LARGO) -->
             <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-5">
                 <div>
                     <label
@@ -155,6 +161,17 @@
                         class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
                         <span class="text-stone-400 font-medium mr-2">LUGAR:</span>
                         <select id="ex-filtro-lugar"
+                            onchange="if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('gasto'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('gasto');"
+                            class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
+                            <option value="">TODOS</option>
+                        </select>
+                    </div>
+
+                    <!-- Filtro Evento -->
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
+                        <span class="text-stone-400 font-medium mr-2">EVENTO:</span>
+                        <select id="ex-filtro-evento"
                             onchange="if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('gasto'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('gasto');"
                             class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
                             <option value="">TODOS</option>
