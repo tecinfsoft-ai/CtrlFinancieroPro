@@ -31,6 +31,9 @@
         gasto: { lugar: '', evento: '', inicio: '', fin: '' }
     };
 
+    // Estado de contraer/expandir por clave de categoría y subcategoría
+    const ESTADO_COLAPSADO = new Map();
+
     function normalizarOrigen(origen) {
         const clave = String(origen || '').trim().toLowerCase();
         if (clave === 'gasto' || clave === 'gastos' || clave === 'ex' || clave === 'egreso') {
@@ -86,7 +89,8 @@
 
     function obtenerSubcategoria(m) {
         const val = m?.subcat ?? m?.subCat ?? m?.subcategoria ?? m?.subCategoria ?? '';
-        return String(val).trim().toUpperCase();
+        const txt = String(val).trim().toUpperCase();
+        return txt || 'SIN SUBCATEGORÍA';
     }
 
     function obtenerMonto(m) {
@@ -96,6 +100,41 @@
         const num = parseFloat(limpio);
         return isNaN(num) ? 0 : num;
     }
+
+    function escaparClave(texto) {
+        return encodeURIComponent(String(texto || ''));
+    }
+
+    window.toggleColapsoGrupo = function (tipo, claveGrupo) {
+        const key = `${String(tipo || 'mov')}::${String(claveGrupo || '')}`;
+        const actual = !!ESTADO_COLAPSADO.get(key);
+        ESTADO_COLAPSADO.set(key, !actual);
+
+        const cfg = normalizarOrigen(tipo);
+        if (tipo === 'analisis' && typeof window.renderizarPestanasAnalisis === 'function') {
+            window.renderizarPestanasAnalisis();
+        } else if (cfg && document.getElementById(cfg.contenedorId)) {
+            window.refrescarVistaPorOrigen(cfg.tipo);
+        }
+    };
+
+    window.setColapsoTodos = function (tipo, contraer = true) {
+        const prefix = `${String(tipo || 'mov')}::`;
+        Array.from(ESTADO_COLAPSADO.keys()).forEach(k => {
+            if (k.startsWith(prefix)) {
+                ESTADO_COLAPSADO.set(k, !!contraer);
+            }
+        });
+        if (contraer) {
+            ESTADO_COLAPSADO.set(`${prefix}__MARCADOR__`, true);
+        }
+        const cfg = normalizarOrigen(tipo);
+        if (tipo === 'analisis' && typeof window.renderizarPestanasAnalisis === 'function') {
+            window.renderizarPestanasAnalisis();
+        } else if (cfg && document.getElementById(cfg.contenedorId)) {
+            window.refrescarVistaPorOrigen(cfg.tipo);
+        }
+    };
 
     // PERSISTENCIA Y RESTAURACIÓN DE FILTROS POR ORIGEN
     function guardarFiltrosPorOrigen(origen) {
@@ -156,73 +195,90 @@
     window.guardarFiltrosPorOrigen = guardarFiltrosPorOrigen;
     window.restaurarFiltrosPorOrigen = restaurarFiltrosPorOrigen;
 
-    // 1. ESTRUCTURA AGRUPADA POR CATEGORÍA (A-Z) Y DETALLE CON SUBTOTALES
-    window.construirEstructuraAgrupadaDetalle = function (datos = []) {
-        const grupos = new Map();
+    // 1. ESTRUCTURA AGRUPADA: CATEGORÍA (A-Z) -> SUBCATEGORÍA (A-Z) -> MOVIMIENTOS (FECHA + ALFABÉTICO)
+    window.construirEstructuraAgrupadaCategoriaSubcategoria = function (datos = []) {
+        const gruposCat = new Map();
+
         datos.forEach(d => {
             const cat = String(d?.cat || d?.categoria || 'SIN CATEGORÍA').trim().toUpperCase();
-            if (!grupos.has(cat)) grupos.set(cat, []);
-            grupos.get(cat).push(d);
+            if (!gruposCat.has(cat)) gruposCat.set(cat, []);
+            gruposCat.get(cat).push(d);
         });
 
-        const categoriasOrdenadas = Array.from(grupos.keys()).sort((a, b) =>
+        const categoriasOrdenadas = Array.from(gruposCat.keys()).sort((a, b) =>
             a.localeCompare(b, 'es', { sensitivity: 'base' })
         );
 
         let granTotal = 0;
 
         const categorias = categoriasOrdenadas.map(categoria => {
-            const items = grupos.get(categoria);
-            const subgruposDesc = new Map();
+            const itemsCat = gruposCat.get(categoria);
+            const gruposSub = new Map();
 
-            items.forEach(d => {
-                const descKey = obtenerDetalle(d);
-                if (!subgruposDesc.has(descKey)) subgruposDesc.set(descKey, []);
-                subgruposDesc.get(descKey).push(d);
+            itemsCat.forEach(d => {
+                const sub = obtenerSubcategoria(d);
+                if (!gruposSub.has(sub)) gruposSub.set(sub, []);
+                gruposSub.get(sub).push(d);
             });
 
-            const bloquesConcepto = Array.from(subgruposDesc.entries()).map(([desc, movs]) => {
+            const subcategoriasOrdenadas = Array.from(gruposSub.keys()).sort((a, b) =>
+                a.localeCompare(b, 'es', { sensitivity: 'base' })
+            );
+
+            let totalCategoria = 0;
+
+            const subcategorias = subcategoriasOrdenadas.map(subcategoria => {
+                const movs = gruposSub.get(subcategoria).slice();
+
+                // Ordenar por FECHA (cronológica) y luego ALFABÉTICAMENTE por DETALLE
                 movs.sort((a, b) => {
                     const fa = parseFecha(a?.fecha)?.getTime() || 0;
                     const fb = parseFecha(b?.fecha)?.getTime() || 0;
                     if (fa !== fb) return fa - fb;
-                    return obtenerDetalle(a).localeCompare(obtenerDetalle(b), 'es', { sensitivity: 'base' });
+
+                    const cmpDetalle = obtenerDetalle(a).localeCompare(obtenerDetalle(b), 'es', { sensitivity: 'base' });
+                    if (cmpDetalle !== 0) return cmpDetalle;
+
+                    const cmpLugar = String(a?.lugar || '').localeCompare(String(b?.lugar || ''), 'es', { sensitivity: 'base' });
+                    if (cmpLugar !== 0) return cmpLugar;
+
+                    return String(a?.evento || '').localeCompare(String(b?.evento || ''), 'es', { sensitivity: 'base' });
                 });
 
-                const primeraFecha = parseFecha(movs[0]?.fecha)?.getTime() || 0;
-                const subtotalConcepto = movs.reduce((acc, m) => acc + obtenerMonto(m), 0);
+                const subtotalSubcategoria = movs.reduce((acc, m) => acc + obtenerMonto(m), 0);
+                totalCategoria += subtotalSubcategoria;
 
                 return {
-                    desc,
-                    subtotalConcepto,
-                    esRepetido: movs.length > 1,
-                    primeraFecha,
+                    subcategoria,
+                    subtotalSubcategoria,
                     movimientos: movs.map(m => ({
                         ...m,
                         lugar: String(m?.lugar ?? '').trim().toUpperCase(),
                         evento: String(m?.evento ?? '').trim().toUpperCase(),
                         subcat: obtenerSubcategoria(m),
+                        detalleTexto: obtenerDetalle(m),
                         fechaFormateada: formatearFechaCorta(m?.fecha),
                         montoNum: obtenerMonto(m)
                     }))
                 };
             });
 
-            bloquesConcepto.sort((a, b) => {
-                if (a.primeraFecha !== b.primeraFecha) return a.primeraFecha - b.primeraFecha;
-                return a.desc.localeCompare(b.desc, 'es', { sensitivity: 'base' });
-            });
-
-            const totalCategoria = bloquesConcepto.reduce((acc, b) => acc + b.subtotalConcepto, 0);
             granTotal += totalCategoria;
 
-            return { categoria, totalCategoria, bloquesConcepto };
+            return {
+                categoria,
+                totalCategoria,
+                subcategorias
+            };
         });
 
         return { categorias, granTotal };
     };
 
-    // 2. RENDERIZADO TABULAR AGRUPADO CON MAYOR ANCHO PARA DETALLE
+    // Compatibilidad con llamadas previas
+    window.construirEstructuraAgrupadaDetalle = window.construirEstructuraAgrupadaCategoriaSubcategoria;
+
+    // 2. RENDERIZADO TABULAR AGRUPADO CON CONTRAER / EXPANDIR POR CATEGORÍA Y SUBCATEGORÍA
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
@@ -246,7 +302,7 @@
         const fmtMXN = (val) =>
             (Number(val) || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
 
-        const { categorias, granTotal } = window.construirEstructuraAgrupadaDetalle(listaSegura);
+        const { categorias, granTotal } = window.construirEstructuraAgrupadaCategoriaSubcategoria(listaSegura);
 
         let html = `
             <div class="w-full max-h-[75vh] overflow-auto rounded-lg border border-stone-200 uppercase">
@@ -266,61 +322,93 @@
         `;
 
         categorias.forEach(catObj => {
+            const claveCat = `CAT::${catObj.categoria}`;
+            const catContraida = !!ESTADO_COLAPSADO.get(`${tipo}::${claveCat}`);
+            const iconoCat = catContraida ? '▸' : '▾';
+
             html += `
                 <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase">
-                    <td colspan="7" class="py-2 px-4 text-left font-extrabold border-t border-white">
-                        <strong>${catObj.categoria}</strong>
+                    <td colspan="6" class="py-2 px-4 text-left font-extrabold border-t border-white">
+                        <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveCat}')"
+                            class="inline-flex items-center gap-2 font-extrabold uppercase text-[#45423E] hover:opacity-80 cursor-pointer">
+                            <span class="text-sm leading-none">${iconoCat}</span>
+                            <strong>${catObj.categoria}</strong>
+                        </button>
+                    </td>
+                    <td class="py-2 px-3 text-right font-extrabold whitespace-nowrap border-t border-white">
+                        <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveCat}')"
+                            class="text-[10px] font-bold uppercase underline text-[#45423E] hover:opacity-75 cursor-pointer">
+                            ${catContraida ? 'EXTRAER' : 'CONTRAER'}
+                        </button>
                     </td>
                 </tr>
             `;
 
-            catObj.bloquesConcepto.forEach(bloque => {
-                if (bloque.esRepetido) {
-                    html += `
-                        <tr class="bg-[#E2D9CC] text-[#45423E] font-bold">
-                            <td class="py-2 px-3 border-t border-white/70"></td>
-                            <td class="py-2 px-3 border-t border-white/70"></td>
-                            <td class="py-2 px-3 border-t border-white/70"></td>
-                            <td class="py-2 px-3 border-t border-white/70"></td>
-                            <td class="py-2 px-4 text-left font-bold uppercase whitespace-normal border-t border-white/70"><strong>${bloque.desc}</strong></td>
-                            <td class="py-2 px-3 text-right font-mono font-bold whitespace-nowrap border-t border-white/70"><strong>${fmtMXN(bloque.subtotalConcepto)}</strong></td>
-                            <td class="py-2 px-3 text-center text-[10px] font-bold uppercase whitespace-nowrap text-stone-600 border-t border-white/70">ACUMULADO</td>
-                        </tr>
-                    `;
-                }
-
-                bloque.movimientos.forEach(mov => {
-                    const bgClase = 'bg-[#F2ECE5]';
-                    const lugarMostrar = String(mov.lugar || '').trim().toUpperCase() || '-';
-                    const eventoMostrar = String(mov.evento || '').trim().toUpperCase() || '-';
-                    const subcatMostrar = obtenerSubcategoria(mov) || '-';
-
-                    const linksComprobantes = [
-                        mov.ticket?.url ? `<a href="${mov.ticket.url}" target="_blank" title="TICKET">🎫</a>` : '',
-                        mov.facturaPdf?.url ? `<a href="${mov.facturaPdf.url}" target="_blank" title="PDF">📄</a>` : '',
-                        mov.facturaXml?.url ? `<a href="${mov.facturaXml.url}" target="_blank" title="XML">📦</a>` : ''
-                    ].filter(Boolean).join(' ');
+            if (!catContraida) {
+                catObj.subcategorias.forEach(subObj => {
+                    const claveSub = `SUB::${catObj.categoria}::${subObj.subcategoria}`;
+                    const subContraida = !!ESTADO_COLAPSADO.get(`${tipo}::${claveSub}`);
+                    const iconoSub = subContraida ? '▸' : '▾';
 
                     html += `
-                        <tr class="${bgClase} text-[#45423E] hover:brightness-95 transition-all">
-                            <td class="py-2.5 px-3 text-center font-medium whitespace-nowrap border-t border-white">${mov.fechaFormateada}</td>
-                            <td class="py-2.5 px-3 text-left font-medium uppercase whitespace-nowrap border-t border-white">${lugarMostrar}</td>
-                            <td class="py-2.5 px-3 text-left font-medium uppercase whitespace-nowrap border-t border-white">${eventoMostrar}</td>
-                            <td class="py-2.5 px-3 text-left font-medium uppercase whitespace-nowrap border-t border-white">${subcatMostrar}</td>
-                            <td class="py-2.5 px-4 text-left font-medium uppercase whitespace-normal border-t border-white">
-                                ${bloque.desc} ${linksComprobantes ? `<span class="ml-2 whitespace-nowrap">${linksComprobantes}</span>` : ''}
+                        <tr class="bg-[#E6DDD0] text-[#45423E] font-bold uppercase">
+                            <td colspan="4" class="py-2 px-5 text-left font-bold border-t border-white/80">
+                                <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveSub}')"
+                                    class="inline-flex items-center gap-2 font-bold uppercase text-[#45423E] hover:opacity-80 cursor-pointer">
+                                    <span class="text-xs leading-none">${iconoSub}</span>
+                                    <strong>${subObj.subcategoria}</strong>
+                                </button>
                             </td>
-                            <td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap border-t border-white">${fmtMXN(mov.montoNum)}</td>
-                            <td class="py-2.5 px-3 text-center whitespace-nowrap border-t border-white">
-                                <button type="button" onclick="prepararEdicion('${mov.id}', '${tipo}')" title="EDITAR"
-                                    class="hover:scale-110 transition-transform mx-1">✏️</button>
-                                <button type="button" onclick="eliminarMovimiento('${mov.id}')" title="ELIMINAR"
-                                    class="hover:scale-110 transition-transform mx-1">🗑️</button>
+                            <td class="py-2 px-4 text-right font-bold uppercase text-[10px] text-stone-600 border-t border-white/80">
+                                SUBTOTAL ${subObj.subcategoria}:
+                            </td>
+                            <td class="py-2 px-3 text-right font-bold whitespace-nowrap border-t border-white/80">
+                                <strong>${fmtMXN(subObj.subtotalSubcategoria)}</strong>
+                            </td>
+                            <td class="py-2 px-3 text-center whitespace-nowrap border-t border-white/80">
+                                <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveSub}')"
+                                    class="text-[10px] font-bold uppercase underline text-[#45423E] hover:opacity-75 cursor-pointer">
+                                    ${subContraida ? 'EXTRAER' : 'CONTRAER'}
+                                </button>
                             </td>
                         </tr>
                     `;
+
+                    if (!subContraida) {
+                        subObj.movimientos.forEach(mov => {
+                            const bgClase = 'bg-[#F2ECE5]';
+                            const lugarMostrar = String(mov.lugar || '').trim().toUpperCase() || '-';
+                            const eventoMostrar = String(mov.evento || '').trim().toUpperCase() || '-';
+                            const subcatMostrar = obtenerSubcategoria(mov);
+
+                            const linksComprobantes = [
+                                mov.ticket?.url ? `<a href="${mov.ticket.url}" target="_blank" title="TICKET">🎫</a>` : '',
+                                mov.facturaPdf?.url ? `<a href="${mov.facturaPdf.url}" target="_blank" title="PDF">📄</a>` : '',
+                                mov.facturaXml?.url ? `<a href="${mov.facturaXml.url}" target="_blank" title="XML">📦</a>` : ''
+                            ].filter(Boolean).join(' ');
+
+                            html += `
+                                <tr class="${bgClase} text-[#45423E] hover:brightness-95 transition-all">
+                                    <td class="py-2.5 px-3 text-center font-medium whitespace-nowrap border-t border-white">${mov.fechaFormateada}</td>
+                                    <td class="py-2.5 px-3 text-left font-medium uppercase whitespace-nowrap border-t border-white">${lugarMostrar}</td>
+                                    <td class="py-2.5 px-3 text-left font-medium uppercase whitespace-nowrap border-t border-white">${eventoMostrar}</td>
+                                    <td class="py-2.5 px-3 text-left font-medium uppercase whitespace-nowrap border-t border-white">${subcatMostrar}</td>
+                                    <td class="py-2.5 px-4 text-left font-medium uppercase whitespace-normal border-t border-white">
+                                        ${mov.detalleTexto} ${linksComprobantes ? `<span class="ml-2 whitespace-nowrap">${linksComprobantes}</span>` : ''}
+                                    </td>
+                                    <td class="py-2.5 px-3 text-right font-semibold whitespace-nowrap border-t border-white">${fmtMXN(mov.montoNum)}</td>
+                                    <td class="py-2.5 px-3 text-center whitespace-nowrap border-t border-white">
+                                        <button type="button" onclick="prepararEdicion('${mov.id}', '${tipo}')" title="EDITAR"
+                                            class="hover:scale-110 transition-transform mx-1">✏️</button>
+                                        <button type="button" onclick="eliminarMovimiento('${mov.id}')" title="ELIMINAR"
+                                            class="hover:scale-110 transition-transform mx-1">🗑️</button>
+                                    </td>
+                                </tr>
+                            `;
+                        });
+                    }
                 });
-            });
+            }
 
             html += `
                 <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold">
@@ -508,6 +596,7 @@
         const usuarioActual = (localStorage.getItem('session_userName') || localStorage.getItem('session_user') || '').toLowerCase();
         const montoPuro = parseFloat(monto.toString().replace(/[^0-9.]/g, '')) || 0;
 
+        const subcatPrev = registroPrevio ? obtenerSubcategoria(registroPrevio) : '';
         const nuevaData = {
             id: idMovi,
             tipo: cfg.tipo,
@@ -518,7 +607,7 @@
             evento: textoEvento,
             desc: textoDescLimpio || (cfg.tipo === 'ingreso' ? 'SIN DETALLE' : ''),
             monto: montoPuro,
-            subcat: textoSubCat || obtenerSubcategoria(registroPrevio),
+            subcat: textoSubCat || (subcatPrev !== 'SIN SUBCATEGORÍA' ? subcatPrev : ''),
             ticket: comprobanteTicket || registroPrevio?.ticket || null,
             facturaPdf: comprobantePdf || registroPrevio?.facturaPdf || null,
             facturaXml: comprobanteXml || registroPrevio?.facturaXml || null
@@ -654,7 +743,7 @@
                     window.poblarSubcategoriasSelect(`${p}-categoria`, `${p}-subcategoria`, cfg.tipo.toUpperCase());
                 }
                 const selectSub = document.getElementById(`${p}-subcategoria`);
-                if (selectSub && subcatVal) selectSub.value = subcatVal;
+                if (selectSub && subcatVal && subcatVal !== 'SIN SUBCATEGORÍA') selectSub.value = subcatVal;
             }
         }, 150);
 
