@@ -1,5 +1,5 @@
 // ========================================================
-// MÓDULO UNIFICADO DE MOVIMIENTOS (moduloMovimiento.js)
+// MÓDULO UNIFICADO DE MOVIMIENTOS (moduloMovimientos.js)
 // Soporta 'ingreso' y 'gasto' recibiendo el origen
 // ========================================================
 (function () {
@@ -82,6 +82,11 @@
         const val = m?.desc ?? m?.detalle ?? m?.concepto ?? m?.descripcion ?? m?.nombre ?? '';
         const txt = String(val).trim().toUpperCase();
         return txt || 'SIN DETALLE';
+    }
+
+    function obtenerSubcategoria(m) {
+        const val = m?.subcat ?? m?.subCat ?? m?.subcategoria ?? m?.subCategoria ?? '';
+        return String(val).trim().toUpperCase();
     }
 
     function obtenerMonto(m) {
@@ -196,6 +201,7 @@
                         ...m,
                         lugar: String(m?.lugar ?? '').trim().toUpperCase(),
                         evento: String(m?.evento ?? '').trim().toUpperCase(),
+                        subcat: obtenerSubcategoria(m),
                         fechaFormateada: formatearFechaCorta(m?.fecha),
                         montoNum: obtenerMonto(m)
                     }))
@@ -216,7 +222,7 @@
         return { categorias, granTotal };
     };
 
-    // 2. RENDERIZADO TABULAR AGRUPADO CON CATEGORÍAS Y TOTALES EN NEGRITAS
+    // 2. RENDERIZADO TABULAR AGRUPADO CON SUBCATEGORÍA EN EL HISTORIAL
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
@@ -249,7 +255,8 @@
                         <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
                             <th class="py-2.5 px-4 text-center font-bold w-28">FECHA</th>
                             <th class="py-2.5 px-4 text-left font-bold w-36">LUGAR</th>
-                            <th class="py-2.5 px-4 text-left font-bold w-40">EVENTO</th>
+                            <th class="py-2.5 px-4 text-left font-bold w-36">EVENTO</th>
+                            <th class="py-2.5 px-4 text-left font-bold w-40">SUBCATEGORÍA</th>
                             <th class="py-2.5 px-4 text-left font-bold">DETALLE</th>
                             <th class="py-2.5 px-4 text-right font-bold w-36">MONTO</th>
                             <th class="py-2.5 px-4 text-center font-bold w-24">ACCIONES</th>
@@ -261,7 +268,7 @@
         categorias.forEach(catObj => {
             html += `
                 <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase">
-                    <td colspan="6" class="py-2 px-4 text-left font-extrabold border-t border-white">
+                    <td colspan="7" class="py-2 px-4 text-left font-extrabold border-t border-white">
                         <strong>${catObj.categoria}</strong>
                     </td>
                 </tr>
@@ -271,6 +278,7 @@
                 if (bloque.esRepetido) {
                     html += `
                         <tr class="bg-[#E2D9CC] text-[#45423E] font-bold">
+                            <td class="py-2 px-4 border-t border-white/70"></td>
                             <td class="py-2 px-4 border-t border-white/70"></td>
                             <td class="py-2 px-4 border-t border-white/70"></td>
                             <td class="py-2 px-4 border-t border-white/70"></td>
@@ -285,7 +293,7 @@
                     const bgClase = 'bg-[#F2ECE5]';
                     const lugarMostrar = String(mov.lugar || '').trim().toUpperCase() || '-';
                     const eventoMostrar = String(mov.evento || '').trim().toUpperCase() || '-';
-                    const subcatTag = mov.subcat ? ` <span class="text-[10px] text-stone-500">[${String(mov.subcat).toUpperCase()}]</span>` : '';
+                    const subcatMostrar = obtenerSubcategoria(mov) || '-';
 
                     const linksComprobantes = [
                         mov.ticket?.url ? `<a href="${mov.ticket.url}" target="_blank" title="TICKET">🎫</a>` : '',
@@ -298,8 +306,9 @@
                             <td class="py-2.5 px-4 text-center font-medium border-t border-white">${mov.fechaFormateada}</td>
                             <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">${lugarMostrar}</td>
                             <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">${eventoMostrar}</td>
+                            <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">${subcatMostrar}</td>
                             <td class="py-2.5 px-4 text-left font-medium uppercase border-t border-white">
-                                ${bloque.desc}${subcatTag} ${linksComprobantes ? `<span class="ml-2">${linksComprobantes}</span>` : ''}
+                                ${bloque.desc} ${linksComprobantes ? `<span class="ml-2">${linksComprobantes}</span>` : ''}
                             </td>
                             <td class="py-2.5 px-4 text-right font-semibold border-t border-white">${fmtMXN(mov.montoNum)}</td>
                             <td class="py-2.5 px-4 text-center border-t border-white">
@@ -315,7 +324,7 @@
 
             html += `
                 <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold">
-                    <td colspan="4" class="py-2 px-4 text-right font-extrabold uppercase border-t border-[#7E705B]/40">
+                    <td colspan="5" class="py-2 px-4 text-right font-extrabold uppercase border-t border-[#7E705B]/40">
                         <strong>TOTAL ${catObj.categoria}:</strong>
                     </td>
                     <td class="py-2 px-4 text-right font-extrabold border-t border-[#7E705B]/40"><strong>${fmtMXN(catObj.totalCategoria)}</strong></td>
@@ -328,7 +337,7 @@
                     </tbody>
                     <tfoot class="sticky bottom-0 z-10">
                         <tr class="bg-[#C4B6A3] text-[#45423E] font-extrabold text-sm">
-                            <td colspan="4" class="py-3 px-4 text-right font-extrabold uppercase border-t-2 border-[#7E705B]">
+                            <td colspan="5" class="py-3 px-4 text-right font-extrabold uppercase border-t-2 border-[#7E705B]">
                                 <strong>TOTAL:</strong>
                             </td>
                             <td class="py-3 px-4 text-right font-extrabold border-t-2 border-[#7E705B]"><strong>${fmtMXN(granTotal)}</strong></td>
@@ -509,7 +518,7 @@
             evento: textoEvento,
             desc: textoDescLimpio || (cfg.tipo === 'ingreso' ? 'SIN DETALLE' : ''),
             monto: montoPuro,
-            subcat: textoSubCat || String(registroPrevio?.subcat || '').trim().toUpperCase(),
+            subcat: textoSubCat || obtenerSubcategoria(registroPrevio),
             ticket: comprobanteTicket || registroPrevio?.ticket || null,
             facturaPdf: comprobantePdf || registroPrevio?.facturaPdf || null,
             facturaXml: comprobanteXml || registroPrevio?.facturaXml || null
@@ -636,6 +645,7 @@
         const inputFecha = document.getElementById(`${p}-fecha`);
         if (fechaISO && inputFecha) inputFecha.value = fechaISO;
 
+        const subcatVal = obtenerSubcategoria(mov);
         const selectCat = document.getElementById(`${p}-categoria`);
         setTimeout(() => {
             if (selectCat) {
@@ -644,7 +654,7 @@
                     window.poblarSubcategoriasSelect(`${p}-categoria`, `${p}-subcategoria`, cfg.tipo.toUpperCase());
                 }
                 const selectSub = document.getElementById(`${p}-subcategoria`);
-                if (selectSub && mov.subcat) selectSub.value = String(mov.subcat).toUpperCase();
+                if (selectSub && subcatVal) selectSub.value = subcatVal;
             }
         }, 150);
 
@@ -878,7 +888,7 @@
         });
 
         const theadTr = tabla.querySelector('thead tr');
-        if (theadTr && theadTr.children.length === 6) {
+        if (theadTr && theadTr.children.length === 7) {
             const thTipo = document.createElement('th');
             thTipo.className = 'py-2.5 px-3 text-center font-bold w-28';
             thTipo.textContent = 'TIPO';
@@ -891,11 +901,11 @@
             if (!celdas.length) return;
 
             if (celdas.length === 1 && celdas[0].hasAttribute('colspan')) {
-                celdas[0].setAttribute('colspan', '6');
+                celdas[0].setAttribute('colspan', '7');
                 return;
             }
 
-            const tdLabelSubtotal = tr.querySelector('td[colspan="4"]');
+            const tdLabelSubtotal = tr.querySelector('td[colspan="5"]');
             if (tdLabelSubtotal && celdas.length >= 3) {
                 const tdTipoVac = document.createElement('td');
                 tdTipoVac.className = tdLabelSubtotal.className;
@@ -905,9 +915,9 @@
                 return;
             }
 
-            if (celdas.length === 6) {
+            if (celdas.length === 7) {
                 let esGasto = false;
-                const btnEditar = celdas[5].querySelector('button[onclick*="prepararEdicion"]');
+                const btnEditar = celdas[6].querySelector('button[onclick*="prepararEdicion"]');
                 if (btnEditar) {
                     const matchId = String(btnEditar.getAttribute('onclick') || '').match(/prepararEdicion\(['"]?([^'"),]+)['"]?/);
                     if (matchId && mapaTipos.has(matchId[1])) {
@@ -920,8 +930,8 @@
                 tdTipo.innerHTML = badgeTipo(esGasto);
                 tr.insertBefore(tdTipo, celdas[0]);
 
-                celdas[5].style.display = 'none';
-                celdas[4].classList.add('font-bold', esGasto ? 'text-rose-800' : 'text-emerald-900');
+                celdas[6].style.display = 'none';
+                celdas[5].classList.add('font-bold', esGasto ? 'text-rose-800' : 'text-emerald-900');
             }
         });
 
@@ -1017,7 +1027,7 @@
             insertarIndicadorAntesDeFecha(contCrono, filtrados);
         }
 
-        // 2. ESTADO DE RESULTADOS (CATEGORÍAS Y TOTALES EN NEGRITAS)
+        // 2. ESTADO DE RESULTADOS
         const panelER = document.getElementById('panel-an-er');
         if (panelER) {
             const resumir = (lista) => {
@@ -1106,7 +1116,7 @@
             `;
         }
 
-        // 3. BALANCE GENERAL (CATEGORÍAS Y TOTALES EN NEGRITAS)
+        // 3. BALANCE GENERAL
         const panelBG = document.getElementById('panel-an-bg');
         if (panelBG) {
             const ingHist = todos.filter(m => String(m.tipo || '').toLowerCase() === 'ingreso').reduce((s, m) => s + (Number(m.monto) || 0), 0);
