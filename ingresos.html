@@ -153,6 +153,19 @@
                 </h4>
 
                 <div class="flex flex-wrap items-center gap-3">
+                    <!-- Modo Reporte -->
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
+                        <span class="text-stone-400 font-medium mr-2">REPORTE:</span>
+                        <select id="in-modo-reporte"
+                            onchange="if (typeof window.cambiarModoReporte === 'function') window.cambiarModoReporte('ingreso', this.value);"
+                            class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
+                            <option value="GENERAL">GENERAL</option>
+                            <option value="LUGAR">POR LUGAR</option>
+                            <option value="EVENTO">POR EVENTO</option>
+                        </select>
+                    </div>
+
                     <!-- Filtro Lugar -->
                     <div
                         class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3.5 py-1.5 text-xs">
@@ -202,8 +215,8 @@
             </div>
         </div>
 
-        <!-- Contenedor del Historial agrupado por Categoría (estilo Excel) -->
-        <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
+        <!-- Contenedor del Historial agrupado -->
+        <div class="bg-white p-3 md:p-5 rounded-xl-custom soft-shadow">
             <div id="lista-ingresos" class="list-container space-y-4"></div>
         </div>
     </div>
