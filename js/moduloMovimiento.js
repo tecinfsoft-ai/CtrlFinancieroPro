@@ -186,7 +186,6 @@
         }
     };
 
-    // PERSISTENCIA Y RESTAURACIÓN DE FILTROS POR ORIGEN
     function guardarFiltrosPorOrigen(origen) {
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
@@ -249,7 +248,6 @@
     window.guardarFiltrosPorOrigen = guardarFiltrosPorOrigen;
     window.restaurarFiltrosPorOrigen = restaurarFiltrosPorOrigen;
 
-    // 1. ESTRUCTURA BASE: CATEGORÍA (A-Z) -> SUBCATEGORÍA (A-Z) -> MOVIMIENTOS (FECHA + ALFABÉTICO)
     window.construirEstructuraAgrupadaCategoriaSubcategoria = function (datos = []) {
         const gruposCat = new Map();
 
@@ -330,7 +328,6 @@
 
     window.construirEstructuraAgrupadaDetalle = window.construirEstructuraAgrupadaCategoriaSubcategoria;
 
-    // 2. ESTRUCTURA UNIFICADA POR MODO DE REPORTE (GENERAL | CATEGORIA | LUGAR | EVENTO)
     window.construirEstructuraReporte = function (datos = [], modo = 'GENERAL') {
         const modoNorm = ['GENERAL', 'CATEGORIA', 'LUGAR', 'EVENTO'].includes(String(modo || '').toUpperCase())
             ? String(modo || '').toUpperCase()
@@ -402,7 +399,6 @@
         };
     };
 
-    // 3. RENDERIZADO TABULAR AGRUPADO
     window.renderizarHistorialAgrupado = function (tipo, datos, contenedorId, contadorId) {
         const contenedor = document.getElementById(contenedorId);
         const contador = document.getElementById(contadorId);
@@ -594,7 +590,6 @@
         contenedor.innerHTML = bloquesHtml;
     };
 
-    // 4. REFRESCO POR ORIGEN
     window.refrescarVistaPorOrigen = function (origen) {
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
@@ -687,7 +682,6 @@
         window.renderizarHistorialAgrupado(cfg.tipo, filtrados, cfg.contenedorId, cfg.contadorId);
     };
 
-    // 5. GUARDAR O ACTUALIZAR MOVIMIENTO POR ORIGEN
     window.guardarRegistroPorOrigen = async function (origen) {
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
@@ -804,7 +798,6 @@
                 window.limpiarFormularioPorOrigen(cfg.tipo);
             }
         } catch (error) {
-            console.error(`Error al guardar ${cfg.tipo}:`, error);
             AppState.movimientos = JSON.parse(estadoAnterior);
             localStorage.setItem("financiero_state", JSON.stringify(AppState));
             window.refrescarVistaPorOrigen(cfg.tipo);
@@ -816,7 +809,6 @@
         }
     };
 
-    // 6. LIMPIAR FORMULARIO POR ORIGEN
     window.limpiarFormularioPorOrigen = function (origen) {
         const cfg = normalizarOrigen(origen);
         const p = cfg.prefijo;
@@ -876,7 +868,6 @@
         window.limpiarFormularioPorOrigen(origen);
     };
 
-    // 7. PREPARAR EDICIÓN POR ORIGEN
     window.prepararEdicionPorOrigen = function (id, origen) {
         const mov = (window.AppState?.movimientos || []).find(m => String(m.id) === String(id));
         if (!mov) return;
@@ -1295,8 +1286,6 @@
 
     window.renderizarCronologiaHome = function () {
         asegurarControlPeriodoHome();
-        const contHome = document.getElementById('home-cronologia-periodo');
-        if (!contHome || typeof window.renderizarHistorialAgrupado !== 'function') return;
 
         const todos = Array.isArray(window.AppState?.movimientos)
             ? window.AppState.movimientos
@@ -1309,6 +1298,9 @@
         if (lblHome) {
             lblHome.textContent = formatearEtiquetaPeriodo(anioSel, mesSel);
         }
+
+        const contHome = document.getElementById('home-cronologia-periodo');
+        if (!contHome || typeof window.renderizarHistorialAgrupado !== 'function') return;
 
         const delMes = todos.filter(m => {
             if (!m || !m.fecha) return false;
@@ -1712,7 +1704,18 @@
             }
         });
 
-        if (document.getElementById('panel-an-er') || document.getElementById('home-cronologia-periodo')) {
+        if (document.body && document.body.dataset.homeObs !== '1') {
+            document.body.dataset.homeObs = '1';
+            const obsBody = new MutationObserver(() => {
+                if (document.getElementById('sec-home') && !document.getElementById('home-filtro-periodo')) {
+                    asegurarControlPeriodoHome();
+                    ejecutarSeguro();
+                }
+            });
+            obsBody.observe(document.body, { childList: true, subtree: true });
+        }
+
+        if (document.getElementById('panel-an-er') || document.getElementById('home-cronologia-periodo') || document.getElementById('sec-home')) {
             ejecutarSeguro();
         }
     };
