@@ -1585,3 +1585,63 @@
         setTimeout(conectarVistaAnalisis, 400);
     }
 })();
+
+const formatearEtiquetaPeriodo = (anio, mesIndex) => {
+        const f = new Date(Number(anio), Number(mesIndex), 1);
+        const mesTexto = f.toLocaleDateString('es-MX', { month: 'long' }).toUpperCase();
+        return `${mesTexto} DE ${Number(anio)}`;
+    };
+
+    const poblarPeriodosHome = (todos, anioActivo, mesActivo) => {
+        const selPeriodo = document.getElementById('home-filtro-periodo');
+        if (!selPeriodo) return;
+
+        const mapaPeriodos = new Map();
+        const claveActual = `${anioActivo}-${String(mesActivo + 1).padStart(2, '0')}`;
+        mapaPeriodos.set(claveActual, formatearEtiquetaPeriodo(anioActivo, mesActivo));
+
+        (todos || []).forEach(m => {
+            const fm = aFecha(m?.fecha, false);
+            if (!fm) return;
+            const y = fm.getFullYear();
+            const mIdx = fm.getMonth();
+            const key = `${y}-${String(mIdx + 1).padStart(2, '0')}`;
+            if (!mapaPeriodos.has(key)) {
+                mapaPeriodos.set(key, formatearEtiquetaPeriodo(y, mIdx));
+            }
+        });
+
+        // Ordenar de más reciente a más antiguo
+        const ordenadas = Array.from(mapaPeriodos.entries()).sort((a, b) => b[0].localeCompare(a[0]));
+
+        selPeriodo.innerHTML = ordenadas
+            .map(([val, etiqueta]) => `<option value="${val}">${etiqueta}</option>`)
+            .join('');
+
+        selPeriodo.value = claveActual;
+    };
+
+    window.cambiarPeriodoHome = function (valorPeriodo) {
+        const match = String(valorPeriodo || '').trim().match(/^(\d{4})-(\d{2})$/);
+        if (!match) return;
+
+        const anio = parseInt(match[1], 10);
+        const mesIdx = parseInt(match[2], 10) - 1;
+
+        const selMes = document.getElementById('ex-mes');
+        const selAnio = document.getElementById('ex-año');
+        if (selMes) selMes.value = String(mesIdx);
+        if (selAnio) selAnio.value = String(anio);
+
+        if (window.AppState) {
+            window.AppState.filtrosActuales = {
+                ...(window.AppState.filtrosActuales || {}),
+                mes: mesIdx,
+                año: anio
+            };
+        }
+
+        if (typeof window.guardarFiltrosHome === 'function') window.guardarFiltrosHome();
+        if (typeof window.refrescarVistaActual === 'function') window.refrescarVistaActual();
+        window.renderizarCronologiaHome();
+    };
