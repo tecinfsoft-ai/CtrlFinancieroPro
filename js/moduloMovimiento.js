@@ -424,9 +424,14 @@
 
         const { modo, secciones, granTotal } = window.construirEstructuraReporte(listaSegura, modoActual);
 
+        const esScrollHome = tipo === 'home';
+        const wrapperClases = esScrollHome
+            ? 'w-full max-h-[440px] overflow-y-auto overflow-x-auto rounded-lg border border-stone-200 uppercase scroll-smooth'
+            : 'w-full overflow-x-auto rounded-lg border border-stone-200 uppercase';
+
         const renderizarTablaNormal = (categorias, claveSeccion, totalPie, textoTotalPie) => {
             let tablaHtml = `
-                <div class="w-full max-h-[520px] overflow-auto rounded-lg border border-stone-200 uppercase">
+                <div class="${wrapperClases}">
                     <table data-tabla-agrupada="${tipo}" class="w-full min-w-[700px] border-collapse text-xs">
                         <thead class="sticky top-0 z-10 shadow-sm">
                             <tr class="bg-[#7E705B] text-white uppercase tracking-wider">
