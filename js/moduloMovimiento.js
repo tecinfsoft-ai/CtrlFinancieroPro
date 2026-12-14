@@ -115,7 +115,7 @@
             const tipoNorm = String(tipoEsperado || '').trim().toUpperCase();
 
             if (!catSeleccionada || catSeleccionada === 'SELECCIONAR CATEGORIA' || catSeleccionada === 'SELECCIONAR CATEGORÍA') {
-                selSub.innerHTML = `<option value="">SELECCIONAR SUBCATEGORÍA</option>`;
+                selSub.innerHTML = '<option value="">SELECCIONAR SUBCATEGORÍA</option>';
                 selSub.value = '';
                 selSub.disabled = true;
                 return;
@@ -145,11 +145,11 @@
             );
 
             if (unicas.length === 0) {
-                selSub.innerHTML = `<option value="">SIN SUBCATEGORÍAS</option>`;
+                selSub.innerHTML = '<option value="">SIN SUBCATEGORÍAS</option>';
                 selSub.value = '';
                 selSub.disabled = true;
             } else {
-                selSub.innerHTML = `<option value="">SELECCIONAR SUBCATEGORÍA</option>` +
+                selSub.innerHTML = '<option value="">SELECCIONAR SUBCATEGORÍA</option>' +
                     unicas.map(sub => `<option value="${sub}">${sub}</option>`).join('');
                 selSub.disabled = false;
             }
@@ -206,9 +206,7 @@
         ESTADO_FILTROS[cfg.tipo] = actual;
         try {
             localStorage.setItem(`ctrl_filtros_${cfg.tipo}`, JSON.stringify(actual));
-        } catch (_err) {
-            // Ignorado si localStorage no está disponible
-        }
+        } catch (_err) {}
 
         if (window.AppState) {
             window.AppState.filtrosActuales = {
@@ -411,11 +409,7 @@
         if (!contenedor) return;
 
         if (listaSegura.length === 0) {
-            contenedor.innerHTML = `
-                <div class="text-center py-8 text-stone-400 text-sm italic uppercase">
-                    SIN REGISTROS EN EL PERIODO SELECCIONADO.
-                </div>
-            `;
+            contenedor.innerHTML = '<div class="text-center py-8 text-stone-400 text-sm italic uppercase">SIN REGISTROS EN EL PERIODO SELECCIONADO.</div>';
             return;
         }
 
@@ -499,7 +493,6 @@
 
                         if (!subContraida) {
                             subObj.movimientos.forEach(mov => {
-                                const bgClase = 'bg-[#F2ECE5]';
                                 const lugarMostrar = String(mov.lugar || '').trim().toUpperCase() || '-';
                                 const eventoMostrar = String(mov.evento || '').trim().toUpperCase() || '-';
                                 const subcatMostrar = obtenerSubcategoria(mov);
@@ -511,7 +504,7 @@
                                 ].filter(Boolean).join(' ');
 
                                 tablaHtml += `
-                                    <tr class="${bgClase} text-[#45423E] hover:brightness-95 transition-all">
+                                    <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all">
                                         <td class="py-2.5 px-2.5 text-center font-medium whitespace-nowrap border-t border-white">${mov.fechaFormateada}</td>
                                         <td class="py-2.5 px-2.5 text-left font-medium uppercase whitespace-nowrap border-t border-white">${lugarMostrar}</td>
                                         <td class="py-2.5 px-2.5 text-left font-medium uppercase whitespace-nowrap border-t border-white">${eventoMostrar}</td>
@@ -521,10 +514,8 @@
                                         </td>
                                         <td class="py-2.5 px-2.5 text-right font-semibold whitespace-nowrap border-t border-white">${fmtMXN(mov.montoNum)}</td>
                                         <td class="py-2.5 px-2.5 text-center whitespace-nowrap border-t border-white">
-                                            <button type="button" onclick="prepararEdicion('${mov.id}', '${tipo}')" title="EDITAR"
-                                                class="hover:scale-110 transition-transform mx-1">✏️</button>
-                                            <button type="button" onclick="eliminarMovimiento('${mov.id}')" title="ELIMINAR"
-                                                class="hover:scale-110 transition-transform mx-1">🗑️</button>
+                                            <button type="button" onclick="prepararEdicion('${mov.id}', '${tipo}')" title="EDITAR" class="hover:scale-110 transition-transform mx-1">✏️</button>
+                                            <button type="button" onclick="eliminarMovimiento('${mov.id}')" title="ELIMINAR" class="hover:scale-110 transition-transform mx-1">🗑️</button>
                                         </td>
                                     </tr>
                                 `;
@@ -557,7 +548,7 @@
             return;
         }
 
-        let bloquesHtml = `<div class="w-full space-y-6 uppercase">`;
+        let bloquesHtml = '<div class="w-full space-y-6 uppercase">';
 
         secciones.forEach(secObj => {
             const claveSec = `SEC::${modo}::${secObj.clave}`;
@@ -630,7 +621,7 @@
                 )
             ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 
-            selectLugar.innerHTML = `<option value="">TODOS</option>` +
+            selectLugar.innerHTML = '<option value="">TODOS</option>' +
                 lugaresDelPeriodo.map(lug => `<option value="${lug}">${lug}</option>`).join('');
 
             if (prevLugar && lugaresDelPeriodo.includes(prevLugar)) {
@@ -659,7 +650,7 @@
                 )
             ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 
-            selectEvento.innerHTML = `<option value="">TODOS</option>` +
+            selectEvento.innerHTML = '<option value="">TODOS</option>' +
                 eventosDelPeriodo.map(ev => `<option value="${ev}">${ev}</option>`).join('');
 
             if (prevEvento && eventosDelPeriodo.includes(prevEvento)) {
@@ -844,7 +835,7 @@
 
         ['textoTicketActual', 'textoPdfActual', 'textoXmlActual'].forEach(id => {
             const span = document.getElementById(id);
-            if (span) span.innerHTML = `<span style="color: #6b7280; font-style: italic;">NO HAY ARCHIVO</span>`;
+            if (span) span.innerHTML = '<span style="color: #6b7280; font-style: italic;">NO HAY ARCHIVO</span>';
         });
 
         ['file-ticket', 'file-pdf', 'file-xml'].forEach(id => {
@@ -944,7 +935,7 @@
                 const nombreArchivo = typeof item.url === 'object' ? item.url?.nombre : '';
                 span.innerHTML = (urlArchivo && urlArchivo.trim() !== "")
                     ? `<a href="${urlArchivo}" target="_blank" style="color: #0284c7; text-decoration: underline; font-weight: 500;">${nombreArchivo || 'Ver archivo cargado'}</a>`
-                    : `<span style="color: #6b7280; font-style: italic;">NO HAY ARCHIVO</span>`;
+                    : '<span style="color: #6b7280; font-style: italic;">NO HAY ARCHIVO</span>';
             }
         });
     };
@@ -1024,7 +1015,7 @@
 })();
 
 // ========================================================
-// INICIO (FILTRO DE PERIODO + CRONOLOGÍA) Y PESTAÑAS DE ANÁLISIS
+// INICIO (FILTRO MES/AÑO + CRONOLOGÍA) Y PESTAÑAS DE ANÁLISIS
 // ========================================================
 (function () {
     let tabActual = 'ingresos';
@@ -1032,13 +1023,16 @@
     const STORAGE_KEY_AN = 'ctrl_filtros_analisis';
     const STORAGE_KEY_HOME = 'ctrl_filtro_periodo_home';
 
+    const MESES_ES = [
+        'ENERO', 'FEBRERO', 'MARZO', 'ABRIL', 'MAYO', 'JUNIO',
+        'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
+    ];
+
     let filtroAnEstado = { lugar: '', evento: '', inicio: '', fin: '' };
     try {
         const raw = localStorage.getItem(STORAGE_KEY_AN);
         if (raw) filtroAnEstado = { ...filtroAnEstado, ...JSON.parse(raw) };
-    } catch (_err) {
-        // Ignorado si localStorage no está disponible
-    }
+    } catch (_err) {}
 
     const aFecha = (val, fin = false) => {
         if (!val) return null;
@@ -1074,21 +1068,30 @@
         return valores.includes(12) && !valores.includes(0);
     };
 
-    const asegurarControlPeriodoHome = () => {
+    const asegurarControlesPeriodoHomeSeparados = () => {
         const secHome = document.getElementById('sec-home');
         if (!secHome) return null;
 
-        let selPeriodo = document.getElementById('home-filtro-periodo');
-        if (!selPeriodo) {
+        let selMes = document.getElementById('home-filtro-mes');
+        let selAnio = document.getElementById('home-filtro-año');
+
+        if (!selMes || !selAnio) {
             const barra = document.createElement('div');
-            barra.id = 'home-barra-periodo-auto';
-            barra.className = 'flex flex-wrap items-center justify-end gap-3 w-full mb-2';
+            barra.id = 'home-barra-periodo-separado';
+            barra.className = 'flex flex-wrap items-center justify-end gap-2.5 w-full mb-2';
             barra.innerHTML = `
                 <div class="flex items-center bg-white border border-stone-300 rounded-full px-3.5 py-1.5 text-xs shadow-sm">
-                    <span class="text-stone-400 font-medium mr-2">PERIODO:</span>
-                    <select id="home-filtro-periodo"
+                    <span class="text-stone-400 font-medium mr-2">MES:</span>
+                    <select id="home-filtro-mes"
                         class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
-                        <option value="2026-12">DICIEMBRE DE 2026</option>
+                        ${MESES_ES.map((m, idx) => `<option value="${idx}">${m}</option>`).join('')}
+                    </select>
+                </div>
+                <div class="flex items-center bg-white border border-stone-300 rounded-full px-3.5 py-1.5 text-xs shadow-sm">
+                    <span class="text-stone-400 font-medium mr-2">AÑO:</span>
+                    <select id="home-filtro-año"
+                        class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
+                        <option value="2026">2026</option>
                     </select>
                 </div>
             `;
@@ -1098,19 +1101,22 @@
             } else {
                 secHome.prepend(barra);
             }
-            selPeriodo = document.getElementById('home-filtro-periodo');
+            selMes = document.getElementById('home-filtro-mes');
+            selAnio = document.getElementById('home-filtro-año');
         }
 
-        if (selPeriodo && selPeriodo.dataset.listenerBound !== '1') {
-            selPeriodo.dataset.listenerBound = '1';
-            selPeriodo.addEventListener('change', (e) => {
-                if (typeof window.cambiarPeriodoHome === 'function') {
-                    window.cambiarPeriodoHome(e.target.value);
-                }
-            });
-        }
+        [selMes, selAnio].forEach(el => {
+            if (el && el.dataset.listenerBound !== '1') {
+                el.dataset.listenerBound = '1';
+                el.addEventListener('change', () => {
+                    if (typeof window.cambiarPeriodoHomeSeparado === 'function') {
+                        window.cambiarPeriodoHomeSeparado();
+                    }
+                });
+            }
+        });
 
-        return selPeriodo;
+        return { selMes, selAnio };
     };
 
     const obtenerPeriodoHomeActivo = () => {
@@ -1125,9 +1131,7 @@
                 anio = y;
                 mesIdx = m - 1;
             }
-        } catch (_err) {
-            // Ignorado si localStorage no está disponible
-        }
+        } catch (_err) {}
 
         const selMes = document.getElementById('ex-mes');
         const selAnio = document.getElementById('ex-año');
@@ -1144,54 +1148,49 @@
     };
 
     const poblarPeriodosHome = (todos, anioActivo, mesIdxActivo) => {
-        const selPeriodo = asegurarControlPeriodoHome();
-        if (!selPeriodo) return;
+        const controles = asegurarControlesPeriodoHomeSeparados();
+        if (!controles) return;
+        const { selMes, selAnio } = controles;
 
-        const mapaPeriodos = new Map();
-        const claveActual = `${anioActivo}-${String(mesIdxActivo + 1).padStart(2, '0')}`;
-        mapaPeriodos.set(claveActual, formatearEtiquetaPeriodo(anioActivo, mesIdxActivo));
-
-        const claveRef = '2026-12';
-        if (!mapaPeriodos.has(claveRef)) {
-            mapaPeriodos.set(claveRef, formatearEtiquetaPeriodo(2026, 11));
+        if (selMes) {
+            selMes.innerHTML = MESES_ES
+                .map((nombreMes, idx) => `<option value="${idx}">${nombreMes}</option>`)
+                .join('');
+            selMes.value = String(mesIdxActivo);
         }
 
-        (todos || []).forEach(m => {
-            const fm = aFecha(m?.fecha, false);
-            if (!fm) return;
-            const y = fm.getFullYear();
-            const mIdx = fm.getMonth();
-            const key = `${y}-${String(mIdx + 1).padStart(2, '0')}`;
-            if (!mapaPeriodos.has(key)) {
-                mapaPeriodos.set(key, formatearEtiquetaPeriodo(y, mIdx));
-            }
-        });
+        if (selAnio) {
+            const setAnios = new Set([Number(anioActivo), 2026]);
+            (todos || []).forEach(m => {
+                const fm = aFecha(m?.fecha, false);
+                if (fm) setAnios.add(fm.getFullYear());
+            });
 
-        const ordenadas = Array.from(mapaPeriodos.entries()).sort((a, b) => b[0].localeCompare(a[0]));
-        selPeriodo.innerHTML = ordenadas
-            .map(([val, etiqueta]) => `<option value="${val}">${etiqueta}</option>`)
-            .join('');
-
-        selPeriodo.value = claveActual;
+            const aniosOrdenados = Array.from(setAnios).sort((a, b) => b - a);
+            selAnio.innerHTML = aniosOrdenados
+                .map(y => `<option value="${y}">${y}</option>`)
+                .join('');
+            selAnio.value = String(anioActivo);
+        }
     };
 
-    window.cambiarPeriodoHome = function (valorPeriodo) {
-        const match = String(valorPeriodo || '').trim().match(/^(\d{4})-(\d{2})$/);
-        if (!match) return;
+    window.cambiarPeriodoHomeSeparado = function () {
+        const selMesHome = document.getElementById('home-filtro-mes');
+        const selAnioHome = document.getElementById('home-filtro-año');
+        if (!selMesHome || !selAnioHome) return;
 
-        const anio = parseInt(match[1], 10);
-        const mesIdx = parseInt(match[2], 10) - 1;
+        const mesIdx = parseInt(selMesHome.value, 10);
+        const anio = parseInt(selAnioHome.value, 10);
+        if (isNaN(mesIdx) || isNaN(anio)) return;
 
         try {
             localStorage.setItem(STORAGE_KEY_HOME, `${anio}-${String(mesIdx + 1).padStart(2, '0')}`);
-        } catch (_err) {
-            // Ignorado si localStorage no está disponible
-        }
+        } catch (_err) {}
 
-        const selMes = document.getElementById('ex-mes');
-        const selAnio = document.getElementById('ex-año');
-        if (selMes) selMes.value = String(detectarMesBaseUno() ? mesIdx + 1 : mesIdx);
-        if (selAnio) selAnio.value = String(anio);
+        const selMesAux = document.getElementById('ex-mes');
+        const selAnioAux = document.getElementById('ex-año');
+        if (selMesAux) selMesAux.value = String(detectarMesBaseUno() ? mesIdx + 1 : mesIdx);
+        if (selAnioAux) selAnioAux.value = String(anio);
 
         if (window.AppState) {
             window.AppState.filtrosActuales = {
@@ -1206,9 +1205,21 @@
         window.renderizarCronologiaHome();
     };
 
+    window.cambiarPeriodoHome = function (valorPeriodo) {
+        const match = String(valorPeriodo || '').trim().match(/^(\d{4})-(\d{2})$/);
+        if (!match) return;
+        const anio = parseInt(match[1], 10);
+        const mesIdx = parseInt(match[2], 10) - 1;
+        const selMesHome = document.getElementById('home-filtro-mes');
+        const selAnioHome = document.getElementById('home-filtro-año');
+        if (selMesHome) selMesHome.value = String(mesIdx);
+        if (selAnioHome) selAnioHome.value = String(anio);
+        window.cambiarPeriodoHomeSeparado();
+    };
+
     const badgeTipo = (esGasto) => esGasto
-        ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">▼ GASTO</span>`
-        : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">▲ INGRESO</span>`;
+        ? '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">▼ GASTO</span>'
+        : '<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">▲ INGRESO</span>';
 
     const insertarIndicadorAntesDeFecha = (contenedor, filtrados) => {
         if (!contenedor) return;
@@ -1285,7 +1296,7 @@
     };
 
     window.renderizarCronologiaHome = function () {
-        asegurarControlPeriodoHome();
+        asegurarControlesPeriodoHomeSeparados();
 
         const todos = Array.isArray(window.AppState?.movimientos)
             ? window.AppState.movimientos
@@ -1328,9 +1339,7 @@
 
         try {
             localStorage.setItem(STORAGE_KEY_AN, JSON.stringify(filtroAnEstado));
-        } catch (_err) {
-            // Ignorado si localStorage no está disponible
-        }
+        } catch (_err) {}
 
         if (window.AppState) {
             window.AppState.filtrosActuales = {
@@ -1357,7 +1366,7 @@
                 )
             ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 
-            selLugar.innerHTML = `<option value="">TODOS</option>` +
+            selLugar.innerHTML = '<option value="">TODOS</option>' +
                 lugares.map(lug => `<option value="${lug}">${lug}</option>`).join('');
 
             if (prev && lugares.includes(prev)) {
@@ -1385,7 +1394,7 @@
                 )
             ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
 
-            selEvento.innerHTML = `<option value="">TODOS</option>` +
+            selEvento.innerHTML = '<option value="">TODOS</option>' +
                 eventos.map(ev => `<option value="${ev}">${ev}</option>`).join('');
 
             if (prevEv && eventos.includes(prevEv)) {
@@ -1668,7 +1677,7 @@
     };
 
     const conectarVistaAnalisis = () => {
-        asegurarControlPeriodoHome();
+        asegurarControlesPeriodoHomeSeparados();
 
         if (typeof window.refrescarVistaActual === 'function' && !window.refrescarVistaActual._analisisHook) {
             const origRefrescar = window.refrescarVistaActual;
@@ -1707,8 +1716,8 @@
         if (document.body && document.body.dataset.homeObs !== '1') {
             document.body.dataset.homeObs = '1';
             const obsBody = new MutationObserver(() => {
-                if (document.getElementById('sec-home') && !document.getElementById('home-filtro-periodo')) {
-                    asegurarControlPeriodoHome();
+                if (document.getElementById('sec-home') && !document.getElementById('home-filtro-mes')) {
+                    asegurarControlesPeriodoHomeSeparados();
                     ejecutarSeguro();
                 }
             });
