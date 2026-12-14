@@ -101,55 +101,56 @@
         return isNaN(num) ? 0 : num;
     }
 
-    // POBLAR SUBCATEGORÍAS ESTRICTAMENTE SEGÚN LA CATEGORÍA ELEGIDA
-    window.poblarSubcategoriasSelect = function (idSelectCat, idSelectSub, tipoEsperado) {
-        const selCat = document.getElementById(idSelectCat);
-        const selSub = document.getElementById(idSelectSub);
-        if (!selSub) return;
+    if (typeof window.poblarSubcategoriasSelect !== 'function') {
+        window.poblarSubcategoriasSelect = function (idSelectCat, idSelectSub, tipoEsperado) {
+            const selCat = document.getElementById(idSelectCat);
+            const selSub = document.getElementById(idSelectSub);
+            if (!selSub) return;
 
-        const catSeleccionada = selCat ? String(selCat.value || '').trim().toUpperCase() : '';
-        const tipoNorm = String(tipoEsperado || '').trim().toUpperCase();
+            const catSeleccionada = selCat ? String(selCat.value || '').trim().toUpperCase() : '';
+            const tipoNorm = String(tipoEsperado || '').trim().toUpperCase();
 
-        if (!catSeleccionada || catSeleccionada === 'SELECCIONAR CATEGORIA' || catSeleccionada === 'SELECCIONAR CATEGORÍA') {
-            selSub.innerHTML = `<option value="">SELECCIONAR SUBCATEGORÍA</option>`;
-            selSub.value = '';
-            selSub.disabled = true;
-            return;
-        }
+            if (!catSeleccionada || catSeleccionada === 'SELECCIONAR CATEGORIA' || catSeleccionada === 'SELECCIONAR CATEGORÍA') {
+                selSub.innerHTML = `<option value="">SELECCIONAR SUBCATEGORÍA</option>`;
+                selSub.value = '';
+                selSub.disabled = true;
+                return;
+            }
 
-        const listaSubcats = Array.isArray(window.AppState?.subcategorias)
-            ? window.AppState.subcategorias
-            : [];
+            const listaSubcats = Array.isArray(window.AppState?.subcategorias)
+                ? window.AppState.subcategorias
+                : [];
 
-        const coincidencias = listaSubcats
-            .filter(s => {
-                if (!s) return false;
-                const catItem = String(s.categoria || '').trim().toUpperCase();
-                if (catItem !== catSeleccionada) return false;
+            const coincidencias = listaSubcats
+                .filter(s => {
+                    if (!s) return false;
+                    const catItem = String(s.categoria || '').trim().toUpperCase();
+                    if (catItem !== catSeleccionada) return false;
 
-                if (tipoNorm && s.tipo) {
-                    const tipoItem = String(s.tipo || '').trim().toUpperCase();
-                    if (tipoItem && tipoItem !== tipoNorm) return false;
-                }
-                return true;
-            })
-            .map(s => String(s.subcategoria || '').trim().toUpperCase())
-            .filter(Boolean);
+                    if (tipoNorm && s.tipo) {
+                        const tipoItem = String(s.tipo || '').trim().toUpperCase();
+                        if (tipoItem && tipoItem !== tipoNorm) return false;
+                    }
+                    return true;
+                })
+                .map(s => String(s.subcategoria || '').trim().toUpperCase())
+                .filter(Boolean);
 
-        const unicas = Array.from(new Set(coincidencias)).sort((a, b) =>
-            a.localeCompare(b, 'es', { sensitivity: 'base' })
-        );
+            const unicas = Array.from(new Set(coincidencias)).sort((a, b) =>
+                a.localeCompare(b, 'es', { sensitivity: 'base' })
+            );
 
-        if (unicas.length === 0) {
-            selSub.innerHTML = `<option value="">SIN SUBCATEGORÍAS</option>`;
-            selSub.value = '';
-            selSub.disabled = true;
-        } else {
-            selSub.innerHTML = `<option value="">SELECCIONAR SUBCATEGORÍA</option>` +
-                unicas.map(sub => `<option value="${sub}">${sub}</option>`).join('');
-            selSub.disabled = false;
-        }
-    };
+            if (unicas.length === 0) {
+                selSub.innerHTML = `<option value="">SIN SUBCATEGORÍAS</option>`;
+                selSub.value = '';
+                selSub.disabled = true;
+            } else {
+                selSub.innerHTML = `<option value="">SELECCIONAR SUBCATEGORÍA</option>` +
+                    unicas.map(sub => `<option value="${sub}">${sub}</option>`).join('');
+                selSub.disabled = false;
+            }
+        };
+    }
 
     window.toggleColapsoGrupo = function (tipo, claveGrupo) {
         const key = `${String(tipo || 'mov')}::${String(claveGrupo || '')}`;
@@ -695,6 +696,10 @@
             }
         });
 
+        if (cfg.tipo === 'gasto' && typeof window.poblarCombosLugarEventoGastosDesdeIngresos === 'function') {
+            window.poblarCombosLugarEventoGastosDesdeIngresos('', '');
+        }
+
         const elFecha = document.getElementById(`${p}-fecha`);
         if (elFecha) {
             elFecha.value = cfg.tipo === 'ingreso' ? new Date().toISOString().split('T')[0] : '';
@@ -759,11 +764,18 @@
             }
         }, 150);
 
-        const inputLugar = document.getElementById(`${p}-lugar`);
-        if (inputLugar) inputLugar.value = String(mov.lugar || '').toUpperCase();
+        const lugarUpper = String(mov.lugar || '').toUpperCase();
+        const eventoUpper = String(mov.evento || '').toUpperCase();
 
-        const inputEvento = document.getElementById(`${p}-evento`);
-        if (inputEvento) inputEvento.value = String(mov.evento || '').toUpperCase();
+        if (cfg.tipo === 'gasto' && typeof window.poblarCombosLugarEventoGastosDesdeIngresos === 'function') {
+            window.poblarCombosLugarEventoGastosDesdeIngresos(lugarUpper, eventoUpper);
+        } else {
+            const inputLugar = document.getElementById(`${p}-lugar`);
+            if (inputLugar) inputLugar.value = lugarUpper;
+
+            const inputEvento = document.getElementById(`${p}-evento`);
+            if (inputEvento) inputEvento.value = eventoUpper;
+        }
 
         const inputDesc = document.getElementById(`${p}-desc`);
         if (inputDesc) inputDesc.value = String(mov.desc || '').toUpperCase();
