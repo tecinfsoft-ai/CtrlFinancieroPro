@@ -12,7 +12,7 @@
             CAPTURA
         </h3>
 
-        <div class="bg-white p-6 md:p-8 rounded-xl-custom soft-shadow">
+        <div class="bg-white px-5 md:px-6 py-6 md:py-8 rounded-xl-custom soft-shadow w-full">
             <h2 class="text-lg font-semibold mb-5 italic text-stone-700">DATOS DEL MOVIMIENTO</h2>
 
             <!-- FILA 1: LUGAR, EVENTO, EVENTO FECHA -->
@@ -20,7 +20,8 @@
                 <div>
                     <label
                         class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">LUGAR</label>
-                    <input type="text" id="in-lugar" placeholder="LUGAR" oninput="this.value = this.value.toUpperCase()"
+                    <input type="text" id="in-lugar" placeholder="LUGAR"
+                        oninput="this.value = this.value.toUpperCase()"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm uppercase border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
 
@@ -34,8 +35,7 @@
 
                 <div>
                     <label
-                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">EVENTO
-                        FECHA</label>
+                        class="block text-[10px] font-bold uppercase tracking-wider text-stone-400 mb-1.5 px-1">EVENTO FECHA</label>
                     <input type="date" id="in-fecha"
                         class="w-full p-3.5 rounded-xl bg-gray-50 outline-none text-sm border border-stone-200 focus:border-stone-400 transition-colors">
                 </div>
@@ -89,8 +89,7 @@
                     <div class="bg-stone-50/70 p-3 rounded-xl border border-stone-200/80">
                         <label class="form-label text-xs font-bold text-stone-700 block mb-1">TICKET 🎫</label>
                         <div class="mb-1.5 text-xs">
-                            <span style="color: #6b7280; font-style: italic;" id="textoTicketActual">NO HAY
-                                ARCHIVO</span>
+                            <span style="color: #6b7280; font-style: italic;" id="textoTicketActual">NO HAY ARCHIVO</span>
                         </div>
                         <input type="file" id="file-ticket" class="form-control w-full text-xs">
                     </div>
@@ -146,21 +145,22 @@
             <span id="count-in" class="text-xs font-bold uppercase text-stone-400">0 MOVIMIENTOS</span>
         </div>
 
-        <!-- Barra de Filtros alineada a los mismos márgenes laterales -->
-        <div class="bg-white px-5 md:px-6 py-4 rounded-xl-custom soft-shadow w-full">
+        <!-- Barra de Filtros con margen simétrico a ambos lados -->
+        <div class="bg-white px-5 md:px-6 py-4 md:py-5 rounded-xl-custom soft-shadow w-full">
             <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
-                FILTROS DE GASTOS
+                FILTROS DE INGRESOS
             </h4>
 
-            <div class="flex flex-wrap xl:flex-nowrap items-center justify-between gap-2 w-full">
+            <div class="flex flex-wrap items-center gap-2 w-full">
                 <!-- Modo Reporte -->
                 <div
                     class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-2.5 py-1.5 text-[11px] shrink-0">
                     <span class="text-stone-400 font-medium mr-1.5">REPORTE:</span>
-                    <select id="ex-modo-reporte"
-                        onchange="if (typeof window.cambiarModoReporte === 'function') window.cambiarModoReporte('gasto', this.value);"
+                    <select id="in-modo-reporte"
+                        onchange="if (typeof window.cambiarModoReporte === 'function') window.cambiarModoReporte('ingreso', this.value);"
                         class="bg-transparent text-[11px] font-bold outline-none cursor-pointer text-stone-700 uppercase">
                         <option value="GENERAL">GENERAL</option>
+                        <option value="CATEGORIA">POR CATEGORÍA</option>
                         <option value="LUGAR">POR LUGAR</option>
                         <option value="EVENTO">POR EVENTO</option>
                     </select>
@@ -170,8 +170,8 @@
                 <div
                     class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-2.5 py-1.5 text-[11px] shrink-0">
                     <span class="text-stone-400 font-medium mr-1.5">LUGAR:</span>
-                    <select id="ex-filtro-lugar"
-                        onchange="if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('gasto'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('gasto');"
+                    <select id="in-filtro-lugar"
+                        onchange="if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('ingreso'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('ingreso');"
                         class="bg-transparent text-[11px] font-bold outline-none cursor-pointer text-stone-700 uppercase">
                         <option value="">TODOS</option>
                     </select>
@@ -181,8 +181,8 @@
                 <div
                     class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-2.5 py-1.5 text-[11px] shrink-0">
                     <span class="text-stone-400 font-medium mr-1.5">EVENTO:</span>
-                    <select id="ex-filtro-evento"
-                        onchange="if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('gasto'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('gasto');"
+                    <select id="in-filtro-evento"
+                        onchange="if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('ingreso'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('ingreso');"
                         class="bg-transparent text-[11px] font-bold outline-none cursor-pointer text-stone-700 uppercase">
                         <option value="">TODOS</option>
                     </select>
@@ -192,8 +192,8 @@
                 <div
                     class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-2.5 py-1.5 text-[11px] shrink-0">
                     <span class="text-stone-400 font-medium mr-1.5">DEL:</span>
-                    <input type="date" id="ex-fecha-inicio"
-                        onchange="if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('gasto'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('gasto');"
+                    <input type="date" id="in-fecha-inicio"
+                        onchange="if (typeof guardarFiltrosIngresos === 'function') guardarFiltrosIngresos(); if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('ingreso'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('ingreso');"
                         class="bg-transparent text-[11px] font-bold outline-none cursor-pointer text-stone-700">
                 </div>
 
@@ -201,13 +201,13 @@
                 <div
                     class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-2.5 py-1.5 text-[11px] shrink-0">
                     <span class="text-stone-400 font-medium mr-1.5">AL:</span>
-                    <input type="date" id="ex-fecha-fin"
-                        onchange="if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('gasto'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('gasto');"
+                    <input type="date" id="in-fecha-fin"
+                        onchange="if (typeof guardarFiltrosIngresos === 'function') guardarFiltrosIngresos(); if (typeof guardarFiltrosPorOrigen === 'function') guardarFiltrosPorOrigen('ingreso'); if (typeof refrescarVistaPorOrigen === 'function') refrescarVistaPorOrigen('ingreso');"
                         class="bg-transparent text-[11px] font-bold outline-none cursor-pointer text-stone-700">
                 </div>
 
                 <!-- Botón Exportar -->
-                <button id="btn-exportar-gasto" onclick="exportarFiltradoXLSX('gasto')"
+                <button id="btn-exportar" onclick="exportarFiltradoXLSX('ingreso')"
                     class="flex items-center gap-1.5 bg-white border border-stone-300 hover:bg-stone-50 text-stone-700 px-3.5 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-wider shadow-sm transition-all shrink-0">
                     <span>📊</span> EXPORTAR
                 </button>
@@ -215,7 +215,7 @@
         </div>
 
         <!-- Contenedor del Historial agrupado -->
-        <div class="bg-white p-3 md:p-5 rounded-xl-custom soft-shadow w-full">
+        <div class="bg-white px-5 md:px-6 py-4 md:py-5 rounded-xl-custom soft-shadow w-full">
             <div id="lista-ingresos" class="list-container space-y-4 w-full"></div>
         </div>
     </div>
