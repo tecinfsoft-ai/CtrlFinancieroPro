@@ -891,7 +891,7 @@ window.exportarFiltradoXLSX = exportarFiltradoXLSX;
 
 // ========================================================
 // TABLA DETALLE EN EXCEL (FECHA | LUGAR | EVENTO | DETALLE | MONTO)
-// TODAS LAS FILAS DE REGISTRO EN COLOR CLARITO (FFF2ECE5)
+// CATEGORÍAS Y TOTALES EN NEGRITAS + FILAS CLARITAS (FFF2ECE5)
 // ========================================================
 function llenarTablaDetalle(ws, datos, filaLle) {
     ws.views = [{ showGridLines: false }];
