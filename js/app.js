@@ -823,4 +823,3 @@ window.guardarEventoGastos = async function () {
         if (typeof toggleLoading === 'function') toggleLoading(false);
     }
 };
-```[cite: 5]
