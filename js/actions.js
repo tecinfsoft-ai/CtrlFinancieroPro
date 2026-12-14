@@ -889,7 +889,9 @@ window.generarLibroContable = async function () {
 window.exportarFiltradoXLSX = exportarFiltradoXLSX;
 
 // ========================================================
-// TABLA DETALLE EN EXCEL: SOPORTA CORTE POR LUGAR / EVENTO O GENERAL
+// TABLA DETALLE EN EXCEL:
+// GENERAL -> TABLA NORMAL
+// POR LUGAR / POR EVENTO -> TÍTULO DEL LUGAR/EVENTO (A-Z) ARRIBA + TABLA NORMAL CON SU DETALLE DEBAJO
 // ========================================================
 function llenarTablaDetalle(ws, datos, filaLle, modoReporte = 'GENERAL') {
     ws.views = [{ showGridLines: false }];
@@ -911,74 +913,20 @@ function llenarTablaDetalle(ws, datos, filaLle, modoReporte = 'GENERAL') {
 
     const { modo, secciones, granTotal } = estructura;
 
-    // TABLA RESUMEN POR CORTE (LUGAR O EVENTO)
-    if (modo === 'LUGAR' || modo === 'EVENTO') {
-        const headCorte = ws.getRow(filaLle);
-        headCorte.values = [modo, 'TOTAL'];
-        headCorte.eachCell(c => {
+    const escribirTablaNormalExcel = (categorias, totalTabla, etiquetaTotalTabla) => {
+        const head = ws.getRow(filaLle);
+        head.values = ['FECHA', 'LUGAR', 'EVENTO', 'SUBCATEGORÍA', 'DETALLE', 'MONTO'];
+
+        head.eachCell(c => {
             c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
             c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF7E705B' } };
             c.alignment = { horizontal: 'center', vertical: 'middle' };
         });
-        headCorte.getCell(1).alignment = { horizontal: 'left', vertical: 'middle' };
-        headCorte.getCell(2).alignment = { horizontal: 'right', vertical: 'middle' };
-        headCorte.commit();
+
+        head.commit();
         filaLle++;
 
-        secciones.forEach(secObj => {
-            const filaCorte = ws.getRow(filaLle);
-            filaCorte.values = [secObj.clave, secObj.totalSeccion];
-            filaCorte.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-                cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
-                cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2ECE5' } };
-                cell.border = { bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } } };
-                if (colNumber === 1) cell.alignment = { horizontal: 'left', vertical: 'middle' };
-                if (colNumber === 2) {
-                    cell.numFmt = '"$"#,##0.00';
-                    cell.alignment = { horizontal: 'right', vertical: 'middle' };
-                }
-            });
-            filaCorte.commit();
-            filaLle++;
-        });
-
-        const filaTotalCorte = ws.getRow(filaLle);
-        filaTotalCorte.values = ['TOTAL:', granTotal];
-        filaTotalCorte.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-            cell.font = { bold: true, size: 12, color: { argb: 'FF45423E' } };
-            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6DFD5' } };
-            cell.border = {
-                top: { style: 'thin', color: { argb: 'FF7E705B' } },
-                bottom: { style: 'double', color: { argb: 'FF7E705B' } }
-            };
-            if (colNumber === 1) cell.alignment = { horizontal: 'right', vertical: 'middle' };
-            if (colNumber === 2) {
-                cell.numFmt = '"$"#,##0.00';
-                cell.alignment = { horizontal: 'right', vertical: 'middle' };
-            }
-        });
-        filaTotalCorte.commit();
-
-        ws.getColumn(1).width = 36;
-        ws.getColumn(2).width = 22;
-        return;
-    }
-
-    // TABLA AGRUPADA GENERAL
-    const head = ws.getRow(filaLle);
-    head.values = ['FECHA', 'LUGAR', 'EVENTO', 'SUBCATEGORÍA', 'DETALLE', 'MONTO'];
-
-    head.eachCell(c => {
-        c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
-        c.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FF7E705B' } };
-        c.alignment = { horizontal: 'center', vertical: 'middle' };
-    });
-
-    head.commit();
-    filaLle++;
-
-    secciones.forEach(secObj => {
-        (secObj.categorias || []).forEach(catObj => {
+        (categorias || []).forEach(catObj => {
             const filaCat = ws.getRow(filaLle);
             filaCat.values = [
                 catObj.categoria,
@@ -1062,28 +1010,62 @@ function llenarTablaDetalle(ws, datos, filaLle, modoReporte = 'GENERAL') {
                 });
             });
         });
-    });
 
-    const filaTotal = ws.getRow(filaLle);
-    filaTotal.values = ['', '', '', '', 'TOTAL:', granTotal];
+        const filaSubtotalTabla = ws.getRow(filaLle);
+        filaSubtotalTabla.values = ['', '', '', '', etiquetaTotalTabla, totalTabla];
+        filaSubtotalTabla.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+            cell.font = { bold: true, size: 12, color: { argb: 'FF45423E' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6DFD5' } };
+            cell.border = {
+                top: { style: 'thin', color: { argb: 'FF7E705B' } },
+                bottom: { style: 'double', color: { argb: 'FF7E705B' } }
+            };
+            if (colNumber === 5) cell.alignment = { horizontal: 'right', vertical: 'middle' };
+            if (colNumber === 6) {
+                cell.numFmt = '"$"#,##0.00';
+                cell.alignment = { horizontal: 'right', vertical: 'middle' };
+            }
+        });
+        filaSubtotalTabla.commit();
+        filaLle++;
+    };
 
-    filaTotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
-        cell.font = { bold: true, size: 12, color: { argb: 'FF45423E' } };
-        cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6DFD5' } };
-        cell.border = {
-            top: { style: 'thin', color: { argb: 'FF7E705B' } },
-            bottom: { style: 'double', color: { argb: 'FF7E705B' } }
-        };
+    if (modo === 'GENERAL') {
+        const secGeneral = secciones[0] || { categorias: [] };
+        escribirTablaNormalExcel(secGeneral.categorias, granTotal, 'TOTAL:');
+    } else {
+        secciones.forEach(secObj => {
+            ws.mergeCells(`A${filaLle}:F${filaLle}`);
+            const cellTit = ws.getCell(`A${filaLle}`);
+            cellTit.value = secObj.clave;
+            cellTit.font = { bold: true, size: 12, color: { argb: 'FF45423E' } };
+            cellTit.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFEFE8DE' } };
+            cellTit.alignment = { horizontal: 'left', vertical: 'middle' };
+            ws.getRow(filaLle).height = 24;
+            filaLle++;
 
-        if (colNumber === 5) cell.alignment = { horizontal: 'right', vertical: 'middle' };
-        if (colNumber === 6) {
-            cell.numFmt = '"$"#,##0.00';
-            cell.alignment = { horizontal: 'right', vertical: 'middle' };
-        }
-    });
+            escribirTablaNormalExcel(secObj.categorias, secObj.totalSeccion, `TOTAL ${secObj.clave}:`);
+            filaLle++;
+        });
 
-    filaTotal.commit();
-    filaLle++;
+        const filaGranTotal = ws.getRow(filaLle);
+        filaGranTotal.values = ['', '', '', '', 'TOTAL GENERAL:', granTotal];
+        filaGranTotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
+            cell.font = { bold: true, size: 12, color: { argb: 'FF45423E' } };
+            cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD2C6B6' } };
+            cell.border = {
+                top: { style: 'thin', color: { argb: 'FF7E705B' } },
+                bottom: { style: 'double', color: { argb: 'FF7E705B' } }
+            };
+            if (colNumber === 5) cell.alignment = { horizontal: 'right', vertical: 'middle' };
+            if (colNumber === 6) {
+                cell.numFmt = '"$"#,##0.00';
+                cell.alignment = { horizontal: 'right', vertical: 'middle' };
+            }
+        });
+        filaGranTotal.commit();
+        filaLle++;
+    }
 
     ws.getColumn(1).width = 18;
     ws.getColumn(2).width = 22;
