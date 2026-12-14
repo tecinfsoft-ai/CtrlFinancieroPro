@@ -1,6 +1,6 @@
 // ========================================================
 // MÓDULO UNIFICADO DE MOVIMIENTOS (moduloMovimiento.js)
-// Soporta 'ingreso' y 'gasto' recibiendo el origen
+// Soporta 'ingreso', 'gasto', 'home' y 'analisis'
 // ========================================================
 (function () {
     const CONFIG_ORIGEN = {
@@ -179,6 +179,8 @@
         const cfg = normalizarOrigen(tipo);
         if (tipo === 'analisis' && typeof window.renderizarPestanasAnalisis === 'function') {
             window.renderizarPestanasAnalisis();
+        } else if (tipo === 'home' && typeof window.renderizarCronologiaHome === 'function') {
+            window.renderizarCronologiaHome();
         } else if (cfg && document.getElementById(cfg.contenedorId)) {
             window.refrescarVistaPorOrigen(cfg.tipo);
         }
@@ -421,7 +423,7 @@
 
         const cfg = normalizarOrigen(tipo);
         const selModoEl = document.getElementById(`${cfg.prefijo}-modo-reporte`);
-        const modoActual = tipo === 'analisis'
+        const modoActual = (tipo === 'analisis' || tipo === 'home')
             ? 'GENERAL'
             : String(selModoEl?.value || window.ESTADO_MODO_REPORTE[cfg.tipo] || 'GENERAL').toUpperCase();
 
@@ -1039,7 +1041,7 @@
 })();
 
 // ========================================================
-// PESTAÑAS CONTABLES EN ANÁLISIS (CRONOLOGÍA, ER Y BG)
+// INICIO (CRONOLOGÍA DEL PERIODO) Y PESTAÑAS DE ANÁLISIS
 // ========================================================
 (function () {
     let tabActual = 'crono';
@@ -1074,59 +1076,6 @@
         ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-rose-100 text-rose-800 border border-rose-200">▼ GASTO</span>`
         : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-emerald-100 text-emerald-800 border border-emerald-200">▲ INGRESO</span>`;
 
-    window.guardarFiltrosAnalisis = function () {
-        const lugarEl = document.getElementById('an-filtro-lugar');
-        const eventoEl = document.getElementById('an-filtro-evento');
-        const iniEl = document.getElementById('an-fecha-inicio');
-        const finEl = document.getElementById('an-fecha-fin');
-
-        filtroAnEstado = {
-            lugar: lugarEl ? lugarEl.value : filtroAnEstado.lugar,
-            evento: eventoEl ? eventoEl.value : filtroAnEstado.evento,
-            inicio: iniEl ? iniEl.value : filtroAnEstado.inicio,
-            fin: finEl ? finEl.value : filtroAnEstado.fin
-        };
-
-        try {
-            localStorage.setItem(STORAGE_KEY_AN, JSON.stringify(filtroAnEstado));
-        } catch (e) {}
-
-        if (window.AppState) {
-            window.AppState.filtrosActuales = {
-                ...(window.AppState.filtrosActuales || {}),
-                lugar: filtroAnEstado.lugar,
-                evento: filtroAnEstado.evento,
-                inicio: filtroAnEstado.inicio,
-                fin: filtroAnEstado.fin
-            };
-        }
-    };
-
-    const poblarLugaresAnalisis = (movimientosPeriodo) => {
-        const sel = document.getElementById('an-filtro-lugar');
-        if (!sel) return;
-
-        const prev = String(sel.value || filtroAnEstado.lugar || '').trim().toUpperCase();
-        const lugares = Array.from(
-            new Set(
-                (movimientosPeriodo || [])
-                    .map(m => String(m?.lugar || '').trim().toUpperCase())
-                    .filter(Boolean)
-            )
-        ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
-
-        sel.innerHTML = `<option value="">TODOS</option>` +
-            lugares.map(lug => `<option value="${lug}">${lug}</option>`).join('');
-
-        if (prev && lugares.includes(prev)) {
-            sel.value = prev;
-            filtroAnEstado.lugar = prev;
-        } else {
-            sel.value = '';
-            filtroAnEstado.lugar = '';
-        }
-    };
-
     const insertarIndicadorAntesDeFecha = (contenedor, filtrados) => {
         if (!contenedor) return;
         const tabla = contenedor.querySelector('table[data-tabla-agrupada]');
@@ -1146,7 +1095,7 @@
         const theadTr = tabla.querySelector('thead tr');
         if (theadTr && theadTr.children.length === 7) {
             const thTipo = document.createElement('th');
-            thTipo.className = 'py-2.5 px-3 text-center font-bold whitespace-nowrap';
+            thTipo.className = 'py-2.5 px-2.5 text-center font-bold whitespace-nowrap';
             thTipo.textContent = 'TIPO';
             theadTr.insertBefore(thTipo, theadTr.children[0]);
             theadTr.children[theadTr.children.length - 1].style.display = 'none';
@@ -1201,10 +1150,138 @@
         }
     };
 
+    window.renderizarCronologiaHome = function () {
+        const contHome = document.getElementById('home-cronologia-periodo');
+        if (!contHome || typeof window.renderizarHistorialAgrupado !== 'function') return;
+
+        const todos = Array.isArray(window.AppState?.movimientos)
+            ? window.AppState.movimientos
+            : (Array.isArray(window.movimientos) ? window.movimientos : []);
+
+        const ahora = new Date();
+        const mesSel = document.getElementById('ex-mes')
+            ? parseInt(document.getElementById('ex-mes').value, 10)
+            : (window.AppState?.filtrosActuales?.mes ?? ahora.getMonth());
+        const anioSel = document.getElementById('ex-año')
+            ? parseInt(document.getElementById('ex-año').value, 10)
+            : (window.AppState?.filtrosActuales?.año ?? ahora.getFullYear());
+
+        const lblHome = document.getElementById('home-crono-periodo');
+        if (lblHome) {
+            const fechaRef = new Date(anioSel, mesSel, 1);
+            lblHome.textContent = fechaRef.toLocaleDateString('es-MX', { month: 'long', year: 'numeric' }).toUpperCase();
+        }
+
+        const delMes = todos.filter(m => {
+            if (!m || !m.fecha) return false;
+            const fm = aFecha(m.fecha, false);
+            if (!fm) return false;
+            return fm.getMonth() === mesSel && fm.getFullYear() === anioSel;
+        });
+
+        window.renderizarHistorialAgrupado('home', delMes, contHome.id, null);
+        insertarIndicadorAntesDeFecha(contHome, delMes);
+    };
+
+    window.guardarFiltrosAnalisis = function () {
+        const lugarEl = document.getElementById('an-filtro-lugar');
+        const eventoEl = document.getElementById('an-filtro-evento');
+        const iniEl = document.getElementById('an-fecha-inicio');
+        const finEl = document.getElementById('an-fecha-fin');
+
+        filtroAnEstado = {
+            lugar: lugarEl ? lugarEl.value : filtroAnEstado.lugar,
+            evento: eventoEl ? eventoEl.value : filtroAnEstado.evento,
+            inicio: iniEl ? iniEl.value : filtroAnEstado.inicio,
+            fin: finEl ? finEl.value : filtroAnEstado.fin
+        };
+
+        try {
+            localStorage.setItem(STORAGE_KEY_AN, JSON.stringify(filtroAnEstado));
+        } catch (e) {}
+
+        if (window.AppState) {
+            window.AppState.filtrosActuales = {
+                ...(window.AppState.filtrosActuales || {}),
+                lugar: filtroAnEstado.lugar,
+                evento: filtroAnEstado.evento,
+                inicio: filtroAnEstado.inicio,
+                fin: filtroAnEstado.fin
+            };
+        }
+    };
+
+    const poblarLugaresYEventosAnalisis = (movimientosPeriodo) => {
+        const selLugar = document.getElementById('an-filtro-lugar');
+        let lugarActivo = '';
+
+        if (selLugar) {
+            const prev = String(selLugar.value || filtroAnEstado.lugar || '').trim().toUpperCase();
+            const lugares = Array.from(
+                new Set(
+                    (movimientosPeriodo || [])
+                        .map(m => String(m?.lugar || '').trim().toUpperCase())
+                        .filter(Boolean)
+                )
+            ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+            selLugar.innerHTML = `<option value="">TODOS</option>` +
+                lugares.map(lug => `<option value="${lug}">${lug}</option>`).join('');
+
+            if (prev && lugares.includes(prev)) {
+                selLugar.value = prev;
+                lugarActivo = prev;
+            } else {
+                selLugar.value = '';
+                lugarActivo = '';
+            }
+            filtroAnEstado.lugar = lugarActivo;
+        }
+
+        const selEvento = document.getElementById('an-filtro-evento');
+        if (selEvento) {
+            const prevEv = String(selEvento.value || filtroAnEstado.evento || '').trim().toUpperCase();
+            const baseEv = lugarActivo
+                ? (movimientosPeriodo || []).filter(m => String(m?.lugar || '').trim().toUpperCase() === lugarActivo)
+                : (movimientosPeriodo || []);
+
+            const eventos = Array.from(
+                new Set(
+                    baseEv
+                        .map(m => String(m?.evento || '').trim().toUpperCase())
+                        .filter(Boolean)
+                )
+            ).sort((a, b) => a.localeCompare(b, 'es', { sensitivity: 'base' }));
+
+            selEvento.innerHTML = `<option value="">TODOS</option>` +
+                eventos.map(ev => `<option value="${ev}">${ev}</option>`).join('');
+
+            if (prevEv && eventos.includes(prevEv)) {
+                selEvento.value = prevEv;
+                filtroAnEstado.evento = prevEv;
+            } else {
+                selEvento.value = '';
+                filtroAnEstado.evento = '';
+            }
+        }
+    };
+
     window.cambiarTabAnalisis = function (tab) {
         tabActual = tab || 'crono';
-        const mapa = { crono: 'panel-an-crono', er: 'panel-an-er', bg: 'panel-an-bg' };
-        const botones = { crono: 'tab-an-crono', er: 'tab-an-er', bg: 'tab-an-bg' };
+        const mapa = {
+            crono: 'panel-an-crono',
+            ingresos: 'panel-an-ingresos',
+            gastos: 'panel-an-gastos',
+            er: 'panel-an-er',
+            bg: 'panel-an-bg'
+        };
+        const botones = {
+            crono: 'tab-an-crono',
+            ingresos: 'tab-an-ingresos',
+            gastos: 'tab-an-gastos',
+            er: 'tab-an-er',
+            bg: 'tab-an-bg'
+        };
 
         Object.keys(mapa).forEach(k => {
             const panel = document.getElementById(mapa[k]);
@@ -1226,6 +1303,10 @@
     };
 
     window.renderizarPestanasAnalisis = function () {
+        if (document.getElementById('home-cronologia-periodo')) {
+            window.renderizarCronologiaHome();
+        }
+
         const contCrono = document.getElementById('tabla-cronologia-periodo') || document.getElementById('lista-resumen-periodo');
         if (!contCrono) return;
 
@@ -1252,22 +1333,22 @@
             return true;
         });
 
-        poblarLugaresAnalisis(enPeriodo);
+        poblarLugaresYEventosAnalisis(enPeriodo);
         window.guardarFiltrosAnalisis();
 
         const lugarSel = String(document.getElementById('an-filtro-lugar')?.value || filtroAnEstado.lugar || '').trim().toUpperCase();
+        const eventoSel = String(document.getElementById('an-filtro-evento')?.value || filtroAnEstado.evento || '').trim().toUpperCase();
 
         const lblPeriodo = document.getElementById('an-tab-periodo');
         if (lblPeriodo) {
             const textoRango = (iniStr && finStr) ? `DEL ${fmtFecha(iniStr)} AL ${fmtFecha(finStr)}` : 'TODOS LOS MOVIMIENTOS';
-            lblPeriodo.textContent = lugarSel ? `${textoRango} · ${lugarSel}` : textoRango;
+            const extras = [lugarSel, eventoSel].filter(Boolean).join(' · ');
+            lblPeriodo.textContent = extras ? `${textoRango} · ${extras}` : textoRango;
         }
 
         const filtrados = enPeriodo.filter(m => {
-            if (lugarSel) {
-                const lugarMov = String(m.lugar || '').trim().toUpperCase();
-                if (lugarMov !== lugarSel) return false;
-            }
+            if (lugarSel && String(m.lugar || '').trim().toUpperCase() !== lugarSel) return false;
+            if (eventoSel && String(m.evento || '').trim().toUpperCase() !== eventoSel) return false;
             return true;
         });
 
@@ -1277,13 +1358,34 @@
         const totalGas = gasFil.reduce((s, m) => s + (Number(m.monto) || 0), 0);
         const utilidad = totalIng - totalGas;
 
+        const elUtilidad = document.getElementById('resumen-balance-total');
+        if (elUtilidad) elUtilidad.textContent = fmtMXN(utilidad);
+
         // 1. CRONOLOGÍA DEL PERIODO
         if (typeof window.renderizarHistorialAgrupado === 'function') {
             window.renderizarHistorialAgrupado('analisis', filtrados, contCrono.id, null);
             insertarIndicadorAntesDeFecha(contCrono, filtrados);
         }
 
-        // 2. ESTADO DE RESULTADOS
+        // 2. INGRESOS DEL PERIODO
+        if (document.getElementById('tabla-an-ingresos') && typeof window.renderizarHistorialAgrupado === 'function') {
+            const modoAnIn = document.getElementById('an-in-modo-reporte')?.value || 'GENERAL';
+            const prevModoIn = window.ESTADO_MODO_REPORTE.ingreso;
+            window.ESTADO_MODO_REPORTE.ingreso = modoAnIn;
+            window.renderizarHistorialAgrupado('ingreso', ingFil, 'tabla-an-ingresos', 'count-an-in');
+            window.ESTADO_MODO_REPORTE.ingreso = prevModoIn;
+        }
+
+        // 3. GASTOS DEL PERIODO
+        if (document.getElementById('tabla-an-gastos') && typeof window.renderizarHistorialAgrupado === 'function') {
+            const modoAnEx = document.getElementById('an-ex-modo-reporte')?.value || 'GENERAL';
+            const prevModoEx = window.ESTADO_MODO_REPORTE.gasto;
+            window.ESTADO_MODO_REPORTE.gasto = modoAnEx;
+            window.renderizarHistorialAgrupado('gasto', gasFil, 'tabla-an-gastos', 'count-an-ex');
+            window.ESTADO_MODO_REPORTE.gasto = prevModoEx;
+        }
+
+        // 4. ESTADO DE RESULTADOS
         const panelER = document.getElementById('panel-an-er');
         if (panelER) {
             const resumir = (lista) => {
@@ -1315,7 +1417,7 @@
             } else {
                 rows += `
                     <tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white">
-                        <td colspan="2" class="py-3 px-4 text-center">Sin ingresos registrados en el periodo</td>
+                        <td colspan="2" class="py-3 px-4 text-center">SIN INGRESOS REGISTRADOS EN EL PERIODO</td>
                     </tr>
                 `;
             }
@@ -1341,7 +1443,7 @@
             } else {
                 rows += `
                     <tr class="bg-[#F2ECE5] text-stone-400 italic border-t border-white">
-                        <td colspan="2" class="py-3 px-4 text-center">Sin gastos registrados en el periodo</td>
+                        <td colspan="2" class="py-3 px-4 text-center">SIN GASTOS REGISTRADOS EN EL PERIODO</td>
                     </tr>
                 `;
             }
@@ -1372,7 +1474,7 @@
             `;
         }
 
-        // 3. BALANCE GENERAL
+        // 5. BALANCE GENERAL
         const panelBG = document.getElementById('panel-an-bg');
         if (panelBG) {
             const ingHist = todos.filter(m => String(m.tipo || '').toLowerCase() === 'ingreso').reduce((s, m) => s + (Number(m.monto) || 0), 0);
@@ -1392,16 +1494,16 @@
                         </thead>
                         <tbody>
                             <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase"><td colspan="2" class="py-2 px-4 text-left font-extrabold border-t border-white"><strong>ACTIVO</strong></td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">Efectivo y Equivalentes de Efectivo</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(activo)}</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">EFECTIVO Y EQUIVALENTES DE EFECTIVO</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(activo)}</td></tr>
                             <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right font-extrabold"><strong>TOTAL ACTIVO:</strong></td><td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(activo)}</strong></td></tr>
 
                             <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase border-t border-white"><td colspan="2" class="py-2 px-4 text-left font-extrabold"><strong>PASIVO</strong></td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">Cuentas y Obligaciones por Pagar</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(pasivo)}</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">CUENTAS Y OBLIGACIONES POR PAGAR</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(pasivo)}</td></tr>
                             <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right font-extrabold"><strong>TOTAL PASIVO:</strong></td><td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(pasivo)}</strong></td></tr>
 
                             <tr class="bg-[#D9CFC1] text-[#45423E] font-extrabold uppercase border-t border-white"><td colspan="2" class="py-2 px-4 text-left font-extrabold"><strong>CAPITAL CONTABLE</strong></td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">Ingresos Acumulados</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(ingHist)}</td></tr>
-                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">(-) Gastos Acumulados</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(-1 * gasHist)}</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">INGRESOS ACUMULADOS</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(ingHist)}</td></tr>
+                            <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all border-t border-white"><td class="py-2.5 px-4 text-left font-medium">(-) GASTOS ACUMULADOS</td><td class="py-2.5 px-4 text-right font-semibold">${fmtMXN(-1 * gasHist)}</td></tr>
                             <tr class="bg-[#F2ECE5] text-[#45423E] hover:brightness-95 transition-all font-bold border-t border-white"><td class="py-2.5 px-4 text-left font-bold uppercase">${resAcum >= 0 ? 'UTILIDAD NETA ACUMULADA' : 'PÉRDIDA NETA ACUMULADA'}</td><td class="py-2.5 px-4 text-right font-bold">${fmtMXN(resAcum)}</td></tr>
                             <tr class="bg-[#D2C6B6] text-[#45423E] font-extrabold uppercase border-t border-[#7E705B]/40"><td class="py-2 px-4 text-right font-extrabold"><strong>TOTAL CAPITAL CONTABLE:</strong></td><td class="py-2 px-4 text-right font-extrabold"><strong>${fmtMXN(resAcum)}</strong></td></tr>
 
@@ -1438,26 +1540,30 @@
             window.refrescarVistaActual = wrapped;
         }
 
-        const sec = document.getElementById('sec-analisis');
-        if (sec && sec.dataset.analisisListo !== '1') {
-            sec.dataset.analisisListo = '1';
-            const obsSec = new MutationObserver(() => {
-                const visible = !sec.classList.contains('hidden') && sec.style.display !== 'none';
-                if (visible) ejecutarSeguro();
-            });
-            obsSec.observe(sec, { attributes: true, attributeFilter: ['class', 'style'] });
-        }
+        ['sec-analisis', 'sec-home'].forEach(idSec => {
+            const sec = document.getElementById(idSec);
+            if (sec && sec.dataset.analisisListo !== '1') {
+                sec.dataset.analisisListo = '1';
+                const obsSec = new MutationObserver(() => {
+                    const visible = !sec.classList.contains('hidden') && sec.style.display !== 'none';
+                    if (visible) ejecutarSeguro();
+                });
+                obsSec.observe(sec, { attributes: true, attributeFilter: ['class', 'style'] });
+            }
+        });
 
-        const buzonViejo = document.getElementById('lista-resumen-periodo');
-        if (buzonViejo && buzonViejo.dataset.buzonSync !== '1') {
-            buzonViejo.dataset.buzonSync = '1';
-            const obsBuzon = new MutationObserver(() => {
-                ejecutarSeguro();
-            });
-            obsBuzon.observe(buzonViejo, { childList: true });
-        }
+        ['lista-resumen-periodo', 'lista-recientes'].forEach(idBuzon => {
+            const buzon = document.getElementById(idBuzon);
+            if (buzon && buzon.dataset.buzonSync !== '1') {
+                buzon.dataset.buzonSync = '1';
+                const obsBuzon = new MutationObserver(() => {
+                    ejecutarSeguro();
+                });
+                obsBuzon.observe(buzon, { childList: true });
+            }
+        });
 
-        if (document.getElementById('tabla-cronologia-periodo')) {
+        if (document.getElementById('tabla-cronologia-periodo') || document.getElementById('home-cronologia-periodo')) {
             ejecutarSeguro();
         }
     };
