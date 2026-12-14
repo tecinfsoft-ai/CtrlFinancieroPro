@@ -32,7 +32,7 @@
             <span id="an-tab-periodo" class="text-xs font-bold uppercase text-stone-400"></span>
         </div>
 
-        <!-- Barra de Filtros con mismos márgenes laterales -->
+        <!-- Barra de Filtros idéntica a Gastos e Ingresos -->
         <div class="bg-white px-5 md:px-6 py-4 md:py-5 rounded-xl-custom soft-shadow w-full">
             <h4 class="text-xs font-bold uppercase tracking-wider text-stone-500 mb-3">
                 FILTROS DE ANÁLISIS
@@ -40,6 +40,20 @@
 
             <div class="flex flex-wrap items-center justify-between gap-2 w-full">
                 <div class="flex flex-wrap items-center gap-2">
+                    <!-- Modo Reporte -->
+                    <div
+                        class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3 py-1.5 text-xs">
+                        <span class="text-stone-400 font-medium mr-1.5">REPORTE:</span>
+                        <select id="an-modo-reporte"
+                            onchange="if (typeof renderizarPestanasAnalisis === 'function') renderizarPestanasAnalisis();"
+                            class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
+                            <option value="GENERAL">GENERAL</option>
+                            <option value="CATEGORIA">POR CATEGORÍA</option>
+                            <option value="LUGAR">POR LUGAR</option>
+                            <option value="EVENTO">POR EVENTO</option>
+                        </select>
+                    </div>
+
                     <!-- Filtro Lugar -->
                     <div
                         class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3 py-1.5 text-xs">
@@ -92,17 +106,13 @@
         <!-- Tarjeta con Pestañas (Tabs) -->
         <div class="bg-white px-5 md:px-6 py-5 md:py-6 rounded-xl-custom soft-shadow space-y-6 w-full">
             <div class="flex flex-wrap items-center gap-2 border-b border-stone-200 pb-4" role="tablist">
-                <button type="button" id="tab-an-crono" onclick="cambiarTabAnalisis('crono')"
-                    class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#7E705B] text-white transition-all">
-                    CRONOLOGÍA DEL PERIODO
-                </button>
                 <button type="button" id="tab-an-ingresos" onclick="cambiarTabAnalisis('ingresos')"
-                    class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-stone-100 text-stone-600 hover:bg-stone-200 transition-all">
-                    INGRESOS DEL PERIODO
+                    class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-[#7E705B] text-white transition-all">
+                    INGRESOS
                 </button>
                 <button type="button" id="tab-an-gastos" onclick="cambiarTabAnalisis('gastos')"
                     class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-stone-100 text-stone-600 hover:bg-stone-200 transition-all">
-                    GASTOS DEL PERIODO
+                    GASTOS
                 </button>
                 <button type="button" id="tab-an-er" onclick="cambiarTabAnalisis('er')"
                     class="px-4 py-2 rounded-xl text-xs font-bold uppercase tracking-wider bg-stone-100 text-stone-600 hover:bg-stone-200 transition-all">
@@ -114,54 +124,28 @@
                 </button>
             </div>
 
-            <!-- TAB 1: Cronología del Periodo -->
-            <div id="panel-an-crono" class="space-y-4">
-                <div id="tabla-cronologia-periodo" class="space-y-3 list-container"></div>
-                <div id="lista-resumen-periodo" class="hidden"></div>
+            <!-- TÍTULO ACTIVO DE LA PESTAÑA -->
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h3 id="an-titulo-pestana" class="text-sm font-extrabold uppercase tracking-wider text-stone-700">
+                    INGRESOS DEL PERIODO
+                </h3>
+                <span id="count-an-pestana" class="text-xs font-bold uppercase text-stone-400"></span>
             </div>
 
-            <!-- TAB 2: Ingresos del Periodo -->
-            <div id="panel-an-ingresos" class="space-y-4 hidden">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span id="count-an-in" class="text-xs font-bold uppercase text-stone-400">0 MOVIMIENTOS</span>
-                    <div class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3 py-1.5 text-xs">
-                        <span class="text-stone-400 font-medium mr-1.5">REPORTE:</span>
-                        <select id="an-in-modo-reporte"
-                            onchange="if (typeof renderizarPestanasAnalisis === 'function') renderizarPestanasAnalisis();"
-                            class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
-                            <option value="GENERAL">GENERAL</option>
-                            <option value="CATEGORIA">POR CATEGORÍA</option>
-                            <option value="LUGAR">POR LUGAR</option>
-                            <option value="EVENTO">POR EVENTO</option>
-                        </select>
-                    </div>
-                </div>
+            <!-- TAB 1: Ingresos -->
+            <div id="panel-an-ingresos" class="space-y-4">
                 <div id="tabla-an-ingresos" class="w-full"></div>
             </div>
 
-            <!-- TAB 3: Gastos del Periodo -->
+            <!-- TAB 2: Gastos -->
             <div id="panel-an-gastos" class="space-y-4 hidden">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span id="count-an-ex" class="text-xs font-bold uppercase text-stone-400">0 MOVIMIENTOS</span>
-                    <div class="flex items-center bg-stone-50 border border-stone-300 rounded-full px-3 py-1.5 text-xs">
-                        <span class="text-stone-400 font-medium mr-1.5">REPORTE:</span>
-                        <select id="an-ex-modo-reporte"
-                            onchange="if (typeof renderizarPestanasAnalisis === 'function') renderizarPestanasAnalisis();"
-                            class="bg-transparent text-xs font-bold outline-none cursor-pointer text-stone-700 uppercase">
-                            <option value="GENERAL">GENERAL</option>
-                            <option value="CATEGORIA">POR CATEGORÍA</option>
-                            <option value="LUGAR">POR LUGAR</option>
-                            <option value="EVENTO">POR EVENTO</option>
-                        </select>
-                    </div>
-                </div>
                 <div id="tabla-an-gastos" class="w-full"></div>
             </div>
 
-            <!-- TAB 4: Estado de Resultados -->
+            <!-- TAB 3: Estado de Resultados -->
             <div id="panel-an-er" class="space-y-4 hidden"></div>
 
-            <!-- TAB 5: Balance General -->
+            <!-- TAB 4: Balance General -->
             <div id="panel-an-bg" class="space-y-4 hidden"></div>
         </div>
     </div>
