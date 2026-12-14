@@ -205,7 +205,7 @@
         ESTADO_FILTROS[cfg.tipo] = actual;
         try {
             localStorage.setItem(`ctrl_filtros_${cfg.tipo}`, JSON.stringify(actual));
-        } catch (e) {}
+        } catch (e) { }
 
         if (window.AppState) {
             window.AppState.filtrosActuales = {
@@ -227,7 +227,7 @@
             try {
                 const raw = localStorage.getItem(`ctrl_filtros_${cfg.tipo}`);
                 if (raw) guardado = JSON.parse(raw);
-            } catch (e) {}
+            } catch (e) { }
         }
 
         if (!guardado) return;
@@ -545,7 +545,7 @@
         }
 
         // MODO POR LUGAR O POR EVENTO: BLOQUE POR CADA LUGAR/EVENTO (A-Z) + SU TABLA NORMAL DEBAJO
-        let bloquesHtml = `<div class="space-y-6 uppercase">`;
+        let bloquesHtml = `<div class="w-full space-y-6 uppercase">`;
 
         secciones.forEach(secObj => {
             const claveSec = `SEC::${modo}::${secObj.clave}`;
@@ -553,8 +553,8 @@
             const iconoSec = secContraida ? '▸' : '▾';
 
             bloquesHtml += `
-                <div class="space-y-2">
-                    <div class="flex items-center justify-between bg-[#EFE8DE] border border-[#D6C7B3] rounded-lg px-4 py-2.5 text-[#45423E]">
+                <div class="w-full space-y-2">
+                    <div class="w-full flex items-center justify-between bg-[#EFE8DE] border border-[#D6C7B3] rounded-lg px-4 py-2.5 text-[#45423E]">
                         <button type="button" onclick="toggleColapsoGrupo('${tipo}', '${claveSec}')"
                             class="inline-flex items-center gap-2 text-sm font-extrabold uppercase text-[#45423E] hover:opacity-80 cursor-pointer">
                             <span>${iconoSec}</span>
@@ -570,7 +570,7 @@
         });
 
         bloquesHtml += `
-            <div class="flex items-center justify-end bg-[#C4B6A3] border-t-2 border-[#7E705B] rounded-lg px-4 py-3 text-sm font-extrabold text-[#45423E]">
+            <div class="w-full flex items-center justify-end bg-[#C4B6A3] border-t-2 border-[#7E705B] rounded-lg px-4 py-3 text-sm font-extrabold text-[#45423E]">
                 <strong>TOTAL GENERAL: ${fmtMXN(granTotal)}</strong>
             </div>
         </div>`;
@@ -1036,7 +1036,7 @@
     try {
         const raw = localStorage.getItem(STORAGE_KEY_AN);
         if (raw) filtroAnEstado = { ...filtroAnEstado, ...JSON.parse(raw) };
-    } catch (e) {}
+    } catch (e) { }
 
     const aFecha = (val, fin = false) => {
         if (!val) return null;
@@ -1075,7 +1075,7 @@
 
         try {
             localStorage.setItem(STORAGE_KEY_AN, JSON.stringify(filtroAnEstado));
-        } catch (e) {}
+        } catch (e) { }
 
         if (window.AppState) {
             window.AppState.filtrosActuales = {
