@@ -114,7 +114,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
 
     const inputFecha = document.getElementById('in-fecha');
-    if (inputFecha) {
+    if (inputFecha && !inputFecha.value) {
         inputFecha.value = hoyStr;
     }
 
@@ -274,11 +274,13 @@ function inicializarFuncionesPorSeccion(sectionId) {
     else if (idLimpio === 'ingresos') {
         if (typeof actualizarSelectsCategorias === 'function') actualizarSelectsCategorias();
         if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('in-categoria', 'in-subcategoria', 'INGRESO');
+        if (typeof window.vincularEventosCookieCaptura === 'function') window.vincularEventosCookieCaptura('ingreso');
         if (typeof actualizarListadoIndividual === 'function') actualizarListadoIndividual('ingreso', 'lista-ingresos', 'count-in');
     }
     else if (idLimpio === 'gastos') {
         if (typeof actualizarSelectsCategorias === 'function') actualizarSelectsCategorias();
         if (typeof poblarSubcategoriasSelect === 'function') poblarSubcategoriasSelect('ex-categoria', 'ex-subcategoria', 'GASTO');
+        if (typeof window.vincularEventosCookieCaptura === 'function') window.vincularEventosCookieCaptura('gasto');
         if (typeof actualizarListadoIndividual === 'function') actualizarListadoIndividual('gasto', 'lista-gastos', 'count-ex');
     }
     else if (idLimpio === 'analisis') {
@@ -480,6 +482,113 @@ window.guardarFiltrosAnalisis = function () {
     const fin = document.getElementById('an-fecha-fin')?.value;
     if (inicio) sessionStorage.setItem(`${usuarioActual}_filtro_analisis_inicio`, inicio);
     if (fin) sessionStorage.setItem(`${usuarioActual}_filtro_analisis_fin`, fin);
+};
+
+// ==========================================
+// COOKIE DE CONTEXTO EN CAPTURA (GASTOS / INGRESOS)
+// ==========================================
+window.setCookieContexto = function (nombre, valor, dias = 30) {
+    const d = new Date();
+    d.setTime(d.getTime() + (dias * 24 * 60 * 60 * 1000));
+    const expira = "expires=" + d.toUTCString();
+    document.cookie = `${encodeURIComponent(nombre)}=${encodeURIComponent(valor)};${expira};path=/;SameSite=Lax`;
+};
+
+window.getCookieContexto = function (nombre) {
+    const buscado = encodeURIComponent(nombre) + "=";
+    const partes = document.cookie.split(";");
+    for (let i = 0; i < partes.length; i++) {
+        let c = partes[i].trim();
+        if (c.indexOf(buscado) === 0) {
+            return decodeURIComponent(c.substring(buscado.length));
+        }
+    }
+    return "";
+};
+
+function getClaveCookieCaptura(tipo) {
+    const usuario = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase().trim();
+    const pref = tipo === 'ingreso' ? 'in' : 'ex';
+    return `ctrlfin_${usuario}_${pref}_contexto`;
+}
+
+window.guardarCookieCaptura = function (tipo) {
+    const pref = tipo === 'ingreso' ? 'in' : 'ex';
+    const lugar = String(document.getElementById(`${pref}-lugar`)?.value || '').trim().toUpperCase();
+    const evento = String(document.getElementById(`${pref}-evento`)?.value || '').trim().toUpperCase();
+    const fecha = String(document.getElementById(`${pref}-fecha`)?.value || '').trim();
+    const categoria = String(document.getElementById(`${pref}-categoria`)?.value || '').trim().toUpperCase();
+    const subcategoria = String(document.getElementById(`${pref}-subcategoria`)?.value || '').trim().toUpperCase();
+
+    const payload = { lugar, evento, fecha, categoria, subcategoria };
+    window.setCookieContexto(getClaveCookieCaptura(tipo), JSON.stringify(payload), 30);
+};
+
+window.aplicarCookieCaptura = function (tipo) {
+    const pref = tipo === 'ingreso' ? 'in' : 'ex';
+    const raw = window.getCookieContexto(getClaveCookieCaptura(tipo));
+    if (!raw) return;
+
+    try {
+        const ctx = JSON.parse(raw);
+        const elLugar = document.getElementById(`${pref}-lugar`);
+        const elEvento = document.getElementById(`${pref}-evento`);
+        const elFecha = document.getElementById(`${pref}-fecha`);
+        const elCat = document.getElementById(`${pref}-categoria`);
+        const elSub = document.getElementById(`${pref}-subcategoria`);
+
+        if (elLugar && ctx.lugar) elLugar.value = String(ctx.lugar).toUpperCase();
+        if (elEvento && ctx.evento) elEvento.value = String(ctx.evento).toUpperCase();
+        if (elFecha && ctx.fecha) elFecha.value = ctx.fecha;
+
+        if (elCat && ctx.categoria) {
+            elCat.value = ctx.categoria;
+            if (typeof window.poblarSubcategoriasSelect === 'function') {
+                const tipoCat = tipo === 'ingreso' ? 'INGRESO' : 'GASTO';
+                window.poblarSubcategoriasSelect(`${pref}-categoria`, `${pref}-subcategoria`, tipoCat);
+            }
+        }
+        if (elSub && ctx.subcategoria) {
+            elSub.value = ctx.subcategoria;
+        }
+    } catch (e) {
+        console.warn("No se pudo leer cookie de captura:", e);
+    }
+};
+
+window.vincularEventosCookieCaptura = function (tipo) {
+    const pref = tipo === 'ingreso' ? 'in' : 'ex';
+    const ids = [`${pref}-lugar`, `${pref}-evento`, `${pref}-fecha`, `${pref}-categoria`, `${pref}-subcategoria`];
+
+    ids.forEach(id => {
+        const el = document.getElementById(id);
+        if (!el || el.dataset.cookieBound === '1') return;
+        el.dataset.cookieBound = '1';
+        el.addEventListener('change', () => window.guardarCookieCaptura(tipo));
+        if (el.tagName === 'INPUT' && el.type === 'text') {
+            el.addEventListener('input', () => window.guardarCookieCaptura(tipo));
+        }
+    });
+
+    window.aplicarCookieCaptura(tipo);
+};
+
+// Limpia SOLO monto y detalle (conservando lugar, evento y fecha desde la cookie)
+window.limpiarSoloMontoYDetalle = function (tipo) {
+    const pref = tipo === 'ingreso' ? 'in' : 'ex';
+    window.guardarCookieCaptura(tipo);
+
+    const mask = document.getElementById(`${pref}-monto-mask`);
+    const hidden = document.getElementById(`${pref}-monto-hidden`);
+    const desc = document.getElementById(`${pref}-desc`);
+
+    if (mask) mask.value = '';
+    if (hidden) hidden.value = '0';
+    if (desc) desc.value = '';
+
+    window.aplicarCookieCaptura(tipo);
+
+    if (desc) desc.focus();
 };
 
 // ==========================================
@@ -760,7 +869,7 @@ window.sincronizarFechaEvento = function (val) {
 };
 
 window.limpiarEncabezadoEvento = function () {
-    ['ex-evento-lugar', 'ex-evento-fecha', 'ex-lugar', 'ex-fecha'].forEach(id => {
+    ['ex-evento-lugar', 'ex-evento-fecha', 'ex-evento', 'ex-lugar', 'ex-fecha'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.value = '';
     });
@@ -770,6 +879,7 @@ window.limpiarEncabezadoEvento = function () {
 
 window.agregarPartidaEvento = function () {
     const lugar = (document.getElementById('ex-evento-lugar')?.value || document.getElementById('ex-lugar')?.value || '').trim().toUpperCase();
+    const evento = (document.getElementById('ex-evento')?.value || '').trim().toUpperCase();
     const fecha = document.getElementById('ex-evento-fecha')?.value || document.getElementById('ex-fecha')?.value || '';
     const cat = String(document.getElementById('ex-categoria')?.value || '').toUpperCase();
     const subcat = String(document.getElementById('ex-subcategoria')?.value || '').toUpperCase();
@@ -790,6 +900,7 @@ window.agregarPartidaEvento = function () {
         tipo: 'GASTO',
         fecha,
         lugar,
+        evento,
         cat,
         subcat,
         desc,
@@ -847,6 +958,7 @@ window.renderizarPartidasEvento = function () {
 window.guardarEventoGastos = async function () {
     const partidas = window.partidasEventoTemp || [];
     const lugar = (document.getElementById('ex-evento-lugar')?.value || document.getElementById('ex-lugar')?.value || '').trim().toUpperCase();
+    const evento = (document.getElementById('ex-evento')?.value || '').trim().toUpperCase();
     const fecha = document.getElementById('ex-evento-fecha')?.value || document.getElementById('ex-fecha')?.value || '';
 
     if (!lugar || !fecha || partidas.length === 0) {
@@ -860,7 +972,7 @@ window.guardarEventoGastos = async function () {
             method: 'POST',
             body: JSON.stringify({
                 action: 'guardarMovimientosEvento',
-                data: { lugar, fecha, partidas }
+                data: { lugar, evento, fecha, partidas }
             })
         });
         const res = await resp.json();
@@ -870,7 +982,9 @@ window.guardarEventoGastos = async function () {
         const usuarioActual = (localStorage.getItem('usuarioLogueado') || 'default').toLowerCase();
         localStorage.setItem(`financiero_state_${usuarioActual}`, JSON.stringify(window.AppState));
 
-        window.limpiarEncabezadoEvento();
+        window.limpiarSoloMontoYDetalle('gasto');
+        window.partidasEventoTemp = [];
+        window.renderizarPartidasEvento();
         if (typeof refrescarVistaActual === 'function') refrescarVistaActual();
         alert(`SE GUARDARON ${partidas.length} GASTOS DEL EVENTO EN ${lugar}.`);
     } catch (err) {
