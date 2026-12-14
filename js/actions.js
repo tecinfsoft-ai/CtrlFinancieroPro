@@ -891,6 +891,7 @@ window.exportarFiltradoXLSX = exportarFiltradoXLSX;
 
 // ========================================================
 // TABLA DETALLE EN EXCEL (FECHA | LUGAR | EVENTO | DETALLE | MONTO)
+// TODAS LAS FILAS DE REGISTRO EN COLOR CLARITO (FFF2ECE5)
 // ========================================================
 function llenarTablaDetalle(ws, datos, filaLle) {
     ws.views = [{ showGridLines: false }];
@@ -980,7 +981,6 @@ function llenarTablaDetalle(ws, datos, filaLle) {
         });
 
         let totalCategoria = 0;
-        let contadorFilaVisual = 0;
 
         listaSubgrupos.forEach(({ desc, movs }) => {
             const subtotalDesc = movs.reduce((acc, m) => acc + (Number(m.monto) || 0), 0);
@@ -1019,8 +1019,7 @@ function llenarTablaDetalle(ws, datos, filaLle) {
 
                 r.values = [fechaFormateada, lugarTexto, eventoTexto, `${desc}${subcatTexto}`, montoNum];
 
-                const colorFila = (contadorFilaVisual % 2 === 0) ? 'FFF2ECE5' : 'FFB9AB97';
-                contadorFilaVisual++;
+                const colorFila = 'FFF2ECE5';
 
                 r.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: colorFila } };
@@ -1134,7 +1133,7 @@ function TitRepCont(ws, tit, monto, fila) {
 
 function DatoRepCont(ws, cat, monto, fila) {
     ws.getRow(fila).height = 20;
-    const colorFondo = (fila % 2 !== 0) ? 'FFF5F2EB' : 'FFFFFFFF';
+    const colorFondo = 'FFF2ECE5';
     const bordeGrisFino = { style: 'thin', color: { argb: 'FFEAE6DF' } };
 
     const cellA = ws.getCell(`A${fila}`);
