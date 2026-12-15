@@ -1240,9 +1240,13 @@
 
         const mapaTipos = new Map();
         const mapaTiposCategoria = new Map();
+        const mapaTiposSubcat = new Map();
+
+        let ultimaCategoriaActiva = '';
 
         (filtrados || []).forEach(m => {
             const esGasto = String(m?.tipo || '').trim().toLowerCase() === 'gasto';
+            const tipoStr = esGasto ? 'gasto' : 'ingreso';
             if (m?.id !== undefined && m?.id !== null) {
                 mapaTipos.set(String(m.id), esGasto);
             }
@@ -1250,7 +1254,14 @@
             if (!mapaTiposCategoria.has(catKey)) {
                 mapaTiposCategoria.set(catKey, new Set());
             }
-            mapaTiposCategoria.get(catKey).add(esGasto ? 'gasto' : 'ingreso');
+            mapaTiposCategoria.get(catKey).add(tipoStr);
+
+            const subKey = obtenerSubcategoria(m);
+            const subFullKey = `${catKey}::${subKey}`;
+            if (!mapaTiposSubcat.has(subFullKey)) {
+                mapaTiposSubcat.set(subFullKey, new Set());
+            }
+            mapaTiposSubcat.get(subFullKey).add(tipoStr);
         });
 
         const theadTr = tabla.querySelector('thead tr');
@@ -1271,27 +1282,37 @@
                 return;
             }
 
-            const tdCat = tr.querySelector('td[colspan="4"]');
-            if (tdCat && celdas.length >= 3) {
-                const btnCat = tdCat.querySelector('button[onclick*="toggleColapsoGrupo"]');
-                const onclickTxt = String(btnCat?.getAttribute('onclick') || '');
+            const tdGrupo = tr.querySelector('td[colspan="4"]');
+            if (tdGrupo && celdas.length >= 3) {
+                const btnGrupo = tdGrupo.querySelector('button[onclick*="toggleColapsoGrupo"]');
+                const onclickTxt = String(btnGrupo?.getAttribute('onclick') || '');
                 const esFilaCategoria = onclickTxt.includes('CAT::');
+                const esFilaSubcat = onclickTxt.includes('SUB::');
 
-                let htmlTipoCat = '&nbsp;';
-                if (esFilaCategoria && btnCat) {
-                    const textoBtn = btnCat.textContent.replace(/^[▸▾]\s*/, '').trim().toUpperCase();
-                    const tiposSet = mapaTiposCategoria.get(textoBtn);
+                let htmlTipoGrupo = '&nbsp;';
+                if (esFilaCategoria && btnGrupo) {
+                    const textoCat = btnGrupo.textContent.replace(/^[▸▾]\s*/, '').trim().toUpperCase();
+                    ultimaCategoriaActiva = textoCat;
+                    const tiposSet = mapaTiposCategoria.get(textoCat);
                     if (tiposSet && tiposSet.size === 1) {
-                        htmlTipoCat = badgeTipo(tiposSet.has('gasto'));
+                        htmlTipoGrupo = badgeTipo(tiposSet.has('gasto'));
                     } else if (tiposSet && tiposSet.size > 1) {
-                        htmlTipoCat = badgeTipoMixto();
+                        htmlTipoGrupo = badgeTipoMixto();
+                    }
+                } else if (esFilaSubcat && btnGrupo) {
+                    const textoSub = btnGrupo.textContent.replace(/^[▸▾]\s*/, '').trim().toUpperCase();
+                    const tiposSet = mapaTiposSubcat.get(`${ultimaCategoriaActiva}::${textoSub}`);
+                    if (tiposSet && tiposSet.size === 1) {
+                        htmlTipoGrupo = badgeTipo(tiposSet.has('gasto'));
+                    } else if (tiposSet && tiposSet.size > 1) {
+                        htmlTipoGrupo = badgeTipoMixto();
                     }
                 }
 
-                const tdTipoCat = document.createElement('td');
-                tdTipoCat.className = `${tdCat.className} text-center whitespace-nowrap`;
-                tdTipoCat.innerHTML = htmlTipoCat;
-                tr.insertBefore(tdTipoCat, celdas[0]);
+                const tdTipoGrupo = document.createElement('td');
+                tdTipoGrupo.className = `${tdGrupo.className} text-center whitespace-nowrap`;
+                tdTipoGrupo.innerHTML = htmlTipoGrupo;
+                tr.insertBefore(tdTipoGrupo, celdas[0]);
                 celdas[celdas.length - 1].style.display = 'none';
                 return;
             }
