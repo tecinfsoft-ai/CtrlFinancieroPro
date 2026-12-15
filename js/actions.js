@@ -667,7 +667,7 @@ async function exportarFiltradoXLSX(tipo) {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
         }).toUpperCase()}${subtituloLugar}${subtituloEvento}`;
 
-        filaFil = Encabezado(ws, `DETALLE DE ${tipo.toUpperCase()} ${textoModoTitulo}`, filaFil, 6);
+        filaFil = Encabezado(ws, `DETALLE DE ${tipo.toUpperCase()} - ${textoModoTitulo}`, filaFil, 6);
         filaFil = Encabezado(ws, periodoTexto, filaFil, 6);
         filaFil = Encabezado(ws, "GENERADO EL " + ahora.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }), filaFil, 6);
         filaFil++;
@@ -804,8 +804,8 @@ window.generarLibroContable = async function () {
         filaER
     );
 
-    sheetER.getColumn('A').width = 42;
-    sheetER.getColumn('B').width = 22;
+    sheetER.getColumn('A').width = 50;
+    sheetER.getColumn('B').width = 28;
     sheetER.views = [{ showGridLines: false }];
 
     // --- PESTAÑA 2: BALANCE GENERAL (ORDEN CONTABLE) ---
@@ -864,8 +864,8 @@ window.generarLibroContable = async function () {
         filaBG
     );
 
-    sheetBG.getColumn('A').width = 42;
-    sheetBG.getColumn('B').width = 22;
+    sheetBG.getColumn('A').width = 50;
+    sheetBG.getColumn('B').width = 28;
     sheetBG.views = [{ showGridLines: false }];
 
     const modoAn = String(document.getElementById('an-modo-reporte')?.value || 'GENERAL').trim().toUpperCase();
@@ -874,7 +874,7 @@ window.generarLibroContable = async function () {
     // --- PESTAÑA 3: INGRESOS ---
     const wsIng = workbook.addWorksheet('Ingresos');
     let filaIng = 1;
-    filaIng = Encabezado(wsIng, `DETALLE DE INGRESOS ${textoModoAn}`, filaIng, 6);
+    filaIng = Encabezado(wsIng, `DETALLE DE INGRESOS - ${textoModoAn}`, filaIng, 6);
     filaIng = Encabezado(wsIng, "PERIODO " + periodoTexto, filaIng, 6);
     filaIng = Encabezado(wsIng, "GENERADO EL " + fechaReporteFormateada, filaIng, 6);
     filaIng++;
@@ -885,7 +885,7 @@ window.generarLibroContable = async function () {
     // --- PESTAÑA 4: GASTOS ---
     const wsGas = workbook.addWorksheet('Gastos');
     let filaGas = 1;
-    filaGas = Encabezado(wsGas, `DETALLE DE GASTOS ${textoModoAn}`, filaGas, 6);
+    filaGas = Encabezado(wsGas, `DETALLE DE GASTOS - ${textoModoAn}`, filaGas, 6);
     filaGas = Encabezado(wsGas, "PERIODO " + periodoTexto, filaGas, 6);
     filaGas = Encabezado(wsGas, "GENERADO EL " + fechaReporteFormateada, filaGas, 6);
     filaGas++;
@@ -1115,13 +1115,18 @@ function Encabezado(ws, texto, fila, numCols = 6) {
     const colFin = String.fromCharCode(64 + Math.max(2, numCols));
     ws.mergeCells(`A${fila}:${colFin}${fila}`);
     const cell = ws.getCell(`A${fila}`);
-    cell.value = texto.toUpperCase();
+    const textoUpper = String(texto || '').toUpperCase();
+    cell.value = textoUpper;
     cell.font = { name: 'Arial', size: 11, bold: true, color: { argb: 'FF45423E' } };
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
-    cell.alignment = { horizontal: 'center', vertical: 'middle' };
+    cell.alignment = {
+        horizontal: 'center',
+        vertical: 'middle',
+        wrapText: true
+    };
 
     ws.views = [{ state: 'normal', showGridLines: true, showOutlineSymbols: true }];
-    ws.getRow(fila).height = 25;
+    ws.getRow(fila).height = textoUpper.length > 45 ? 32 : 26;
 
     return fila + 1;
 }
