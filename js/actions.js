@@ -667,7 +667,7 @@ async function exportarFiltradoXLSX(tipo) {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
         }).toUpperCase()}${subtituloLugar}${subtituloEvento}`;
 
-        filaFil = Encabezado(ws, `DETALLE DE ${tipo.toUpperCase()} - ${textoModoTitulo}`, filaFil, 6);
+        filaFil = Encabezado(ws, `DETALLE DE ${tipo.toUpperCase()} ${textoModoTitulo}`, filaFil, 6);
         filaFil = Encabezado(ws, periodoTexto, filaFil, 6);
         filaFil = Encabezado(ws, "GENERADO EL " + ahora.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }), filaFil, 6);
         filaFil++;
@@ -874,7 +874,7 @@ window.generarLibroContable = async function () {
     // --- PESTAÑA 3: INGRESOS ---
     const wsIng = workbook.addWorksheet('Ingresos');
     let filaIng = 1;
-    filaIng = Encabezado(wsIng, `DETALLE DE INGRESOS - ${textoModoAn}`, filaIng, 6);
+    filaIng = Encabezado(wsIng, `DETALLE DE INGRESOS ${textoModoAn}`, filaIng, 6);
     filaIng = Encabezado(wsIng, "PERIODO " + periodoTexto, filaIng, 6);
     filaIng = Encabezado(wsIng, "GENERADO EL " + fechaReporteFormateada, filaIng, 6);
     filaIng++;
@@ -885,7 +885,7 @@ window.generarLibroContable = async function () {
     // --- PESTAÑA 4: GASTOS ---
     const wsGas = workbook.addWorksheet('Gastos');
     let filaGas = 1;
-    filaGas = Encabezado(wsGas, `DETALLE DE GASTOS - ${textoModoAn}`, filaGas, 6);
+    filaGas = Encabezado(wsGas, `DETALLE DE GASTOS ${textoModoAn}`, filaGas, 6);
     filaGas = Encabezado(wsGas, "PERIODO " + periodoTexto, filaGas, 6);
     filaGas = Encabezado(wsGas, "GENERADO EL " + fechaReporteFormateada, filaGas, 6);
     filaGas++;
