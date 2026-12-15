@@ -593,6 +593,18 @@ function obtenerMovimientosFiltrados() {
     });
 }
 
+const ETIQUETAS_MODO_EXCEL = {
+    GENERAL: 'GENERAL',
+    CATEGORIA: 'POR CATEGORÍA',
+    LUGAR: 'POR LUGAR',
+    EVENTO: 'POR EVENTO'
+};
+
+function obtenerEtiquetaModoExcel(modo) {
+    const clave = String(modo || 'GENERAL').trim().toUpperCase();
+    return ETIQUETAS_MODO_EXCEL[clave] || clave;
+}
+
 // ========================================================
 // FUNCIÓN DE REPORTE FINANCIERO INTEGRADO (RESPETA MODO, LUGAR, EVENTO Y FECHAS)
 // ========================================================
@@ -646,16 +658,16 @@ async function exportarFiltradoXLSX(tipo) {
         const ws = workbook.addWorksheet('Detalle');
         let filaFil = 1;
 
-        const subtituloModo = modoReporte !== 'GENERAL' ? ` | POR ${modoReporte}` : '';
+        const textoModoTitulo = obtenerEtiquetaModoExcel(modoReporte);
         const subtituloLugar = lugarSeleccionado ? ` | LUGAR: ${lugarSeleccionado}` : '';
         const subtituloEvento = eventoSeleccionado ? ` | EVENTO: ${eventoSeleccionado}` : '';
         const periodoTexto = `DEL ${fechaInicio.toLocaleDateString('es-MX', {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
         }).toUpperCase()} AL ${fechaFin.toLocaleDateString('es-MX', {
             weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
-        }).toUpperCase()}${subtituloModo}${subtituloLugar}${subtituloEvento}`;
+        }).toUpperCase()}${subtituloLugar}${subtituloEvento}`;
 
-        filaFil = Encabezado(ws, "DETALLE DE " + tipo.toUpperCase(), filaFil, 6);
+        filaFil = Encabezado(ws, `DETALLE DE ${tipo.toUpperCase()} - ${textoModoTitulo}`, filaFil, 6);
         filaFil = Encabezado(ws, periodoTexto, filaFil, 6);
         filaFil = Encabezado(ws, "GENERADO EL " + ahora.toLocaleDateString('es-ES', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }), filaFil, 6);
         filaFil++;
@@ -856,26 +868,29 @@ window.generarLibroContable = async function () {
     sheetBG.getColumn('B').width = 22;
     sheetBG.views = [{ showGridLines: false }];
 
+    const modoAn = String(document.getElementById('an-modo-reporte')?.value || 'GENERAL').trim().toUpperCase();
+    const textoModoAn = obtenerEtiquetaModoExcel(modoAn);
+
     // --- PESTAÑA 3: INGRESOS ---
     const wsIng = workbook.addWorksheet('Ingresos');
     let filaIng = 1;
-    filaIng = Encabezado(wsIng, "DETALLE DE INGRESOS", filaIng, 6);
+    filaIng = Encabezado(wsIng, `DETALLE DE INGRESOS - ${textoModoAn}`, filaIng, 6);
     filaIng = Encabezado(wsIng, "PERIODO " + periodoTexto, filaIng, 6);
     filaIng = Encabezado(wsIng, "GENERADO EL " + fechaReporteFormateada, filaIng, 6);
     filaIng++;
     if (typeof llenarTablaDetalle === 'function') {
-        llenarTablaDetalle(wsIng, filtrados.filter(m => m.tipo === 'ingreso'), filaIng, 'GENERAL');
+        llenarTablaDetalle(wsIng, filtrados.filter(m => m.tipo === 'ingreso'), filaIng, modoAn);
     }
 
     // --- PESTAÑA 4: GASTOS ---
     const wsGas = workbook.addWorksheet('Gastos');
     let filaGas = 1;
-    filaGas = Encabezado(wsGas, "DETALLE DE GASTOS", filaGas, 6);
+    filaGas = Encabezado(wsGas, `DETALLE DE GASTOS - ${textoModoAn}`, filaGas, 6);
     filaGas = Encabezado(wsGas, "PERIODO " + periodoTexto, filaGas, 6);
     filaGas = Encabezado(wsGas, "GENERADO EL " + fechaReporteFormateada, filaGas, 6);
     filaGas++;
     if (typeof llenarTablaDetalle === 'function') {
-        llenarTablaDetalle(wsGas, filtrados.filter(m => m.tipo === 'gasto'), filaGas, 'GENERAL');
+        llenarTablaDetalle(wsGas, filtrados.filter(m => m.tipo === 'gasto'), filaGas, modoAn);
     }
 
     if (typeof descargarArchivo === 'function') {
