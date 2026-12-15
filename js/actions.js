@@ -28,7 +28,7 @@ function archivoABase64(file) {
             resolve(null);
             return;
         }
-        var reader = new FileReader();
+        const reader = new FileReader();
         reader.readAsDataURL(file);
         reader.onload = () => resolve({
             nombre: file.name,
@@ -47,7 +47,7 @@ async function guardarRegistro(tipo) {
         return await window.guardarRegistroPorOrigen(tipo);
     }
 
-    let btn = document.querySelector(`#sec-${tipo}s button[onclick^="guardarRegistro"]`);
+    const btn = document.querySelector(`#sec-${tipo}s button[onclick^="guardarRegistro"]`);
     if (!btn) return;
 
     const pref = tipo === 'ingreso' ? 'in' : 'ex';
@@ -94,7 +94,6 @@ async function guardarRegistro(tipo) {
     const usuarioActual = (localStorage.getItem('session_userName') || localStorage.getItem('session_user') || '').toLowerCase();
 
     const idMovi = window.editandoId || Date.now();
-
     const montoCrudo = monto !== undefined && monto !== null ? monto.toString() : "0";
     const montoPuro = parseFloat(montoCrudo.replace(/[^0-9.]/g, '')) || 0;
 
@@ -401,7 +400,7 @@ function prepararEdicion(id, tipo) {
     if (mask && hidden) {
         let montoLimpio = 0;
         if (mov.monto !== undefined && mov.monto !== null) {
-            let limpioStr = mov.monto.toString().replace(/[^0-9.]/g, '');
+            const limpioStr = mov.monto.toString().replace(/[^0-9.]/g, '');
             montoLimpio = parseFloat(limpioStr) || 0;
         }
 
@@ -500,7 +499,7 @@ window.actualizarGraficoDistribucion = function () {
     window.ultimaCarga = { i: ingresos, g: gastos };
 };
 
-window.addEventListener('load', async () => {
+window.addEventListener('load', () => {
     const overlay = document.getElementById('loading-overlay');
     if (overlay) {
         overlay.style.display = 'none';
@@ -552,7 +551,7 @@ function cerrarSesion() {
 
 function obtenerPeriodoActual() {
     const seccion = window.AppState?.seccionActual || 'home';
-    let pref = seccion === 'ingresos' ? 'in' : (seccion === 'gastos' ? 'ex' : 'an');
+    const pref = seccion === 'ingresos' ? 'in' : (seccion === 'gastos' ? 'ex' : 'an');
 
     const inputInicio = document.getElementById(`${pref}-fecha-inicio`);
     const inputFin = document.getElementById(`${pref}-fecha-fin`);
@@ -889,12 +888,13 @@ window.generarLibroContable = async function () {
 window.exportarFiltradoXLSX = exportarFiltradoXLSX;
 
 // ========================================================
-// TABLA DETALLE EN EXCEL:
-// GENERAL -> TABLA NORMAL
-// POR LUGAR / POR EVENTO -> TÍTULO DEL LUGAR/EVENTO (A-Z) ARRIBA + TABLA NORMAL CON SU DETALLE DEBAJO
+// TABLA DETALLE EN EXCEL (GLOBAL PARA INGRESOS Y GASTOS):
+// - Subcategorías alineadas a la izquierda (Col A) con sangría (indent: 2)
+// - Esquema (outlineLevel) para expandir y contraer grupos (+ / -)
 // ========================================================
 function llenarTablaDetalle(ws, datos, filaLle, modoReporte = 'GENERAL') {
-    ws.views = [{ showGridLines: false }];
+    ws.views = [{ state: 'normal', showGridLines: true, showOutlineSymbols: true }];
+    ws.properties.outlineProperties = { summaryBelow: false };
 
     const estructura = typeof window.construirEstructuraReporte === 'function'
         ? window.construirEstructuraReporte(datos, modoReporte)
@@ -916,6 +916,7 @@ function llenarTablaDetalle(ws, datos, filaLle, modoReporte = 'GENERAL') {
     const escribirTablaNormalExcel = (categorias, totalTabla, etiquetaTotalTabla) => {
         const head = ws.getRow(filaLle);
         head.values = ['FECHA', 'LUGAR', 'EVENTO', 'SUBCATEGORÍA', 'DETALLE', 'MONTO'];
+        head.height = 24;
 
         head.eachCell(c => {
             c.font = { bold: true, color: { argb: 'FFFFFFFF' } };
@@ -936,6 +937,9 @@ function llenarTablaDetalle(ws, datos, filaLle, modoReporte = 'GENERAL') {
                 `TOTAL ${catObj.categoria}:`,
                 catObj.totalCategoria
             ];
+            filaCat.height = 22;
+            filaCat.outlineLevel = 0;
+
             filaCat.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                 cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
                 cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD9CFC1' } };
@@ -957,13 +961,16 @@ function llenarTablaDetalle(ws, datos, filaLle, modoReporte = 'GENERAL') {
             (catObj.subcategorias || []).forEach(subObj => {
                 const filaSub = ws.getRow(filaLle);
                 filaSub.values = [
-                    '',
-                    '',
-                    '',
                     subObj.subcategoria,
+                    '',
+                    '',
+                    '',
                     `SUBTOTAL ${subObj.subcategoria}:`,
                     subObj.subtotalSubcategoria
                 ];
+                filaSub.height = 21;
+                filaSub.outlineLevel = 1;
+
                 filaSub.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                     cell.font = { bold: true, size: 11, color: { argb: 'FF45423E' } };
                     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6DDD0' } };
@@ -971,7 +978,10 @@ function llenarTablaDetalle(ws, datos, filaLle, modoReporte = 'GENERAL') {
                         top: { style: 'thin', color: { argb: 'FFC4B6A3' } },
                         bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } }
                     };
-                    if (colNumber === 4) cell.alignment = { horizontal: 'left', vertical: 'middle' };
+
+                    if (colNumber === 1) {
+                        cell.alignment = { horizontal: 'left', vertical: 'middle', indent: 2 };
+                    }
                     if (colNumber === 5) cell.alignment = { horizontal: 'right', vertical: 'middle' };
                     if (colNumber === 6) {
                         cell.numFmt = '"$"#,##0.00';
@@ -991,10 +1001,12 @@ function llenarTablaDetalle(ws, datos, filaLle, modoReporte = 'GENERAL') {
                     const detalleTexto = String(mov.detalleTexto || mov.desc || 'SIN DETALLE').trim().toUpperCase();
 
                     r.values = [fechaTexto, lugarTexto, eventoTexto, subcatTexto, detalleTexto, montoNum];
+                    r.height = 20;
+                    r.outlineLevel = 2;
 
                     r.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                         cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF2ECE5' } };
-                        cell.font = { size: 12, color: { argb: 'FF45423E' } };
+                        cell.font = { size: 11, color: { argb: 'FF45423E' } };
                         cell.border = { bottom: { style: 'thin', color: { argb: 'FFFFFFFF' } } };
 
                         if (colNumber === 1) cell.alignment = { horizontal: 'center', vertical: 'middle' };
@@ -1013,6 +1025,9 @@ function llenarTablaDetalle(ws, datos, filaLle, modoReporte = 'GENERAL') {
 
         const filaSubtotalTabla = ws.getRow(filaLle);
         filaSubtotalTabla.values = ['', '', '', '', etiquetaTotalTabla, totalTabla];
+        filaSubtotalTabla.height = 23;
+        filaSubtotalTabla.outlineLevel = 0;
+
         filaSubtotalTabla.eachCell({ includeEmpty: true }, (cell, colNumber) => {
             cell.font = { bold: true, size: 12, color: { argb: 'FF45423E' } };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFE6DFD5' } };
@@ -1050,6 +1065,7 @@ function llenarTablaDetalle(ws, datos, filaLle, modoReporte = 'GENERAL') {
 
         const filaGranTotal = ws.getRow(filaLle);
         filaGranTotal.values = ['', '', '', '', 'TOTAL GENERAL:', granTotal];
+        filaGranTotal.height = 24;
         filaGranTotal.eachCell({ includeEmpty: true }, (cell, colNumber) => {
             cell.font = { bold: true, size: 12, color: { argb: 'FF45423E' } };
             cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFD2C6B6' } };
@@ -1067,7 +1083,7 @@ function llenarTablaDetalle(ws, datos, filaLle, modoReporte = 'GENERAL') {
         filaLle++;
     }
 
-    ws.getColumn(1).width = 18;
+    ws.getColumn(1).width = 24;
     ws.getColumn(2).width = 22;
     ws.getColumn(3).width = 24;
     ws.getColumn(4).width = 24;
@@ -1089,7 +1105,7 @@ function Encabezado(ws, texto, fila, numCols = 6) {
     cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFFFFFFF' } };
     cell.alignment = { horizontal: 'center', vertical: 'middle' };
 
-    ws.views = [{ showGridLines: true }];
+    ws.views = [{ state: 'normal', showGridLines: true, showOutlineSymbols: true }];
     ws.getRow(fila).height = 25;
 
     return fila + 1;
