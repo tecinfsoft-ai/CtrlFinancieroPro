@@ -38,6 +38,18 @@
 
     const ESTADO_COLAPSADO = new Map();
 
+    const ETIQUETAS_MODO = {
+        GENERAL: 'GENERAL',
+        CATEGORIA: 'POR CATEGORÍA',
+        LUGAR: 'POR LUGAR',
+        EVENTO: 'POR EVENTO'
+    };
+
+    function obtenerEtiquetaModoReporte(modo) {
+        const clave = String(modo || 'GENERAL').trim().toUpperCase();
+        return ETIQUETAS_MODO[clave] || clave;
+    }
+
     function normalizarOrigen(origen) {
         const clave = String(origen || '').trim().toLowerCase();
         if (clave === 'gasto' || clave === 'gastos' || clave === 'ex' || clave === 'egreso') {
@@ -402,8 +414,20 @@
         const contador = document.getElementById(contadorId);
         const listaSegura = Array.isArray(datos) ? datos : [];
 
+        const cfg = normalizarOrigen(tipo);
+        const selModoEl = document.getElementById(`${cfg.prefijo}-modo-reporte`);
+        const modoActual = (tipo === 'analisis' || tipo === 'home')
+            ? 'GENERAL'
+            : String(selModoEl?.value || window.ESTADO_MODO_REPORTE[cfg.tipo] || 'GENERAL').toUpperCase();
+        const etiquetaModoActual = obtenerEtiquetaModoReporte(modoActual);
+
         if (contador) {
-            contador.textContent = `${listaSegura.length} ${listaSegura.length === 1 ? 'MOVIMIENTO' : 'MOVIMIENTOS'}`;
+            const textoConteo = `${listaSegura.length} ${listaSegura.length === 1 ? 'MOVIMIENTO' : 'MOVIMIENTOS'}`;
+            if (tipo === 'ingreso' || tipo === 'gasto') {
+                contador.textContent = `${textoConteo} · REPORTE: ${etiquetaModoActual}`;
+            } else {
+                contador.textContent = textoConteo;
+            }
         }
 
         if (!contenedor) return;
@@ -412,12 +436,6 @@
             contenedor.innerHTML = '<div class="text-center py-8 text-stone-400 text-sm italic uppercase">SIN REGISTROS EN EL PERIODO SELECCIONADO.</div>';
             return;
         }
-
-        const cfg = normalizarOrigen(tipo);
-        const selModoEl = document.getElementById(`${cfg.prefijo}-modo-reporte`);
-        const modoActual = (tipo === 'analisis' || tipo === 'home')
-            ? 'GENERAL'
-            : String(selModoEl?.value || window.ESTADO_MODO_REPORTE[cfg.tipo] || 'GENERAL').toUpperCase();
 
         const fmtMXN = (val) =>
             (Number(val) || 0).toLocaleString('es-MX', { style: 'currency', currency: 'MXN' });
@@ -1033,6 +1051,18 @@
         'JULIO', 'AGOSTO', 'SEPTIEMBRE', 'OCTUBRE', 'NOVIEMBRE', 'DICIEMBRE'
     ];
 
+    const ETIQUETAS_MODO = {
+        GENERAL: 'GENERAL',
+        CATEGORIA: 'POR CATEGORÍA',
+        LUGAR: 'POR LUGAR',
+        EVENTO: 'POR EVENTO'
+    };
+
+    function obtenerEtiquetaModoReporte(modo) {
+        const clave = String(modo || 'GENERAL').trim().toUpperCase();
+        return ETIQUETAS_MODO[clave] || clave;
+    }
+
     let filtroAnEstado = { lugar: '', evento: '', inicio: '', fin: '' };
     try {
         const raw = localStorage.getItem(STORAGE_KEY_AN);
@@ -1459,16 +1489,24 @@
         }
     };
 
-    const actualizarTituloPestana = (ingCount, gasCount) => {
+    const actualizarTituloPestana = (ingCount, gasCount, modoSel = 'GENERAL') => {
         const elTit = document.getElementById('an-titulo-pestana');
         const elCnt = document.getElementById('count-an-pestana');
+        const etiquetaModo = obtenerEtiquetaModoReporte(modoSel);
+
         const titulos = {
             ingresos: 'INGRESOS DEL PERIODO',
             gastos: 'GASTOS DEL PERIODO',
             er: 'ESTADO DE RESULTADOS',
             bg: 'BALANCE GENERAL'
         };
-        if (elTit) elTit.textContent = titulos[tabActual] || 'DETALLE CONTABLE';
+        const baseTitulo = titulos[tabActual] || 'DETALLE CONTABLE';
+        if (elTit) {
+            elTit.textContent = (tabActual === 'ingresos' || tabActual === 'gastos')
+                ? `${baseTitulo} · ${etiquetaModo}`
+                : baseTitulo;
+        }
+
         if (elCnt) {
             if (tabActual === 'ingresos') {
                 elCnt.textContent = `${ingCount} ${ingCount === 1 ? 'MOVIMIENTO' : 'MOVIMIENTOS'}`;
@@ -1551,12 +1589,13 @@
         const lugarSel = String(document.getElementById('an-filtro-lugar')?.value || filtroAnEstado.lugar || '').trim().toUpperCase();
         const eventoSel = String(document.getElementById('an-filtro-evento')?.value || filtroAnEstado.evento || '').trim().toUpperCase();
         const modoSel = String(document.getElementById('an-modo-reporte')?.value || 'GENERAL').trim().toUpperCase();
+        const etiquetaModoAn = obtenerEtiquetaModoReporte(modoSel);
 
         const lblPeriodo = document.getElementById('an-tab-periodo');
         if (lblPeriodo) {
             const textoRango = (iniStr && finStr) ? `DEL ${fmtFecha(iniStr)} AL ${fmtFecha(finStr)}` : 'TODOS LOS MOVIMIENTOS';
-            const extras = [lugarSel, eventoSel].filter(Boolean).join(' · ');
-            lblPeriodo.textContent = extras ? `${textoRango} · ${extras}` : textoRango;
+            const extras = [`REPORTE: ${etiquetaModoAn}`, lugarSel, eventoSel].filter(Boolean).join(' · ');
+            lblPeriodo.textContent = `${textoRango} · ${extras}`;
         }
 
         const filtrados = enPeriodo.filter(m => {
@@ -1574,7 +1613,7 @@
         const elUtilidad = document.getElementById('resumen-balance-total');
         if (elUtilidad) elUtilidad.textContent = fmtMXN(utilidad);
 
-        actualizarTituloPestana(ingFil.length, gasFil.length);
+        actualizarTituloPestana(ingFil.length, gasFil.length, modoSel);
 
         if (document.getElementById('tabla-an-ingresos') && typeof window.renderizarHistorialAgrupado === 'function') {
             const prevModoIn = window.ESTADO_MODO_REPORTE.ingreso;
